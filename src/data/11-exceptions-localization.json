@@ -1,0 +1,824 @@
+{
+  "topicId": "ch11-exceptions-localization",
+  "title": "11. Exceptions & Localization",
+  "description": "Try-with-resources, catch, Locale, DateTimeFormatter y ResourceBundle",
+  "themes": [
+    {
+      "themeId": "ch11-ocp17study",
+      "title": "Banco OCP17Study (7)",
+      "questions": [
+        {
+          "id": "ocp17-q09",
+          "title": "Examtopics #9",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP17Study",
+          "questionEn": "Given: which statement is true while the program prints GC?",
+          "code": [
+            "/**",
+            " * @author David Navarrete",
+            " * @version 1.0",
+            " * ",
+            " * Esta clase es la encargada de contener todas las preguntas que existian en el examtopics desde la vista de programador.",
+            " * No incluye las preguntas teoricas, solo las preguntas de codigo.",
+            " */",
+            "public class PreguntaNueve {",
+            "    String name;",
+            "    public PreguntaNueve(String name) {",
+            "        this.name = name;",
+            "    }",
+            "",
+            "    public static void main(String[] args) {",
+            "        ",
+            "        PreguntaNueve t1 = new PreguntaNueve(\"t1\");",
+            "        PreguntaNueve t2 = new PreguntaNueve(\"t2\");",
+            "        t1 = t2;",
+            "        t1 = null;",
+            "        ",
+            "",
+            "        try {",
+            "        System.out.println(\"GC\");",
+            "        System.out.println(t2.name + \" t1 es igual a t2 por ende ahora se la memoria aloja el valor de t2 en t1\");",
+            "        } catch (Exception e) {",
+            "            System.out.print(\"si llega aca es porque \" + t1.name + \"nunca murio por el GC\");",
+            "        }",
+            "    }",
+            "}"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "Both the objects previously referenced by t1 are eligible for garbage collection"
+            },
+            {
+              "key": "B",
+              "text": "None of the objects are eligible for garbage collection"
+            },
+            {
+              "key": "C",
+              "text": "Only the object referenced by t2 is eligible for garbage collection"
+            },
+            {
+              "key": "D",
+              "text": "Only one of the objects previously referenced by t1 is eligible for garbage collection."
+            }
+          ],
+          "correctAnswers": [
+            "D"
+          ],
+          "playground": {
+            "code": [
+              "/**",
+              " * @author David Navarrete",
+              " * @version 1.0",
+              " * ",
+              " * Esta clase es la encargada de contener todas las preguntas que existian en el examtopics desde la vista de programador.",
+              " * No incluye las preguntas teoricas, solo las preguntas de codigo.",
+              " */",
+              "public class PreguntaNueve {",
+              "    String name;",
+              "    public PreguntaNueve(String name) {",
+              "        this.name = name;",
+              "    }",
+              "",
+              "    public static void main(String[] args) {",
+              "        ",
+              "        PreguntaNueve t1 = new PreguntaNueve(\"t1\");",
+              "        PreguntaNueve t2 = new PreguntaNueve(\"t2\");",
+              "        t1 = t2;",
+              "        t1 = null;",
+              "        ",
+              "",
+              "        try {",
+              "        System.out.println(\"GC\");",
+              "        System.out.println(t2.name + \" t1 es igual a t2 por ende ahora se la memoria aloja el valor de t2 en t1\");",
+              "        } catch (Exception e) {",
+              "            System.out.print(\"si llega aca es porque \" + t1.name + \"nunca murio por el GC\");",
+              "        }",
+              "    }",
+              "}"
+            ],
+            "expectedOutput": "Respuesta esperada: D",
+            "hint": "Esta pregunta analiza la elegibilidad para la recolección de basura (Garbage Collection - GC). 1. `t1` apunta a objeto A. 2. `t2` apunta a objeto B. 3. `t1 = t2`: `t1` ahora apunta a objeto B. El objeto A pierde su única referencia y es elegible para GC."
+          },
+          "compilerSteps": [
+            {
+              "line": 1,
+              "title": "Análisis — Pregunta #9 (OCP17Study)",
+              "javacStatus": "OK",
+              "explanation": "Esta pregunta analiza la elegibilidad para la recolección de basura (Garbage Collection - GC). 1. `t1` apunta a objeto A. 2. `t2` apunta a objeto B. 3. `t1 = t2`: `t1` ahora apunta a objeto B. El objeto A pierde su única referencia y es elegible para GC.",
+              "examTrap": "Respuesta correcta: D. Puedes copiar este código al sandbox para compilarlo y probar variantes."
+            },
+            {
+              "line": 14,
+              "title": "Verificación de reglas en el bloque",
+              "javacStatus": "OK",
+              "explanation": "Revisa los tipos, modificadores, excepciones o salidas mostradas en la explicación anterior."
+            }
+          ]
+        },
+        {
+          "id": "ocp17-q10",
+          "title": "Examtopics #10",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP17Study",
+          "questionEn": "Given: What is the result?",
+          "code": [
+            "/**",
+            " * @author David Navarrete",
+            " * @version 1.0",
+            " * ",
+            " * Esta clase es la encargada de contener todas las preguntas que existian en el examtopics desde la vista de programador.",
+            " * No incluye las preguntas teoricas, solo las preguntas de codigo.",
+            " */",
+            "",
+            "public class PreguntaDiez {",
+            "    void print(int i){",
+            "        System.out.println(\"hello\");",
+            "",
+            "    }",
+            "    void print(long j){ //aca la primera pista que este valor nunca se usa.",
+            "        System.out.println(\"there\");",
+            "        ",
+            "    }",
+            "    public static void main(String[] args) {",
+            "        new PreguntaDiez().print(0b1101_1010); // da hello porque es interpretado automáticamente por Java como un literal de tipo int",
+            "        //Si se quisiera usar long el valor debería ser 0b1101_1010L o 0b1101_1010l, indicando que es un literal de tipo long.",
+            "    }",
+            "}"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "Compilation fails"
+            },
+            {
+              "key": "B",
+              "text": "there"
+            },
+            {
+              "key": "C",
+              "text": "Hello"
+            },
+            {
+              "key": "D",
+              "text": "a NumberFormatException is thrown."
+            }
+          ],
+          "correctAnswers": [
+            "C"
+          ],
+          "playground": {
+            "code": [
+              "/**",
+              " * @author David Navarrete",
+              " * @version 1.0",
+              " * ",
+              " * Esta clase es la encargada de contener todas las preguntas que existian en el examtopics desde la vista de programador.",
+              " * No incluye las preguntas teoricas, solo las preguntas de codigo.",
+              " */",
+              "",
+              "public class PreguntaDiez {",
+              "    void print(int i){",
+              "        System.out.println(\"hello\");",
+              "",
+              "    }",
+              "    void print(long j){ //aca la primera pista que este valor nunca se usa.",
+              "        System.out.println(\"there\");",
+              "        ",
+              "    }",
+              "    public static void main(String[] args) {",
+              "        new PreguntaDiez().print(0b1101_1010); // da hello porque es interpretado automáticamente por Java como un literal de tipo int",
+              "        //Si se quisiera usar long el valor debería ser 0b1101_1010L o 0b1101_1010l, indicando que es un literal de tipo long.",
+              "    }",
+              "}"
+            ],
+            "expectedOutput": "Respuesta esperada: C",
+            "hint": "Esta pregunta explora el overloading de métodos y los literales numéricos. 1. `0b1101_1010` es un literal binario. En Java, los literales enteros se tratan como `int` por defecto a menos que se les añada `L` (para `long`). 2. El compilador busca el método más específico que coincida con el argumento, que en este caso es `print(int i)`. 3. El resultado es \"Hello\"."
+          },
+          "compilerSteps": [
+            {
+              "line": 1,
+              "title": "Análisis — Pregunta #10 (OCP17Study)",
+              "javacStatus": "OK",
+              "explanation": "Esta pregunta explora el overloading de métodos y los literales numéricos. 1. `0b1101_1010` es un literal binario. En Java, los literales enteros se tratan como `int` por defecto a menos que se les añada `L` (para `long`). 2. El compilador busca el método más específico que coincida con el argumento, que en este caso es `print(int i)`. 3. El resultado es \"Hello\".",
+              "examTrap": "Respuesta correcta: C. Puedes copiar este código al sandbox para compilarlo y probar variantes."
+            },
+            {
+              "line": 11,
+              "title": "Verificación de reglas en el bloque",
+              "javacStatus": "OK",
+              "explanation": "Revisa los tipos, modificadores, excepciones o salidas mostradas en la explicación anterior."
+            }
+          ]
+        },
+        {
+          "id": "ocp17-q20",
+          "title": "Examtopics #20",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP17Study",
+          "questionEn": "Give: what is the result?",
+          "code": [
+            "public class PreguntaVeinte {",
+            "    public static void main(String[] args) {",
+            "        final int x = 2;",
+            "        int y = x;",
+            "        while(y<3){",
+            "            switch(y){",
+            "                case 0+x:",
+            "                y++;",
+            "                case 1:",
+            "                y++;",
+            "            }",
+            "        }",
+            "        System.out.println(y);",
+            "    }",
+            "}"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "4"
+            },
+            {
+              "key": "B",
+              "text": "2"
+            },
+            {
+              "key": "C",
+              "text": "6"
+            },
+            {
+              "key": "D",
+              "text": "Compilation fails."
+            },
+            {
+              "key": "E",
+              "text": "a runtime exception is thrown."
+            },
+            {
+              "key": "F",
+              "text": "Nothing is printed because of an indefinite loop."
+            },
+            {
+              "key": "G",
+              "text": "5"
+            },
+            {
+              "key": "H",
+              "text": "3"
+            }
+          ],
+          "correctAnswers": [
+            "A"
+          ],
+          "playground": {
+            "code": [
+              "public class PreguntaVeinte {",
+              "    public static void main(String[] args) {",
+              "        final int x = 2;",
+              "        int y = x;",
+              "        while(y<3){",
+              "            switch(y){",
+              "                case 0+x:",
+              "                y++;",
+              "                case 1:",
+              "                y++;",
+              "            }",
+              "        }",
+              "        System.out.println(y);",
+              "    }",
+              "}"
+            ],
+            "expectedOutput": "Respuesta esperada: A",
+            "hint": "Esta pregunta analiza el flujo de control con `switch` y `while`. 1. `x` = 2, `y` = 2. 2. `while(2 < 3)`: - `switch(2)`:"
+          },
+          "compilerSteps": [
+            {
+              "line": 1,
+              "title": "Análisis — Pregunta #20 (OCP17Study)",
+              "javacStatus": "OK",
+              "explanation": "Esta pregunta analiza el flujo de control con `switch` y `while`. 1. `x` = 2, `y` = 2. 2. `while(2 < 3)`: - `switch(2)`:",
+              "examTrap": "Respuesta correcta: A. Puedes copiar este código al sandbox para compilarlo y probar variantes."
+            },
+            {
+              "line": 7,
+              "title": "Verificación de reglas en el bloque",
+              "javacStatus": "OK",
+              "explanation": "Revisa los tipos, modificadores, excepciones o salidas mostradas en la explicación anterior."
+            }
+          ]
+        },
+        {
+          "id": "ocp17-q23",
+          "title": "Examtopics #23",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP17Study",
+          "questionEn": "Given: what is the result?",
+          "code": [
+            "public class PreguntaVeintitres {",
+            "    public int x = 100;",
+            "    public static void main(String[] args) {",
+            "        int x = 1000;",
+            "        PreguntaVeintitres t = new PreguntaVeintitres();",
+            "        t.myMethod(x);",
+            "        System.out.println(x);",
+            "    }",
+            "    public void myMethod(int x){",
+            "        x++;",
+            "        System.out.println(\"myMethod: \"+x);",
+            "        System.out.println(\"myMethod con this: \"+this.x);",
+            "    }",
+            "}"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "100 <br> 100 <br> 1000<br>"
+            },
+            {
+              "key": "B",
+              "text": "101 <br> 101 <br> 1000<br>"
+            },
+            {
+              "key": "C",
+              "text": "1001 <br> 100 <br> 1000<br>"
+            },
+            {
+              "key": "D",
+              "text": "1001 <br> 1001 <br> 1000<br>"
+            }
+          ],
+          "correctAnswers": [
+            "C"
+          ],
+          "playground": {
+            "code": [
+              "public class PreguntaVeintitres {",
+              "    public int x = 100;",
+              "    public static void main(String[] args) {",
+              "        int x = 1000;",
+              "        PreguntaVeintitres t = new PreguntaVeintitres();",
+              "        t.myMethod(x);",
+              "        System.out.println(x);",
+              "    }",
+              "    public void myMethod(int x){",
+              "        x++;",
+              "        System.out.println(\"myMethod: \"+x);",
+              "        System.out.println(\"myMethod con this: \"+this.x);",
+              "    }",
+              "}"
+            ],
+            "expectedOutput": "Respuesta esperada: C",
+            "hint": "Esta pregunta trata sobre el alcance de las variables (scoping), el uso de `this` para variables de instancia frente a locales, y el concepto de paso por valor en Java. 1. `t.myMethod(x)` pasa el valor de `x` (1000) al método. 2. Dentro de `myMethod(int x)`: - El parámetro local `x` se incrementa con `x++` de 1000 a 1001. Se imprime `1001`."
+          },
+          "compilerSteps": [
+            {
+              "line": 1,
+              "title": "Análisis — Pregunta #23 (OCP17Study)",
+              "javacStatus": "OK",
+              "explanation": "Esta pregunta trata sobre el alcance de las variables (scoping), el uso de `this` para variables de instancia frente a locales, y el concepto de paso por valor en Java. 1. `t.myMethod(x)` pasa el valor de `x` (1000) al método. 2. Dentro de `myMethod(int x)`: - El parámetro local `x` se incrementa con `x++` de 1000 a 1001. Se imprime `1001`.",
+              "examTrap": "Respuesta correcta: C. Puedes copiar este código al sandbox para compilarlo y probar variantes."
+            },
+            {
+              "line": 7,
+              "title": "Verificación de reglas en el bloque",
+              "javacStatus": "OK",
+              "explanation": "Revisa los tipos, modificadores, excepciones o salidas mostradas en la explicación anterior."
+            }
+          ]
+        },
+        {
+          "id": "ocp17-q44",
+          "title": "Examtopics #44",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP17Study",
+          "questionEn": "Given: Caption.properties file: user = UserName Captions_en.properties file: user = User name(EN) Caption_US.properties file: message = User name(US) Captions_en_US.properties file: message = User Name(EN - US) and the code fragment: Locale.setDefault(Locale.US); Locale currentLocale = new Locale.Builder().setLanguage(\"en\").build(); ResourceBundle captions = ResourceBundle.getBundle(\"Captions.properties\", currentLocale); System.out.println(captions.getString(\"user\")); what is the result?",
+          "code": [
+            "Locale.setDefault(Locale.US);",
+            "Locale currentLocale = new Locale.Builder().setLanguage(\"en\").build();",
+            "",
+            "ResourceBundle captions = ResourceBundle.getBundle(\"Captions.properties\", currentLocale);",
+            "System.out.println(captions.getString(\"user\"));"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "User name(EN - US)"
+            },
+            {
+              "key": "B",
+              "text": "The program throws a MissingResourceException."
+            },
+            {
+              "key": "C",
+              "text": "UserName"
+            },
+            {
+              "key": "D",
+              "text": "User name(EN)"
+            },
+            {
+              "key": "E",
+              "text": "User name(US)"
+            }
+          ],
+          "correctAnswers": [
+            "D"
+          ],
+          "playground": {
+            "code": [
+              "Locale.setDefault(Locale.US);",
+              "Locale currentLocale = new Locale.Builder().setLanguage(\"en\").build();",
+              "",
+              "ResourceBundle captions = ResourceBundle.getBundle(\"Captions.properties\", currentLocale);",
+              "System.out.println(captions.getString(\"user\"));"
+            ],
+            "expectedOutput": "Respuesta esperada: D",
+            "hint": "Asumiendo que el código pretendía usar el nombre base correcto (`\"Captions\"`), este es el comportamiento lógico que la pregunta busca evaluar: 1. **El contexto de los Locales:** * `Locale.setDefault(Locale.US);`: Define el Locale global de respaldo en `en_US`. * `currentLocale = ...setLanguage(\"en\").build();`: Crea un Locale que pide **estrictamente el idioma `en**` (sin país asociado)."
+          },
+          "compilerSteps": [
+            {
+              "line": 1,
+              "title": "Análisis — Pregunta #44 (OCP17Study)",
+              "javacStatus": "OK",
+              "explanation": "Asumiendo que el código pretendía usar el nombre base correcto (`\"Captions\"`), este es el comportamiento lógico que la pregunta busca evaluar: 1. **El contexto de los Locales:** * `Locale.setDefault(Locale.US);`: Define el Locale global de respaldo en `en_US`. * `currentLocale = ...setLanguage(\"en\").build();`: Crea un Locale que pide **estrictamente el idioma `en**` (sin país asociado).",
+              "examTrap": "Respuesta correcta: D. Puedes copiar este código al sandbox para compilarlo y probar variantes."
+            },
+            {
+              "line": 2,
+              "title": "Verificación de reglas en el bloque",
+              "javacStatus": "OK",
+              "explanation": "Revisa los tipos, modificadores, excepciones o salidas mostradas en la explicación anterior."
+            }
+          ]
+        },
+        {
+          "id": "ocp17-q45",
+          "title": "Examtopics #45",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP17Study",
+          "questionEn": "Given: which statement is true?",
+          "code": [
+            "class StockException extends Exception{",
+            "    public StockException(String s){super(s);}",
+            "}",
+            "",
+            "class OutofStockException extends StockException{",
+            "    public OutofStockException(String s){super(s);}",
+            "}",
+            "",
+            "public class PreguntaCuarentayCinco {",
+            "    public static void main(String[] args) throws OutofStockException {",
+            "        m();",
+            "    }",
+            "    public static void m() throws OutofStockException{",
+            "        try {",
+            "            throw new StockException(\"Raised.\");",
+            "        } catch (Exception e) {",
+            "            throw new OutofStockException(e.getMessage());",
+            "        }",
+            "    }",
+            "}"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "The program throws ClassCastException."
+            },
+            {
+              "key": "B",
+              "text": "The program fails to compile."
+            },
+            {
+              "key": "C",
+              "text": "The program throws StockException."
+            },
+            {
+              "key": "D",
+              "text": "The program throws OutofStockException."
+            }
+          ],
+          "correctAnswers": [
+            "D"
+          ],
+          "playground": {
+            "code": [
+              "class StockException extends Exception{",
+              "    public StockException(String s){super(s);}",
+              "}",
+              "",
+              "class OutofStockException extends StockException{",
+              "    public OutofStockException(String s){super(s);}",
+              "}",
+              "",
+              "public class PreguntaCuarentayCinco {",
+              "    public static void main(String[] args) throws OutofStockException {",
+              "        m();",
+              "    }",
+              "    public static void m() throws OutofStockException{",
+              "        try {",
+              "            throw new StockException(\"Raised.\");",
+              "        } catch (Exception e) {",
+              "            throw new OutofStockException(e.getMessage());",
+              "        }",
+              "    }",
+              "}"
+            ],
+            "expectedOutput": "Respuesta esperada: D",
+            "hint": "Tenemos una jerarquía de excepciones: - `StockException` extiende `Exception` - `OutofStockException` extiende `StockException` 1. `main()` invoca a `m()`, que declara `throws OutofStockException`."
+          },
+          "compilerSteps": [
+            {
+              "line": 1,
+              "title": "Análisis — Pregunta #45 (OCP17Study)",
+              "javacStatus": "OK",
+              "explanation": "Tenemos una jerarquía de excepciones: - `StockException` extiende `Exception` - `OutofStockException` extiende `StockException` 1. `main()` invoca a `m()`, que declara `throws OutofStockException`.",
+              "examTrap": "Respuesta correcta: D. Puedes copiar este código al sandbox para compilarlo y probar variantes."
+            },
+            {
+              "line": 10,
+              "title": "Verificación de reglas en el bloque",
+              "javacStatus": "OK",
+              "explanation": "Revisa los tipos, modificadores, excepciones o salidas mostradas en la explicación anterior."
+            }
+          ]
+        },
+        {
+          "id": "ocp17-q50",
+          "title": "Examtopics #50",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP17Study",
+          "questionEn": "Given the code fragment: what is the result? Dog Cat</u>** Dog null",
+          "code": [
+            "class Pet{",
+            "    String name;",
+            "",
+            "    public Pet(String namePet){",
+            "        this.name = namePet;",
+            "    }",
+            "}",
+            "",
+            "public class PreguntaCincuenta {",
+            "    public static void main(String[] args) {",
+            "        Pet p = new Pet(\"Dog\");",
+            "        Pet p1 = p;",
+            "        p1.name = \"Cat\";",
+            "        p = p1;",
+            "        System.out.println(p.name);",
+            "        p = null;",
+            "        System.out.println(p1.name);",
+            "    }",
+            "}"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "Cat - <br>"
+            },
+            {
+              "key": "B",
+              "text": "**Cat - <br>"
+            },
+            {
+              "key": "C",
+              "text": "Dog - <br>"
+            },
+            {
+              "key": "D",
+              "text": "A NullPointerException is thrown."
+            },
+            {
+              "key": "E",
+              "text": "Cat - <br>"
+            }
+          ],
+          "correctAnswers": [
+            "B"
+          ],
+          "playground": {
+            "code": [
+              "class Pet{",
+              "    String name;",
+              "",
+              "    public Pet(String namePet){",
+              "        this.name = namePet;",
+              "    }",
+              "}",
+              "",
+              "public class PreguntaCincuenta {",
+              "    public static void main(String[] args) {",
+              "        Pet p = new Pet(\"Dog\");",
+              "        Pet p1 = p;",
+              "        p1.name = \"Cat\";",
+              "        p = p1;",
+              "        System.out.println(p.name);",
+              "        p = null;",
+              "        System.out.println(p1.name);",
+              "    }",
+              "}"
+            ],
+            "expectedOutput": "Respuesta esperada: B",
+            "hint": "El código demuestra el comportamiento de las **referencias a objetos** en Java. 1. `Pet p = new Pet(\"Dog\")` — se crea un objeto `Pet` con `name = \"Dog\"` y `p` apunta a él. 2. `Pet p1 = p` — `p1` apunta al **mismo** objeto que `p`. 3. `p1.name = \"Cat\"` — se modifica el atributo `name` del objeto compartido → ahora es `\"Cat\"`."
+          },
+          "compilerSteps": [
+            {
+              "line": 1,
+              "title": "Análisis — Pregunta #50 (OCP17Study)",
+              "javacStatus": "OK",
+              "explanation": "El código demuestra el comportamiento de las **referencias a objetos** en Java. 1. `Pet p = new Pet(\"Dog\")` — se crea un objeto `Pet` con `name = \"Dog\"` y `p` apunta a él. 2. `Pet p1 = p` — `p1` apunta al **mismo** objeto que `p`. 3. `p1.name = \"Cat\"` — se modifica el atributo `name` del objeto compartido → ahora es `\"Cat\"`.",
+              "examTrap": "Respuesta correcta: B. Puedes copiar este código al sandbox para compilarlo y probar variantes."
+            },
+            {
+              "line": 9,
+              "title": "Verificación de reglas en el bloque",
+              "javacStatus": "OK",
+              "explanation": "Revisa los tipos, modificadores, excepciones o salidas mostradas en la explicación anterior."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "themeId": "ch11-practica",
+      "title": "Práctica & Trampas (3)",
+      "questions": [
+        {
+          "id": "ch11-q01",
+          "title": "Orden de cierre en AutoCloseable y finally",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "What is the output of the following code?",
+          "code": [
+            "class Door implements AutoCloseable {",
+            "    private final String id;",
+            "    Door(String id) { this.id = id; }",
+            "    public void close() { System.out.print(id); }",
+            "}",
+            "try (var d1 = new Door(\"1\"); var d2 = new Door(\"2\")) {",
+            "    System.out.print(\"T\");",
+            "} finally {",
+            "    System.out.print(\"F\");",
+            "}"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "T12F"
+            },
+            {
+              "key": "B",
+              "text": "T21F"
+            },
+            {
+              "key": "C",
+              "text": "TF21"
+            },
+            {
+              "key": "D",
+              "text": "Compilation fails"
+            }
+          ],
+          "correctAnswers": [
+            "B"
+          ],
+          "playground": {
+            "code": [
+              "class Door implements AutoCloseable {",
+              "    private final String id;",
+              "    Door(String id) { this.id = id; }",
+              "    public void close() { System.out.print(id); }",
+              "}",
+              "try (var d1 = new Door(\"1\"); var d2 = new Door(\"2\")) {",
+              "    System.out.print(\"T\");",
+              "} finally {",
+              "    System.out.print(\"F\");",
+              "}"
+            ],
+            "expectedOutput": "T21F",
+            "hint": "Los recursos se cierran en orden inverso (2, luego 1) y antes del bloque finally explícito."
+          },
+          "compilerSteps": [
+            {
+              "line": 7,
+              "title": "Cierre en orden inverso",
+              "javacStatus": "OK",
+              "explanation": "Imprime T, cierra d2(2), cierra d1(1), luego finally(F)."
+            }
+          ]
+        },
+        {
+          "id": "ch11-q02",
+          "title": "Suppressed exceptions en try-with-resources",
+          "difficulty": "hard",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "If try throws RuntimeException(\"A\") and close() throws RuntimeException(\"B\"), which exception is caught?",
+          "code": [
+            "try (AutoCloseable ac = () -> { throw new RuntimeException(\"B\"); }) {",
+            "    throw new RuntimeException(\"A\");",
+            "} catch (Exception e) {",
+            "    System.out.println(e.getMessage() + \" / \" + e.getSuppressed().length);",
+            "}"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "A / 1"
+            },
+            {
+              "key": "B",
+              "text": "B / 1"
+            },
+            {
+              "key": "C",
+              "text": "A / 0"
+            },
+            {
+              "key": "D",
+              "text": "B / 0"
+            }
+          ],
+          "correctAnswers": [
+            "A"
+          ],
+          "playground": {
+            "code": [
+              "try (AutoCloseable ac = () -> { throw new RuntimeException(\"B\"); }) {",
+              "    throw new RuntimeException(\"A\");",
+              "} catch (Exception e) {",
+              "    System.out.println(e.getMessage() + \" / \" + e.getSuppressed().length);",
+              "}"
+            ],
+            "expectedOutput": "A / 1",
+            "hint": "La excepción del bloque try es la primaria ('A'); la lanzada al cerrar recursos queda en getSuppressed() ('B')."
+          },
+          "compilerSteps": [
+            {
+              "line": 4,
+              "title": "Primary vs Suppressed",
+              "javacStatus": "OK",
+              "explanation": "e.getMessage() es \"A\" y e.getSuppressed()[0] es \"B\"."
+            }
+          ]
+        },
+        {
+          "id": "ch11-q03",
+          "title": "Orden de búsqueda de ResourceBundle",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "With default Locale('en', 'US') and requested Locale('fr', 'CA'), if only Zoo_en_US.properties and Zoo.properties exist, which file is selected?",
+          "code": [
+            "Locale.setDefault(new Locale(\"en\", \"US\"));",
+            "var rb = ResourceBundle.getBundle(\"Zoo\", new Locale(\"fr\", \"CA\"));"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "Zoo_en_US.properties"
+            },
+            {
+              "key": "B",
+              "text": "Zoo.properties"
+            },
+            {
+              "key": "C",
+              "text": "Throws MissingResourceException"
+            },
+            {
+              "key": "D",
+              "text": "Compilation fails"
+            }
+          ],
+          "correctAnswers": [
+            "A"
+          ],
+          "playground": {
+            "code": [
+              "Locale.setDefault(new Locale(\"en\", \"US\"));",
+              "var rb = ResourceBundle.getBundle(\"Zoo\", new Locale(\"fr\", \"CA\"));"
+            ],
+            "expectedOutput": "Zoo_en_US.properties",
+            "hint": "Java busca: 1) fr_CA, 2) fr, 3) default en_US (encontrado!), 4) default en, 5) Zoo.properties."
+          },
+          "compilerSteps": [
+            {
+              "line": 2,
+              "title": "Fallback al Locale por defecto antes que bundle raíz",
+              "javacStatus": "OK",
+              "explanation": "Al no existir fr_CA ni fr, usa el default en_US antes de caer a Zoo.properties."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

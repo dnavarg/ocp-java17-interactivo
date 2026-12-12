@@ -112,7 +112,10 @@ export default function QuestionWorkspace({
       <article className="question-card">
         <div className="card-header-row">
           <span className="panel-label">Question (EN)</span>
-          <span className="topic-crumb">{topicTitle}</span>
+          <div className="question-header-meta">
+            {question.source && <span className="source-badge">{question.source}</span>}
+            <span className="topic-crumb">{topicTitle}</span>
+          </div>
         </div>
         <p className="question-prompt" lang="en">
           {question.questionEn}

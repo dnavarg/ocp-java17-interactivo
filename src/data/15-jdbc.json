@@ -1,0 +1,576 @@
+{
+  "topicId": "ch15-jdbc",
+  "title": "15. JDBC",
+  "description": "Connection, PreparedStatement, ResultSet, CallableStatement y transacciones",
+  "themes": [
+    {
+      "themeId": "ch15-ocp17study",
+      "title": "Banco OCP17Study (1)",
+      "questions": [
+        {
+          "id": "ocp17-q49",
+          "title": "Examtopics #49",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP17Study",
+          "questionEn": "Given the course table: |COURSE_ID|COURSE_NAME|COURSE_FEE|COURSE_LEVEL| |---|---|---|---| |1021|Java Programmer|400.00|1| |1022|Java Architect|600.00|2| |1023|Java Master|600.00|2| Given the code Fragment: try(Connection con = DriverManager.getConnection(connectionString)){ Statement statement = con.createStatement(TYPE_SCROLL_INSENSITIVE, ResultSet.CONCUR_UPDATABLE); PreparedStatement prStmt = con.prepareStatement(qry, TYPE_SCROLL_INSENSITIVE); prStmt.setDouble(1,600.00); prStmt.setInt(2,2); System.out.println(prStmt.executeUpdate()); } catch(SQLException sqlException){ System.out.println(sqlException); } what is the result?",
+          "code": [
+            "try(Connection con = DriverManager.getConnection(connectionString)){",
+            "        Statement statement = con.createStatement(TYPE_SCROLL_INSENSITIVE, ResultSet.CONCUR_UPDATABLE);",
+            "        PreparedStatement prStmt = con.prepareStatement(qry, TYPE_SCROLL_INSENSITIVE);",
+            "        prStmt.setDouble(1,600.00);",
+            "        prStmt.setInt(2,2);",
+            "        System.out.println(prStmt.executeUpdate());",
+            "    }",
+            "    catch(SQLException sqlException){",
+            "        System.out.println(sqlException);",
+            "    }"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "2"
+            },
+            {
+              "key": "B",
+              "text": "true"
+            },
+            {
+              "key": "C",
+              "text": "false"
+            },
+            {
+              "key": "D",
+              "text": "1"
+            }
+          ],
+          "correctAnswers": [
+            "A"
+          ],
+          "playground": {
+            "code": [
+              "try(Connection con = DriverManager.getConnection(connectionString)){",
+              "        Statement statement = con.createStatement(TYPE_SCROLL_INSENSITIVE, ResultSet.CONCUR_UPDATABLE);",
+              "        PreparedStatement prStmt = con.prepareStatement(qry, TYPE_SCROLL_INSENSITIVE);",
+              "        prStmt.setDouble(1,600.00);",
+              "        prStmt.setInt(2,2);",
+              "        System.out.println(prStmt.executeUpdate());",
+              "    }",
+              "    catch(SQLException sqlException){",
+              "        System.out.println(sqlException);",
+              "    }"
+            ],
+            "expectedOutput": "Respuesta esperada: A",
+            "hint": "La opción correcta es **2**. * **Retorno del método:** En Java, `executeUpdate()` se utiliza para ejecutar sentencias de manipulación de datos (DML) como `UPDATE`, `DELETE` o `INSERT`. Este método siempre retorna un valor numérico (`int`) que representa el **número de filas afectadas** en la tabla. Esto descarta inmediatamente las opciones `true` y `false` (que corresponderían al método `execute()`). * **Parámetros de la consulta:** Aunque la variable `qry` no está visible, e"
+          },
+          "compilerSteps": [
+            {
+              "line": 1,
+              "title": "Análisis — Pregunta #49 (OCP17Study)",
+              "javacStatus": "OK",
+              "explanation": "La opción correcta es **2**. * **Retorno del método:** En Java, `executeUpdate()` se utiliza para ejecutar sentencias de manipulación de datos (DML) como `UPDATE`, `DELETE` o `INSERT`. Este método siempre retorna un valor numérico (`int`) que representa el **número de filas afectadas** en la tabla. Esto descarta inmediatamente las opciones `true` y `false` (que corresponderían al método `execute()`). * **Parámetros de la consulta:** Aunque la variable `qry` no está visible, e",
+              "examTrap": "Respuesta correcta: A. Puedes copiar este código al sandbox para compilarlo y probar variantes."
+            },
+            {
+              "line": 5,
+              "title": "Verificación de reglas en el bloque",
+              "javacStatus": "OK",
+              "explanation": "Revisa los tipos, modificadores, excepciones o salidas mostradas en la explicación anterior."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "themeId": "ch15-practica",
+      "title": "Práctica & Trampas (9)",
+      "questions": [
+        {
+          "id": "ch15-q01",
+          "title": "Índices 1-based en JDBC PreparedStatement",
+          "difficulty": "easy",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "What happens when executing this JDBC code?",
+          "code": [
+            "var sql = \"UPDATE animals SET name = ? WHERE id = ?\";",
+            "try (var ps = conn.prepareStatement(sql)) {",
+            "    ps.setString(0, \"Leo\");",
+            "    ps.setInt(1, 5);",
+            "    ps.executeUpdate();",
+            "}"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "Updates cleanly"
+            },
+            {
+              "key": "B",
+              "text": "Compilation fails at line 3"
+            },
+            {
+              "key": "C",
+              "text": "Throws SQLException at runtime"
+            },
+            {
+              "key": "D",
+              "text": "Compilation fails at line 5"
+            }
+          ],
+          "correctAnswers": [
+            "C"
+          ],
+          "playground": {
+            "code": [
+              "var sql = \"UPDATE animals SET name = ? WHERE id = ?\";",
+              "try (var ps = conn.prepareStatement(sql)) {",
+              "    ps.setString(0, \"Leo\");",
+              "    ps.setInt(1, 5);",
+              "    ps.executeUpdate();",
+              "}"
+            ],
+            "expectedOutput": "SQLException at runtime",
+            "hint": "Los índices de parámetros (?) y columnas en JDBC comienzan en 1, nunca en 0."
+          },
+          "compilerSteps": [
+            {
+              "line": 3,
+              "title": "Índice 0 inválido",
+              "javacStatus": "RUNTIME",
+              "explanation": "Compila, pero lanza SQLException en ejecución."
+            }
+          ]
+        },
+        {
+          "id": "ch15-q02",
+          "title": "executeQuery() con INSERT vs executeUpdate()",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "What happens if you call ps.executeQuery() on an INSERT statement?",
+          "code": [
+            "var sql = \"INSERT INTO names VALUES(1, 'Edith')\";",
+            "try (var ps = conn.prepareStatement(sql)) {",
+            "    var rs = ps.executeQuery();",
+            "}"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "Inserts row and returns empty ResultSet"
+            },
+            {
+              "key": "B",
+              "text": "Compilation fails at line 3"
+            },
+            {
+              "key": "C",
+              "text": "Throws SQLException at runtime"
+            },
+            {
+              "key": "D",
+              "text": "Returns null"
+            }
+          ],
+          "correctAnswers": [
+            "C"
+          ],
+          "playground": {
+            "code": [
+              "var sql = \"INSERT INTO names VALUES(1, 'Edith')\";",
+              "try (var ps = conn.prepareStatement(sql)) {",
+              "    var rs = ps.executeQuery();",
+              "}"
+            ],
+            "expectedOutput": "SQLException",
+            "hint": "executeQuery() es solo para SELECT; usarlo con INSERT/UPDATE/DELETE lanza SQLException."
+          },
+          "compilerSteps": [
+            {
+              "line": 3,
+              "title": "executeQuery solo acepta SELECT",
+              "javacStatus": "RUNTIME",
+              "explanation": "Usa executeUpdate() o execute() para DML."
+            }
+          ]
+        },
+        {
+          "id": "ch15-q03",
+          "title": "ResultSet sin llamar a rs.next()",
+          "difficulty": "easy",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "What happens when reading a ResultSet without calling rs.next() first?",
+          "code": [
+            "try (var ps = conn.prepareStatement(\"SELECT id FROM zoo\");",
+            "     var rs = ps.executeQuery()) {",
+            "    System.out.println(rs.getInt(1));",
+            "}"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "Prints first row id"
+            },
+            {
+              "key": "B",
+              "text": "Prints 0"
+            },
+            {
+              "key": "C",
+              "text": "Throws SQLException"
+            },
+            {
+              "key": "D",
+              "text": "Compilation fails"
+            }
+          ],
+          "correctAnswers": [
+            "C"
+          ],
+          "playground": {
+            "code": [
+              "try (var ps = conn.prepareStatement(\"SELECT id FROM zoo\");",
+              "     var rs = ps.executeQuery()) {",
+              "    System.out.println(rs.getInt(1));",
+              "}"
+            ],
+            "expectedOutput": "SQLException",
+            "hint": "El cursor de ResultSet inicia ANTES de la primera fila; debes llamar rs.next() antes de leer."
+          },
+          "compilerSteps": [
+            {
+              "line": 3,
+              "title": "Cursor antes de la fila 1",
+              "javacStatus": "RUNTIME",
+              "explanation": "Siempre usa if (rs.next()) o while (rs.next())."
+            }
+          ]
+        },
+        {
+          "id": "ch15-q04",
+          "title": "Reutilizar PreparedStatement con parámetros previos",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "In this snippet, what value is passed for parameter 2 on the second executeUpdate()?",
+          "code": [
+            "var sql = \"INSERT INTO names VALUES(?, ?, ?)\";",
+            "try (var ps = conn.prepareStatement(sql)) {",
+            "    ps.setInt(1, 20); ps.setInt(2, 1); ps.setString(3, \"Ester\");",
+            "    ps.executeUpdate();",
+            "    ps.setInt(1, 21); ps.setString(3, \"Elias\");",
+            "    ps.executeUpdate();",
+            "}"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "Throws SQLException because parameter 2 is unset"
+            },
+            {
+              "key": "B",
+              "text": "Reuses 1 from the previous execution"
+            },
+            {
+              "key": "C",
+              "text": "Passes null for parameter 2"
+            },
+            {
+              "key": "D",
+              "text": "Compilation fails"
+            }
+          ],
+          "correctAnswers": [
+            "B"
+          ],
+          "playground": {
+            "code": [
+              "var sql = \"INSERT INTO names VALUES(?, ?, ?)\";",
+              "try (var ps = conn.prepareStatement(sql)) {",
+              "    ps.setInt(1, 20); ps.setInt(2, 1); ps.setString(3, \"Ester\");",
+              "    ps.executeUpdate();",
+              "    ps.setInt(1, 21); ps.setString(3, \"Elias\");",
+              "    ps.executeUpdate();",
+              "}"
+            ],
+            "expectedOutput": "Reuses 1",
+            "hint": "Los bind variables en un PreparedStatement conservan su valor entre ejecuciones hasta que los sobrescribas o llames clearParameters()."
+          },
+          "compilerSteps": [
+            {
+              "line": 5,
+              "title": "Parámetro 2 conservado",
+              "javacStatus": "OK",
+              "explanation": "ps mantiene el 1 en la posición 2 para la segunda fila."
+            }
+          ]
+        },
+        {
+          "id": "ch15-q05",
+          "title": "Orden de cierre de recursos JDBC",
+          "difficulty": "easy",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "What is the proper order to close JDBC resources when opened separately?",
+          "code": [
+            "// Resources: Connection conn, PreparedStatement ps, ResultSet rs"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "Connection, PreparedStatement, ResultSet"
+            },
+            {
+              "key": "B",
+              "text": "ResultSet, PreparedStatement, Connection"
+            },
+            {
+              "key": "C",
+              "text": "PreparedStatement, ResultSet, Connection"
+            },
+            {
+              "key": "D",
+              "text": "Order does not matter"
+            }
+          ],
+          "correctAnswers": [
+            "B"
+          ],
+          "playground": {
+            "code": [
+              "// Resources: Connection conn, PreparedStatement ps, ResultSet rs"
+            ],
+            "expectedOutput": "ResultSet -> PreparedStatement -> Connection",
+            "hint": "Se cierran en orden inverso a su creación: primero ResultSet, luego PreparedStatement/CallableStatement, al final Connection."
+          },
+          "compilerSteps": [
+            {
+              "line": 1,
+              "title": "Cierre en orden inverso",
+              "javacStatus": "OK",
+              "explanation": "Cerrar Connection cierra automáticamente sus statements y resultsets."
+            }
+          ]
+        },
+        {
+          "id": "ch15-q06",
+          "title": "CallableStatement con parámetro OUT",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "Which method must be called on CallableStatement before execute() for an OUT parameter?",
+          "code": [
+            "var sql = \"{?= call magic_number()}\";",
+            "try (var cs = conn.prepareCall(sql)) {",
+            "    // REGISTER OUT PARAM",
+            "    cs.execute();",
+            "    System.out.println(cs.getInt(1));",
+            "}"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "cs.setInt(1, 0);"
+            },
+            {
+              "key": "B",
+              "text": "cs.registerOutParameter(1, Types.INTEGER);"
+            },
+            {
+              "key": "C",
+              "text": "cs.setNull(1, Types.INTEGER);"
+            },
+            {
+              "key": "D",
+              "text": "No registration needed"
+            }
+          ],
+          "correctAnswers": [
+            "B"
+          ],
+          "playground": {
+            "code": [
+              "var sql = \"{?= call magic_number()}\";",
+              "try (var cs = conn.prepareCall(sql)) {",
+              "    // REGISTER OUT PARAM",
+              "    cs.execute();",
+              "    System.out.println(cs.getInt(1));",
+              "}"
+            ],
+            "expectedOutput": "registerOutParameter(1, Types.INTEGER)",
+            "hint": "Todo parámetro OUT o INOUT debe registrarse con registerOutParameter(index, sqlType) antes de ejecutar."
+          },
+          "compilerSteps": [
+            {
+              "line": 3,
+              "title": "registerOutParameter obligatorio",
+              "javacStatus": "OK",
+              "explanation": "Si no lo registras, getInt(1) o execute() lanzará SQLException."
+            }
+          ]
+        },
+        {
+          "id": "ch15-q07",
+          "title": "setAutoCommit(false) y rollback()",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "If conn.setAutoCommit(false) is set, two inserts run, and then conn.rollback() is called, what is in the table?",
+          "code": [
+            "conn.setAutoCommit(false);",
+            "ps1.executeUpdate();",
+            "ps2.executeUpdate();",
+            "conn.rollback();"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "Both rows are saved"
+            },
+            {
+              "key": "B",
+              "text": "Only first row is saved"
+            },
+            {
+              "key": "C",
+              "text": "Neither row is saved"
+            },
+            {
+              "key": "D",
+              "text": "Throws SQLException"
+            }
+          ],
+          "correctAnswers": [
+            "C"
+          ],
+          "playground": {
+            "code": [
+              "conn.setAutoCommit(false);",
+              "ps1.executeUpdate();",
+              "ps2.executeUpdate();",
+              "conn.rollback();"
+            ],
+            "expectedOutput": "Neither row is saved",
+            "hint": "Con autoCommit en false, los cambios no se confirman hasta commit(); rollback() los revierte todos."
+          },
+          "compilerSteps": [
+            {
+              "line": 4,
+              "title": "rollback revierte la transacción",
+              "javacStatus": "OK",
+              "explanation": "Si hubiera un Savepoint, rollback(sp) revertiría solo hasta ese punto."
+            }
+          ]
+        },
+        {
+          "id": "ch15-q08",
+          "title": "ResultSet.getObject() vs getChar()",
+          "difficulty": "easy",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "Which getter method does NOT exist on java.sql.ResultSet?",
+          "code": [
+            "// Assuming valid ResultSet rs positioned on a row",
+            "rs.getBoolean(1);",
+            "rs.getObject(2);",
+            "rs.getChar(3);",
+            "rs.getString(4);"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "getBoolean"
+            },
+            {
+              "key": "B",
+              "text": "getObject"
+            },
+            {
+              "key": "C",
+              "text": "getChar"
+            },
+            {
+              "key": "D",
+              "text": "getString"
+            }
+          ],
+          "correctAnswers": [
+            "C"
+          ],
+          "playground": {
+            "code": [
+              "// Assuming valid ResultSet rs positioned on a row",
+              "rs.getBoolean(1);",
+              "rs.getObject(2);",
+              "rs.getChar(3);",
+              "rs.getString(4);"
+            ],
+            "expectedOutput": "getChar() does not exist",
+            "hint": "ResultSet NO tiene método getChar(). Para caracteres se usa getString()."
+          },
+          "compilerSteps": [
+            {
+              "line": 4,
+              "title": "getChar() no existe en JDBC",
+              "javacStatus": "ERROR",
+              "explanation": "cannot find symbol: method getChar(int)."
+            }
+          ]
+        },
+        {
+          "id": "ch15-q09",
+          "title": "ResultSet tipo y concurrencia en prepareStatement",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "Which call creates a ResultSet that can scroll in any direction and see database changes?",
+          "code": [
+            "var ps = conn.prepareStatement(sql,",
+            "    ResultSet.TYPE_SCROLL_SENSITIVE,",
+            "    ResultSet.CONCUR_READ_ONLY);"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "TYPE_FORWARD_ONLY"
+            },
+            {
+              "key": "B",
+              "text": "TYPE_SCROLL_INSENSITIVE"
+            },
+            {
+              "key": "C",
+              "text": "TYPE_SCROLL_SENSITIVE"
+            },
+            {
+              "key": "D",
+              "text": "CONCUR_UPDATABLE"
+            }
+          ],
+          "correctAnswers": [
+            "C"
+          ],
+          "playground": {
+            "code": [
+              "var ps = conn.prepareStatement(sql,",
+              "    ResultSet.TYPE_SCROLL_SENSITIVE,",
+              "    ResultSet.CONCUR_READ_ONLY);"
+            ],
+            "expectedOutput": "TYPE_SCROLL_SENSITIVE",
+            "hint": "TYPE_SCROLL_SENSITIVE permite desplazamiento libre y refleja cambios hechos en la BD."
+          },
+          "compilerSteps": [
+            {
+              "line": 2,
+              "title": "Tipo antes que concurrencia",
+              "javacStatus": "OK",
+              "explanation": "El orden en prepareStatement es (sql, resultSetType, resultSetConcurrency)."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,980 @@
+{
+  "topicId": "ch14-io-nio2",
+  "title": "14. I/O & NIO.2",
+  "description": "Path, Files, I/O streams, serialización y atributos",
+  "themes": [
+    {
+      "themeId": "ch14-ocp17study",
+      "title": "Banco OCP17Study (7)",
+      "questions": [
+        {
+          "id": "ocp17-q16",
+          "title": "Examtopics #16",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP17Study",
+          "questionEn": "Given the code fragment: which code at line n1, obtains the java.io.Console object?",
+          "code": [
+            "import java.io.Console;",
+            "",
+            "public class PreguntaDieciseis {",
+            "    public static void main(String[] args) {",
+            "        Console console = System.console();// line n1",
+            "        String input = console.readLine (\"Input a number: \");",
+            "        int number = Integer.parseInt(input);",
+            "        if(number % 2 == 0){",
+            "            System.out.println(number + \" is even.\");",
+            "        }else {",
+            "            System.out.println(number + \"is odd\");",
+            "        }",
+            "    }",
+            "}"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "Console console = Console.getInstrance();"
+            },
+            {
+              "key": "B",
+              "text": "Console console = System.console();"
+            },
+            {
+              "key": "C",
+              "text": "Console console = new Console(System.in);"
+            },
+            {
+              "key": "D",
+              "text": "Console console = new Console(new InputStreamReader(System.in));"
+            },
+            {
+              "key": "E",
+              "text": "Console console = System.console(System.in);"
+            }
+          ],
+          "correctAnswers": [
+            "B"
+          ],
+          "playground": {
+            "code": [
+              "import java.io.Console;",
+              "",
+              "public class PreguntaDieciseis {",
+              "    public static void main(String[] args) {",
+              "        Console console = System.console();// line n1",
+              "        String input = console.readLine (\"Input a number: \");",
+              "        int number = Integer.parseInt(input);",
+              "        if(number % 2 == 0){",
+              "            System.out.println(number + \" is even.\");",
+              "        }else {",
+              "            System.out.println(number + \"is odd\");",
+              "        }",
+              "    }",
+              "}"
+            ],
+            "expectedOutput": "Respuesta esperada: B",
+            "hint": "Esta pregunta trata sobre cómo obtener una instancia de `java.io.Console`. En Java, la única forma estandarizada de obtener el objeto `Console` asociado a la consola del sistema (si existe) es a través del método estático `System.console()`. No se puede instanciar directamente usando `new`."
+          },
+          "compilerSteps": [
+            {
+              "line": 1,
+              "title": "Análisis — Pregunta #16 (OCP17Study)",
+              "javacStatus": "OK",
+              "explanation": "Esta pregunta trata sobre cómo obtener una instancia de `java.io.Console`. En Java, la única forma estandarizada de obtener el objeto `Console` asociado a la consola del sistema (si existe) es a través del método estático `System.console()`. No se puede instanciar directamente usando `new`.",
+              "examTrap": "Respuesta correcta: B. Puedes copiar este código al sandbox para compilarlo y probar variantes."
+            },
+            {
+              "line": 7,
+              "title": "Verificación de reglas en el bloque",
+              "javacStatus": "OK",
+              "explanation": "Revisa los tipos, modificadores, excepciones o salidas mostradas en la explicación anterior."
+            }
+          ]
+        },
+        {
+          "id": "ocp17-q17",
+          "title": "Examtopics #17",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP17Study",
+          "questionEn": "Given the content of the in.txt file: 0123456789 and the code fragment: What is the content of the out.txt file?",
+          "code": [
+            "import java.io.FileReader;",
+            "import java.io.FileWriter;",
+            "import java.io.IOException;",
+            "",
+            "public class PreguntaDiecisiete {",
+            "",
+            "    public static void main(String[] args) throws IOException {",
+            "        final String RELATIVE_PATH = \"app\\\\src\\\\main\\\\java\\\\cl\\\\ocp17study\\\\examtopics\\\\diecisiete\\\\\";",
+            "        char[] buffer = new char[8];",
+            "        int count = 0;",
+            "        try (FileReader in = new FileReader(RELATIVE_PATH + \"in.txt\"); FileWriter out = new FileWriter(RELATIVE_PATH + \"out.txt\")) {",
+            "            while ((count = in.read(buffer)) != -1) {",
+            "                out.write(buffer);",
+            "            }",
+            "        }",
+            "    }",
+            "}"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "012345678"
+            },
+            {
+              "key": "B",
+              "text": "01234567801234"
+            },
+            {
+              "key": "C",
+              "text": "01234567"
+            },
+            {
+              "key": "D",
+              "text": "0123456789"
+            },
+            {
+              "key": "E",
+              "text": "012345678901234"
+            },
+            {
+              "key": "F",
+              "text": "0123456789234567"
+            }
+          ],
+          "correctAnswers": [
+            "F"
+          ],
+          "playground": {
+            "code": [
+              "import java.io.FileReader;",
+              "import java.io.FileWriter;",
+              "import java.io.IOException;",
+              "",
+              "public class PreguntaDiecisiete {",
+              "",
+              "    public static void main(String[] args) throws IOException {",
+              "        final String RELATIVE_PATH = \"app\\\\src\\\\main\\\\java\\\\cl\\\\ocp17study\\\\examtopics\\\\diecisiete\\\\\";",
+              "        char[] buffer = new char[8];",
+              "        int count = 0;",
+              "        try (FileReader in = new FileReader(RELATIVE_PATH + \"in.txt\"); FileWriter out = new FileWriter(RELATIVE_PATH + \"out.txt\")) {",
+              "            while ((count = in.read(buffer)) != -1) {",
+              "                out.write(buffer);",
+              "            }",
+              "        }",
+              "    }",
+              "}"
+            ],
+            "expectedOutput": "Respuesta esperada: F",
+            "hint": "Esta pregunta analiza el comportamiento de `FileReader` y `FileWriter` usando un buffer compartido. 1. El buffer es de tamaño 8. El archivo tiene 10 caracteres (`0123456789`). 2. **Iteración 1:** Se leen 8 caracteres (`01234567`). Se escriben estos 8 al archivo de salida. 3. **Iteración 2:** Se leen los 2 caracteres restantes (`89`). El buffer ahora contiene `89` seguido de los antiguos `234567` (que no fueron sobrescritos). Se escriben estos 8 caracteres (`89234567`)."
+          },
+          "compilerSteps": [
+            {
+              "line": 1,
+              "title": "Análisis — Pregunta #17 (OCP17Study)",
+              "javacStatus": "OK",
+              "explanation": "Esta pregunta analiza el comportamiento de `FileReader` y `FileWriter` usando un buffer compartido. 1. El buffer es de tamaño 8. El archivo tiene 10 caracteres (`0123456789`). 2. **Iteración 1:** Se leen 8 caracteres (`01234567`). Se escriben estos 8 al archivo de salida. 3. **Iteración 2:** Se leen los 2 caracteres restantes (`89`). El buffer ahora contiene `89` seguido de los antiguos `234567` (que no fueron sobrescritos). Se escriben estos 8 caracteres (`89234567`).",
+              "examTrap": "Respuesta correcta: F. Puedes copiar este código al sandbox para compilarlo y probar variantes."
+            },
+            {
+              "line": 8,
+              "title": "Verificación de reglas en el bloque",
+              "javacStatus": "OK",
+              "explanation": "Revisa los tipos, modificadores, excepciones o salidas mostradas en la explicación anterior."
+            }
+          ]
+        },
+        {
+          "id": "ocp17-q31",
+          "title": "Examtopics #31",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP17Study",
+          "questionEn": "Assuming that the data.txt file exists and has the following content: text1 text2 text3 Given the code fragment: what is the result? text2- <br> text3- <br> text3 text1 <br> text2 <br> text3 text3",
+          "code": [
+            "import java.io.File;",
+            "import java.io.IOException;",
+            "import java.nio.file.Files;",
+            "import java.nio.file.Path;",
+            "import java.util.stream.Collectors;",
+            "import java.util.stream.Stream;",
+            "",
+            "public class PreguntaTreintaiuno {",
+            "",
+            "    public static final String RELATIVE_PATH = \"app\\\\src\\\\main\\\\java\\\\cl\\\\ocp17study\\\\examtopics\\\\treintaiuno\\\\\";",
+            "",
+            "    public static void main(String[] args) {",
+            "        try {",
+            "            Path p = new File(RELATIVE_PATH + \"data.txt\").toPath();",
+            "            Stream lines = Files.lines(p);",
+            "            String data = (String)lines.collect(Collectors.joining(\"-\"));",
+            "            System.out.println(data);",
+            "            String data2 = Files.readAllLines(p).get(3);",
+            "            System.out.println(data2);",
+            "        } catch (IOException ex) {",
+            "            System.out.println(ex);",
+            "        }",
+            "    }",
+            "}"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "text1- <br>"
+            },
+            {
+              "key": "B",
+              "text": "text1-text2-text3 <br> A java.lang.indexOutOfBoundsException is thrown."
+            },
+            {
+              "key": "C",
+              "text": "text1-text2-text3 <br>"
+            },
+            {
+              "key": "D",
+              "text": "text1-text2-text3 <br>"
+            }
+          ],
+          "correctAnswers": [
+            "B"
+          ],
+          "playground": {
+            "code": [
+              "import java.io.File;",
+              "import java.io.IOException;",
+              "import java.nio.file.Files;",
+              "import java.nio.file.Path;",
+              "import java.util.stream.Collectors;",
+              "import java.util.stream.Stream;",
+              "",
+              "public class PreguntaTreintaiuno {",
+              "",
+              "    public static final String RELATIVE_PATH = \"app\\\\src\\\\main\\\\java\\\\cl\\\\ocp17study\\\\examtopics\\\\treintaiuno\\\\\";",
+              "",
+              "    public static void main(String[] args) {",
+              "        try {",
+              "            Path p = new File(RELATIVE_PATH + \"data.txt\").toPath();",
+              "            Stream lines = Files.lines(p);",
+              "            String data = (String)lines.collect(Collectors.joining(\"-\"));",
+              "            System.out.println(data);",
+              "            String data2 = Files.readAllLines(p).get(3);",
+              "            System.out.println(data2);",
+              "        } catch (IOException ex) {",
+              "            System.out.println(ex);",
+              "        }",
+              "    }",
+              "}"
+            ],
+            "expectedOutput": "Respuesta esperada: B",
+            "hint": "Esta pregunta trata sobre la lectura de archivos con `Files.lines()` y `Files.readAllLines()`. 1. El archivo `data.txt` tiene 3 líneas con el contenido `text1`, `text2`, y `text3`. 2. `Files.lines(p)` obtiene un flujo (`Stream`) de las líneas del archivo. `lines.collect(Collectors.joining(\"-\"))` une estas 3 líneas usando un guion como delimitador, produciendo: `text1-text2-text3`. Esto se imprime correctamente. 3. Luego, `Files.readAllLines(p).get(3)` lee todas las líneas en "
+          },
+          "compilerSteps": [
+            {
+              "line": 1,
+              "title": "Análisis — Pregunta #31 (OCP17Study)",
+              "javacStatus": "OK",
+              "explanation": "Esta pregunta trata sobre la lectura de archivos con `Files.lines()` y `Files.readAllLines()`. 1. El archivo `data.txt` tiene 3 líneas con el contenido `text1`, `text2`, y `text3`. 2. `Files.lines(p)` obtiene un flujo (`Stream`) de las líneas del archivo. `lines.collect(Collectors.joining(\"-\"))` une estas 3 líneas usando un guion como delimitador, produciendo: `text1-text2-text3`. Esto se imprime correctamente. 3. Luego, `Files.readAllLines(p).get(3)` lee todas las líneas en ",
+              "examTrap": "Respuesta correcta: B. Puedes copiar este código al sandbox para compilarlo y probar variantes."
+            },
+            {
+              "line": 12,
+              "title": "Verificación de reglas en el bloque",
+              "javacStatus": "OK",
+              "explanation": "Revisa los tipos, modificadores, excepciones o salidas mostradas en la explicación anterior."
+            }
+          ]
+        },
+        {
+          "id": "ocp17-q41",
+          "title": "Examtopics #41",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP17Study",
+          "questionEn": "Given the Product class: and the shop class: what is the result?",
+          "code": [
+            "import java.io.IOException;",
+            "import java.io.ObjectInputStream;",
+            "import java.io.Serializable;",
+            "",
+            "public class Product implements Serializable {",
+            "    private static float averagePrice = 2.99f;",
+            "    private String description;",
+            "    private transient float price;",
+            "    public Product(String description, float price){",
+            "        this.description = description;",
+            "        this.price = price;",
+            "    }",
+            "    public void readObject(ObjectInputStream in) throws IOException, ClassNotFoundException{",
+            "        in.defaultReadObject();",
+            "        price = averagePrice;",
+            "    }",
+            "    public String toString(){",
+            "        return description+\" \"+price+\" \"+averagePrice;",
+            "    }",
+            "}",
+            "",
+            "import java.io.FileInputStream;",
+            "import java.io.FileOutputStream;",
+            "import java.io.ObjectInputStream;",
+            "import java.io.ObjectOutputStream;",
+            "",
+            "public class Shop {",
+            "    public static void main(String[] args) {",
+            "        Product p = new Product(\"Cookie\", 3.99f);",
+            "        try {",
+            "            try(ObjectOutputStream out = new ObjectOutputStream(new FileOutputStream(\"p.ser\"))){",
+            "                out.writeObject(p);",
+            "            }",
+            "            try(ObjectInputStream in = new ObjectInputStream(new FileInputStream(\"p.ser\"))){",
+            "                p = (Product)in.readObject();",
+            "            }",
+            "        } catch(Exception e){",
+            "            e.printStackTrace();",
+            "        }",
+            "        System.out.println(p);",
+            "    }",
+            "}"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "Compilation Fails."
+            },
+            {
+              "key": "B",
+              "text": "Cookie 0.0 2.99"
+            },
+            {
+              "key": "C",
+              "text": "Cookie 2.99 2.99"
+            },
+            {
+              "key": "D",
+              "text": "Cookie 3.99 2.99"
+            },
+            {
+              "key": "E",
+              "text": "An exception is produced at runtime."
+            },
+            {
+              "key": "F",
+              "text": "Cookie 0.0 0.0"
+            }
+          ],
+          "correctAnswers": [
+            "B"
+          ],
+          "playground": {
+            "code": [
+              "import java.io.IOException;",
+              "import java.io.ObjectInputStream;",
+              "import java.io.Serializable;",
+              "",
+              "public class Product implements Serializable {",
+              "    private static float averagePrice = 2.99f;",
+              "    private String description;",
+              "    private transient float price;",
+              "    public Product(String description, float price){",
+              "        this.description = description;",
+              "        this.price = price;",
+              "    }",
+              "    public void readObject(ObjectInputStream in) throws IOException, ClassNotFoundException{",
+              "        in.defaultReadObject();",
+              "        price = averagePrice;",
+              "    }",
+              "    public String toString(){",
+              "        return description+\" \"+price+\" \"+averagePrice;",
+              "    }",
+              "}",
+              "",
+              "import java.io.FileInputStream;",
+              "import java.io.FileOutputStream;",
+              "import java.io.ObjectInputStream;",
+              "import java.io.ObjectOutputStream;",
+              "",
+              "public class Shop {",
+              "    public static void main(String[] args) {",
+              "        Product p = new Product(\"Cookie\", 3.99f);",
+              "        try {",
+              "            try(ObjectOutputStream out = new ObjectOutputStream(new FileOutputStream(\"p.ser\"))){",
+              "                out.writeObject(p);",
+              "            }",
+              "            try(ObjectInputStream in = new ObjectInputStream(new FileInputStream(\"p.ser\"))){",
+              "                p = (Product)in.readObject();",
+              "            }",
+              "        } catch(Exception e){",
+              "            e.printStackTrace();",
+              "        }",
+              "        System.out.println(p);",
+              "    }",
+              "}"
+            ],
+            "expectedOutput": "Respuesta esperada: B",
+            "hint": "`Product` implementa `Serializable` y tiene: - `averagePrice` — campo `static`, no se serializa - `description` — campo de instancia, se serializa - `price` — campo `transient`, no se serializa (su valor tras la deserialización será `0.0f` para `float`)"
+          },
+          "compilerSteps": [
+            {
+              "line": 1,
+              "title": "Análisis — Pregunta #41 (OCP17Study)",
+              "javacStatus": "OK",
+              "explanation": "`Product` implementa `Serializable` y tiene: - `averagePrice` — campo `static`, no se serializa - `description` — campo de instancia, se serializa - `price` — campo `transient`, no se serializa (su valor tras la deserialización será `0.0f` para `float`)",
+              "examTrap": "Respuesta correcta: B. Puedes copiar este código al sandbox para compilarlo y probar variantes."
+            },
+            {
+              "line": 21,
+              "title": "Verificación de reglas en el bloque",
+              "javacStatus": "OK",
+              "explanation": "Revisa los tipos, modificadores, excepciones o salidas mostradas en la explicación anterior."
+            }
+          ]
+        },
+        {
+          "id": "ocp17-q42",
+          "title": "Examtopics #42",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP17Study",
+          "questionEn": "Given the code fragments: which action prints Wagon : 200?",
+          "code": [
+            "import java.io.FileInputStream;",
+            "import java.io.FileOutputStream;",
+            "import java.io.IOException;",
+            "import java.io.ObjectInputStream;",
+            "import java.io.ObjectOutputStream;",
+            "import java.io.Serializable;",
+            "",
+            "class Car implements Serializable{",
+            "    private static long serialVersionUID = 454L;",
+            "    String name;",
+            "    public Car(String name){this.name = name;}",
+            "}",
+            "",
+            "class LuxuryCar extends Car{",
+            "    int flag_HHC;",
+            "    public LuxuryCar(String name, int flag_HHC){",
+            "        super(name);",
+            "        this.flag_HHC = flag_HHC;",
+            "    }",
+            "    public String toString(){",
+            "        return name + \":\"+flag_HHC;",
+            "    }",
+            "}",
+            "",
+            "public class PreguntaCuarentayDos {",
+            "    ",
+            "    public static void main(String[] args) throws IOException, ClassNotFoundException {",
+            "        Car b = new LuxuryCar(\"Wagon\",200);",
+            "        try(ObjectOutputStream oos = new ObjectOutputStream(new FileOutputStream(\"car.ser\"));",
+            "        ObjectInputStream ois = new ObjectInputStream(new FileInputStream(\"car.ser\"));){",
+            "            oos.writeObject(b);",
+            "            System.out.println((Car)(ois.readObject()));",
+            "        }",
+            "    }",
+            "}"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "At line n1, implement the java.io.AutoCloseable interface."
+            },
+            {
+              "key": "B",
+              "text": "At line n3, replace Car with LuxuryCar."
+            },
+            {
+              "key": "C",
+              "text": "At line n1, implement the java.io.Serializable interface."
+            },
+            {
+              "key": "D",
+              "text": "At line n3, replace readObject() with readline()."
+            },
+            {
+              "key": "E",
+              "text": "At line n2, in the main method signature, add throws IOException, ClassNotFoundException."
+            },
+            {
+              "key": "F",
+              "text": "At line n2, in the main method signature, add throws IOException, ClassCastException."
+            }
+          ],
+          "correctAnswers": [
+            "E"
+          ],
+          "playground": {
+            "code": [
+              "import java.io.FileInputStream;",
+              "import java.io.FileOutputStream;",
+              "import java.io.IOException;",
+              "import java.io.ObjectInputStream;",
+              "import java.io.ObjectOutputStream;",
+              "import java.io.Serializable;",
+              "",
+              "class Car implements Serializable{",
+              "    private static long serialVersionUID = 454L;",
+              "    String name;",
+              "    public Car(String name){this.name = name;}",
+              "}",
+              "",
+              "class LuxuryCar extends Car{",
+              "    int flag_HHC;",
+              "    public LuxuryCar(String name, int flag_HHC){",
+              "        super(name);",
+              "        this.flag_HHC = flag_HHC;",
+              "    }",
+              "    public String toString(){",
+              "        return name + \":\"+flag_HHC;",
+              "    }",
+              "}",
+              "",
+              "public class PreguntaCuarentayDos {",
+              "    ",
+              "    public static void main(String[] args) throws IOException, ClassNotFoundException {",
+              "        Car b = new LuxuryCar(\"Wagon\",200);",
+              "        try(ObjectOutputStream oos = new ObjectOutputStream(new FileOutputStream(\"car.ser\"));",
+              "        ObjectInputStream ois = new ObjectInputStream(new FileInputStream(\"car.ser\"));){",
+              "            oos.writeObject(b);",
+              "            System.out.println((Car)(ois.readObject()));",
+              "        }",
+              "    }",
+              "}"
+            ],
+            "expectedOutput": "Respuesta esperada: E",
+            "hint": "`Car` implementa `Serializable`. `LuxuryCar` extiende `Car` sin implementar `Serializable` explícitamente, pero **hereda la capacidad de serialización** de su superclase. 1. Al serializar un `LuxuryCar`, tanto los campos de `Car` (`name`) como los de `LuxuryCar` (`flag_HHC`) se escriben en el stream. 2. Durante la deserialización, como `Car` es `Serializable`, el primer constructor no-serializable invocado es el de `Object` (sin argumentos). 3. Los campos se restauran desde e"
+          },
+          "compilerSteps": [
+            {
+              "line": 1,
+              "title": "Análisis — Pregunta #42 (OCP17Study)",
+              "javacStatus": "OK",
+              "explanation": "`Car` implementa `Serializable`. `LuxuryCar` extiende `Car` sin implementar `Serializable` explícitamente, pero **hereda la capacidad de serialización** de su superclase. 1. Al serializar un `LuxuryCar`, tanto los campos de `Car` (`name`) como los de `LuxuryCar` (`flag_HHC`) se escriben en el stream. 2. Durante la deserialización, como `Car` es `Serializable`, el primer constructor no-serializable invocado es el de `Object` (sin argumentos). 3. Los campos se restauran desde e",
+              "examTrap": "Respuesta correcta: E. Puedes copiar este código al sandbox para compilarlo y probar variantes."
+            },
+            {
+              "line": 17,
+              "title": "Verificación de reglas en el bloque",
+              "javacStatus": "OK",
+              "explanation": "Revisa los tipos, modificadores, excepciones o salidas mostradas en la explicación anterior."
+            }
+          ]
+        },
+        {
+          "id": "ocp17-q43",
+          "title": "Examtopics #43",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP17Study",
+          "questionEn": "Given: what is the result?",
+          "code": [
+            "import java.io.FileInputStream;",
+            "import java.io.FileOutputStream;",
+            "import java.io.ObjectInputStream;",
+            "import java.io.ObjectOutputStream;",
+            "import java.io.Serializable;",
+            "",
+            "class Software implements Serializable{",
+            "    private String title;",
+            "    public Software(String title){",
+            "        this.title = title;",
+            "        System.out.println(\"Software \");",
+            "    }",
+            "}",
+            "",
+            "class Game extends Software{",
+            "    private int players;",
+            "    public Game (String title, int players){",
+            "        super(title);",
+            "        this.players = players;",
+            "        System.out.print(\"Game \");",
+            "    }",
+            "    public String toString(){return super.toString()+\" \"+players;}",
+            "}",
+            "",
+            "public class PreguntaCuarentayTres {",
+            "    public static void main(String[] args) {",
+            "        Software s = new Game(\"Chess\", 2);",
+            "        try(ObjectOutputStream out = new ObjectOutputStream(new FileOutputStream(\"game.ser\"))){",
+            "            out.writeObject(s);",
+            "        } catch(Exception e){",
+            "            System.out.println(\"write error\");",
+            "        }",
+            "        try (ObjectInputStream in = new ObjectInputStream(new FileInputStream(\"game.ser\"))){",
+            "            s = (Software)in.readObject();",
+            "        } catch (Exception e) {",
+            "            System.out.println(\"read error\");",
+            "        }",
+            "        System.out.println(s);",
+            "    }",
+            "}"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "Software Game read error"
+            },
+            {
+              "key": "B",
+              "text": "Software Game Chess 0"
+            },
+            {
+              "key": "C",
+              "text": "Software Game Software Game 2"
+            },
+            {
+              "key": "D",
+              "text": "Software Game Chess 2"
+            },
+            {
+              "key": "E",
+              "text": "Software Game write error"
+            },
+            {
+              "key": "F",
+              "text": "Software Game Software Game Chess 0"
+            }
+          ],
+          "correctAnswers": [
+            "D"
+          ],
+          "playground": {
+            "code": [
+              "import java.io.FileInputStream;",
+              "import java.io.FileOutputStream;",
+              "import java.io.ObjectInputStream;",
+              "import java.io.ObjectOutputStream;",
+              "import java.io.Serializable;",
+              "",
+              "class Software implements Serializable{",
+              "    private String title;",
+              "    public Software(String title){",
+              "        this.title = title;",
+              "        System.out.println(\"Software \");",
+              "    }",
+              "}",
+              "",
+              "class Game extends Software{",
+              "    private int players;",
+              "    public Game (String title, int players){",
+              "        super(title);",
+              "        this.players = players;",
+              "        System.out.print(\"Game \");",
+              "    }",
+              "    public String toString(){return super.toString()+\" \"+players;}",
+              "}",
+              "",
+              "public class PreguntaCuarentayTres {",
+              "    public static void main(String[] args) {",
+              "        Software s = new Game(\"Chess\", 2);",
+              "        try(ObjectOutputStream out = new ObjectOutputStream(new FileOutputStream(\"game.ser\"))){",
+              "            out.writeObject(s);",
+              "        } catch(Exception e){",
+              "            System.out.println(\"write error\");",
+              "        }",
+              "        try (ObjectInputStream in = new ObjectInputStream(new FileInputStream(\"game.ser\"))){",
+              "            s = (Software)in.readObject();",
+              "        } catch (Exception e) {",
+              "            System.out.println(\"read error\");",
+              "        }",
+              "        System.out.println(s);",
+              "    }",
+              "}"
+            ],
+            "expectedOutput": "Respuesta esperada: D",
+            "hint": "- `Software` implementa `Serializable` y su constructor imprime `\"Software \"`. - `Game` extiende `Software` (hereda la serialización) y su constructor imprime `\"Game \"`. 1. `new Game(\"Chess\", 2)` invoca al constructor de `Software` (que imprime `\"Software \"`) y luego al de `Game` (que imprime `\"Game \"`). 2. La serialización del objeto `Game` es exitosa porque `Game` hereda la interfaz `Serializable` de `Software`."
+          },
+          "compilerSteps": [
+            {
+              "line": 1,
+              "title": "Análisis — Pregunta #43 (OCP17Study)",
+              "javacStatus": "OK",
+              "explanation": "- `Software` implementa `Serializable` y su constructor imprime `\"Software \"`. - `Game` extiende `Software` (hereda la serialización) y su constructor imprime `\"Game \"`. 1. `new Game(\"Chess\", 2)` invoca al constructor de `Software` (que imprime `\"Software \"`) y luego al de `Game` (que imprime `\"Game \"`). 2. La serialización del objeto `Game` es exitosa porque `Game` hereda la interfaz `Serializable` de `Software`.",
+              "examTrap": "Respuesta correcta: D. Puedes copiar este código al sandbox para compilarlo y probar variantes."
+            },
+            {
+              "line": 20,
+              "title": "Verificación de reglas en el bloque",
+              "javacStatus": "OK",
+              "explanation": "Revisa los tipos, modificadores, excepciones o salidas mostradas en la explicación anterior."
+            }
+          ]
+        },
+        {
+          "id": "ocp17-q46",
+          "title": "Examtopics #46",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP17Study",
+          "questionEn": "Given: which two modifications enable the code to print Open Close? class Folder extends Closeable{} class Folder implements AutoCloseable{</u>** public void close() throws IOException{ System.out.print(\"Close \"); } class Folder extends Exception{ final void close(){ System.out.print(\"Close \"); }",
+          "code": [
+            "final class Folder implements AutoCloseable{//line 1",
+            "    //line2",
+            "    public void open(){",
+            "        System.out.print(\"Open \");",
+            "    }",
+            "",
+            "    @Override",
+            "    public void close() throws Exception {",
+            "        throw new UnsupportedOperationException(\"Not supported yet.\");",
+            "    }",
+            "}",
+            "",
+            "public class PreguntaCuarentaySeis {",
+            "    public static void main(String[] args) throws Exception {",
+            "        try(Folder f = new Folder()){",
+            "            f.open();",
+            "        }",
+            "    }",
+            "}",
+            "",
+            "public void close() throws IOException{",
+            "    System.out.print(\"Close \");",
+            "}",
+            "",
+            "final void close(){",
+            "    System.out.print(\"Close \");",
+            "}"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "Replace Line n1: <br>"
+            },
+            {
+              "key": "B",
+              "text": "**replace line n1 with: <br>"
+            },
+            {
+              "key": "C",
+              "text": "at line n2, insert:"
+            },
+            {
+              "key": "D",
+              "text": "Replace line n1 with:"
+            },
+            {
+              "key": "E",
+              "text": "at line n2, insert:"
+            }
+          ],
+          "correctAnswers": [
+            "B"
+          ],
+          "playground": {
+            "code": [
+              "final class Folder implements AutoCloseable{//line 1",
+              "    //line2",
+              "    public void open(){",
+              "        System.out.print(\"Open \");",
+              "    }",
+              "",
+              "    @Override",
+              "    public void close() throws Exception {",
+              "        throw new UnsupportedOperationException(\"Not supported yet.\");",
+              "    }",
+              "}",
+              "",
+              "public class PreguntaCuarentaySeis {",
+              "    public static void main(String[] args) throws Exception {",
+              "        try(Folder f = new Folder()){",
+              "            f.open();",
+              "        }",
+              "    }",
+              "}",
+              "",
+              "public void close() throws IOException{",
+              "    System.out.print(\"Close \");",
+              "}",
+              "",
+              "final void close(){",
+              "    System.out.print(\"Close \");",
+              "}"
+            ],
+            "expectedOutput": "Respuesta esperada: B",
+            "hint": "La clase `Folder` implementa `AutoCloseable`, lo que permite usarla en una sentencia **try-with-resources**. 1. `new Folder()` crea una instancia de `Folder`. 2. `f.open()` imprime `\"Open \"`. 3. Al finalizar el bloque `try`, el try-with-resources invoca automáticamente `f.close()`."
+          },
+          "compilerSteps": [
+            {
+              "line": 1,
+              "title": "Análisis — Pregunta #46 (OCP17Study)",
+              "javacStatus": "OK",
+              "explanation": "La clase `Folder` implementa `AutoCloseable`, lo que permite usarla en una sentencia **try-with-resources**. 1. `new Folder()` crea una instancia de `Folder`. 2. `f.open()` imprime `\"Open \"`. 3. Al finalizar el bloque `try`, el try-with-resources invoca automáticamente `f.close()`.",
+              "examTrap": "Respuesta correcta: B. Puedes copiar este código al sandbox para compilarlo y probar variantes."
+            },
+            {
+              "line": 13,
+              "title": "Verificación de reglas en el bloque",
+              "javacStatus": "OK",
+              "explanation": "Revisa los tipos, modificadores, excepciones o salidas mostradas en la explicación anterior."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "themeId": "ch14-practica",
+      "title": "Práctica & Trampas (3)",
+      "questions": [
+        {
+          "id": "ch14-q01",
+          "title": "Path.resolve() con ruta absoluta",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "What is the output of this code?",
+          "code": [
+            "Path p1 = Path.of(\"/zoo/animals\");",
+            "Path p2 = Path.of(\"/bear/food.txt\");",
+            "System.out.println(p1.resolve(p2));"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "/zoo/animals/bear/food.txt"
+            },
+            {
+              "key": "B",
+              "text": "/bear/food.txt"
+            },
+            {
+              "key": "C",
+              "text": "Compilation fails"
+            },
+            {
+              "key": "D",
+              "text": "Throws IllegalArgumentException"
+            }
+          ],
+          "correctAnswers": [
+            "B"
+          ],
+          "playground": {
+            "code": [
+              "Path p1 = Path.of(\"/zoo/animals\");",
+              "Path p2 = Path.of(\"/bear/food.txt\");",
+              "System.out.println(p1.resolve(p2));"
+            ],
+            "expectedOutput": "/bear/food.txt",
+            "hint": "Si el argumento de resolve() es absoluto, ignora p1 y devuelve p2."
+          },
+          "compilerSteps": [
+            {
+              "line": 3,
+              "title": "resolve con ruta absoluta",
+              "javacStatus": "OK",
+              "explanation": "Devuelve /bear/food.txt."
+            }
+          ]
+        },
+        {
+          "id": "ch14-q02",
+          "title": "Path.relativize() entre absoluta y relativa",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "What happens when executing this code?",
+          "code": [
+            "Path p1 = Path.of(\"/primate/chimpanzee\");",
+            "Path p2 = Path.of(\"bananas.txt\");",
+            "System.out.println(p1.relativize(p2));"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "../../bananas.txt"
+            },
+            {
+              "key": "B",
+              "text": "/primate/chimpanzee/bananas.txt"
+            },
+            {
+              "key": "C",
+              "text": "Throws IllegalArgumentException"
+            },
+            {
+              "key": "D",
+              "text": "Compilation fails"
+            }
+          ],
+          "correctAnswers": [
+            "C"
+          ],
+          "playground": {
+            "code": [
+              "Path p1 = Path.of(\"/primate/chimpanzee\");",
+              "Path p2 = Path.of(\"bananas.txt\");",
+              "System.out.println(p1.relativize(p2));"
+            ],
+            "expectedOutput": "IllegalArgumentException",
+            "hint": "relativize() exige que ambas rutas sean relativas o ambas absolutas; mezclarlas lanza IllegalArgumentException."
+          },
+          "compilerSteps": [
+            {
+              "line": 3,
+              "title": "Mezcla de absoluta y relativa",
+              "javacStatus": "RUNTIME",
+              "explanation": "No se puede calcular ruta relativa entre una absoluta y una relativa."
+            }
+          ]
+        },
+        {
+          "id": "ch14-q03",
+          "title": "Serialización con transient, static e inicializadores",
+          "difficulty": "hard",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "During Java deserialization, what happens to constructors and instance initializers of the Serializable class?",
+          "code": [
+            "class Zebra implements Serializable {",
+            "    private transient String name = \"Sophia\";",
+            "    private static String home = \"Africa\";",
+            "    { name = \"Init\"; }",
+            "    public Zebra() { name = \"Ctor\"; }",
+            "}"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "Constructor and initializer run on deserialize"
+            },
+            {
+              "key": "B",
+              "text": "Neither constructor nor initializer runs on Zebra; transient fields get default values (null)"
+            },
+            {
+              "key": "C",
+              "text": "Only static fields are serialized"
+            },
+            {
+              "key": "D",
+              "text": "Throws NotSerializableException"
+            }
+          ],
+          "correctAnswers": [
+            "B"
+          ],
+          "playground": {
+            "code": [
+              "class Zebra implements Serializable {",
+              "    private transient String name = \"Sophia\";",
+              "    private static String home = \"Africa\";",
+              "    { name = \"Init\"; }",
+              "    public Zebra() { name = \"Ctor\"; }",
+              "}"
+            ],
+            "expectedOutput": "name is null after deserialize",
+            "hint": "Al deserializar, Java NO ejecuta el constructor ni los inicializadores de la clase Serializable; transient vuelve como null/0."
+          },
+          "compilerSteps": [
+            {
+              "line": 2,
+              "title": "transient no se serializa",
+              "javacStatus": "OK",
+              "explanation": "Al reconstruir el objeto, name queda null y NO se ejecuta el constructor de Zebra."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

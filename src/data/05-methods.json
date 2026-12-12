@@ -1,0 +1,1025 @@
+{
+  "topicId": "ch05-methods",
+  "title": "05. Methods",
+  "description": "Modificadores, final, static, overloading, varargs y autoboxing",
+  "themes": [
+    {
+      "themeId": "ch05-ocp17study",
+      "title": "Banco OCP17Study (7)",
+      "questions": [
+        {
+          "id": "ocp17-q03",
+          "title": "Examtopics #3",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP17Study",
+          "questionEn": "Daylight Saving Time(DST) is the practice of advancing clocks at the start of spring by one hour and adjusting them backward bu one hour in autumn. Considering that in 2021, DST in Chicago (Illinois) ended on November 7th at 2 AM, and given the fragment: what is the output? true true false**</u> false",
+          "code": [
+            "import java.time.LocalDate;",
+            "import java.time.LocalTime;",
+            "import java.time.ZoneId;",
+            "import java.time.ZonedDateTime;",
+            "",
+            "/**",
+            " * @author David Navarrete",
+            " * @version 1.0",
+            " * ",
+            " * Esta clase es la encargada de contener todas las preguntas que existian en el examtopics desde la vista de programador.",
+            " * No incluye las preguntas teoricas, solo las preguntas de codigo.",
+            " */",
+            "public class PreguntaTres {",
+            "",
+            "    public static void main(String[] args) {",
+            "        ZoneId zoneID = ZoneId.of(\"America/Chicago\");",
+            "        ZonedDateTime zdt = ZonedDateTime.of(",
+            "            LocalDate.of(2021, 11, 7),",
+            "            LocalTime.of(1, 30),",
+            "            zoneID",
+            "            );",
+            "        ZonedDateTime anHourLater = zdt.plusHours(1);",
+            "        System.out.println(zdt.getHour() == anHourLater.getHour());",
+            "        System.out.println(zdt.getOffset().equals(anHourLater.getOffset()));",
+            "    }",
+            "}"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "true"
+            },
+            {
+              "key": "B",
+              "text": "false"
+            },
+            {
+              "key": "C",
+              "text": "**true"
+            },
+            {
+              "key": "D",
+              "text": "false"
+            }
+          ],
+          "correctAnswers": [
+            "C"
+          ],
+          "playground": {
+            "code": [
+              "import java.time.LocalDate;",
+              "import java.time.LocalTime;",
+              "import java.time.ZoneId;",
+              "import java.time.ZonedDateTime;",
+              "",
+              "/**",
+              " * @author David Navarrete",
+              " * @version 1.0",
+              " * ",
+              " * Esta clase es la encargada de contener todas las preguntas que existian en el examtopics desde la vista de programador.",
+              " * No incluye las preguntas teoricas, solo las preguntas de codigo.",
+              " */",
+              "public class PreguntaTres {",
+              "",
+              "    public static void main(String[] args) {",
+              "        ZoneId zoneID = ZoneId.of(\"America/Chicago\");",
+              "        ZonedDateTime zdt = ZonedDateTime.of(",
+              "            LocalDate.of(2021, 11, 7),",
+              "            LocalTime.of(1, 30),",
+              "            zoneID",
+              "            );",
+              "        ZonedDateTime anHourLater = zdt.plusHours(1);",
+              "        System.out.println(zdt.getHour() == anHourLater.getHour());",
+              "        System.out.println(zdt.getOffset().equals(anHourLater.getOffset()));",
+              "    }",
+              "}"
+            ],
+            "expectedOutput": "Respuesta esperada: C",
+            "hint": "Esta pregunta analiza el comportamiento de `ZonedDateTime` ante cambios de horario de verano (DST) en Chicago. El código crea un `ZonedDateTime` a la 1:30 AM del 7 de noviembre de 2021 en Chicago (`America/Chicago`). En esa fecha, el DST termina a las 2:00 AM, momento en el cual el reloj retrocede una hora (a la 1:00 AM). 1. `zdt` representa 1:30 AM. 2. `anHourLater` suma 1 hora a `zdt`. `ZonedDateTime` es consciente de la zona horaria y el cambio de DST."
+          },
+          "compilerSteps": [
+            {
+              "line": 1,
+              "title": "Análisis — Pregunta #3 (OCP17Study)",
+              "javacStatus": "OK",
+              "explanation": "Esta pregunta analiza el comportamiento de `ZonedDateTime` ante cambios de horario de verano (DST) en Chicago. El código crea un `ZonedDateTime` a la 1:30 AM del 7 de noviembre de 2021 en Chicago (`America/Chicago`). En esa fecha, el DST termina a las 2:00 AM, momento en el cual el reloj retrocede una hora (a la 1:00 AM). 1. `zdt` representa 1:30 AM. 2. `anHourLater` suma 1 hora a `zdt`. `ZonedDateTime` es consciente de la zona horaria y el cambio de DST.",
+              "examTrap": "Respuesta correcta: C. Puedes copiar este código al sandbox para compilarlo y probar variantes."
+            },
+            {
+              "line": 13,
+              "title": "Verificación de reglas en el bloque",
+              "javacStatus": "OK",
+              "explanation": "Revisa los tipos, modificadores, excepciones o salidas mostradas en la explicación anterior."
+            }
+          ]
+        },
+        {
+          "id": "ocp17-q05",
+          "title": "Examtopics #5",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP17Study",
+          "questionEn": "Given the code fragment: what is the result?",
+          "code": [
+            "import java.time.Duration;",
+            "import java.time.Period;",
+            "",
+            "/**",
+            " * @author David Navarrete",
+            " * @version 1.0",
+            " * ",
+            " * Esta clase es la encargada de contener todas las preguntas que existian en el examtopics desde la vista de programador.",
+            " * No incluye las preguntas teoricas, solo las preguntas de codigo.",
+            " */",
+            "",
+            "public class PreguntaCinco {",
+            "",
+            "    public static void main(String[] args) {",
+            "        Duration duration = Duration.ofMillis(5000);",
+            "        System.out.println(duration);",
+            "        duration = Duration.ofSeconds(60);",
+            "        System.out.println(duration);",
+            "        Period period = Period.ofDays(6);",
+            "        System.out.println(period);",
+            "    }",
+            "    ",
+            "}"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "PT5000SPT60MP6D"
+            },
+            {
+              "key": "B",
+              "text": "PT5SPT1MP6D"
+            },
+            {
+              "key": "C",
+              "text": "5S1M6D"
+            },
+            {
+              "key": "D",
+              "text": "5000S60M6D"
+            }
+          ],
+          "correctAnswers": [
+            "B"
+          ],
+          "playground": {
+            "code": [
+              "import java.time.Duration;",
+              "import java.time.Period;",
+              "",
+              "/**",
+              " * @author David Navarrete",
+              " * @version 1.0",
+              " * ",
+              " * Esta clase es la encargada de contener todas las preguntas que existian en el examtopics desde la vista de programador.",
+              " * No incluye las preguntas teoricas, solo las preguntas de codigo.",
+              " */",
+              "",
+              "public class PreguntaCinco {",
+              "",
+              "    public static void main(String[] args) {",
+              "        Duration duration = Duration.ofMillis(5000);",
+              "        System.out.println(duration);",
+              "        duration = Duration.ofSeconds(60);",
+              "        System.out.println(duration);",
+              "        Period period = Period.ofDays(6);",
+              "        System.out.println(period);",
+              "    }",
+              "    ",
+              "}"
+            ],
+            "expectedOutput": "Respuesta esperada: B",
+            "hint": "Esta pregunta analiza la representación en cadena de `Duration` y `Period` (formato ISO-8601). 1. `Duration.ofMillis(5000)` se convierte a 5 segundos: `PT5S`. 2. `Duration.ofSeconds(60)` se convierte a 1 minuto: `PT1M`. 3. `Period.ofDays(6)` se convierte a 6 días: `P6D`."
+          },
+          "compilerSteps": [
+            {
+              "line": 1,
+              "title": "Análisis — Pregunta #5 (OCP17Study)",
+              "javacStatus": "OK",
+              "explanation": "Esta pregunta analiza la representación en cadena de `Duration` y `Period` (formato ISO-8601). 1. `Duration.ofMillis(5000)` se convierte a 5 segundos: `PT5S`. 2. `Duration.ofSeconds(60)` se convierte a 1 minuto: `PT1M`. 3. `Period.ofDays(6)` se convierte a 6 días: `P6D`.",
+              "examTrap": "Respuesta correcta: B. Puedes copiar este código al sandbox para compilarlo y probar variantes."
+            },
+            {
+              "line": 11,
+              "title": "Verificación de reglas en el bloque",
+              "javacStatus": "OK",
+              "explanation": "Revisa los tipos, modificadores, excepciones o salidas mostradas en la explicación anterior."
+            }
+          ]
+        },
+        {
+          "id": "ocp17-q18",
+          "title": "Examtopics #18",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP17Study",
+          "questionEn": "Given the code fragment: what is the result?",
+          "code": [
+            "public class PreguntaDieciocho {",
+            "    public static void main(String[] args) {",
+            "        String myStr = \"Hello Java 17\";",
+            "        String myTextBlk1 = \"\"\"",
+            "                Hello Java 17\"\"\";",
+            "        String myTextBls2=\"\"\"",
+            "                Hello Java 17",
+            "                \"\"\";",
+            "        System.out.print(myStr.equals(myTextBlk1)+\":\");",
+            "        System.out.print(myStr.equals(myTextBls2)+\":\");",
+            "        System.out.print(myTextBlk1.equals(myTextBls2)+\":\");",
+            "        System.out.println(myTextBlk1.intern() == myTextBls2.intern());",
+            "    }",
+            "    ",
+            "}"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "true:true:false:false"
+            },
+            {
+              "key": "B",
+              "text": "true:false:true:false"
+            },
+            {
+              "key": "C",
+              "text": "true:false:true:true"
+            },
+            {
+              "key": "D",
+              "text": "true:false:false:false"
+            }
+          ],
+          "correctAnswers": [
+            "D"
+          ],
+          "playground": {
+            "code": [
+              "public class PreguntaDieciocho {",
+              "    public static void main(String[] args) {",
+              "        String myStr = \"Hello Java 17\";",
+              "        String myTextBlk1 = \"\"\"",
+              "                Hello Java 17\"\"\";",
+              "        String myTextBls2=\"\"\"",
+              "                Hello Java 17",
+              "                \"\"\";",
+              "        System.out.print(myStr.equals(myTextBlk1)+\":\");",
+              "        System.out.print(myStr.equals(myTextBls2)+\":\");",
+              "        System.out.print(myTextBlk1.equals(myTextBls2)+\":\");",
+              "        System.out.println(myTextBlk1.intern() == myTextBls2.intern());",
+              "    }",
+              "    ",
+              "}"
+            ],
+            "expectedOutput": "Respuesta esperada: D",
+            "hint": "Esta pregunta explora los Text Blocks y String `equals`. 1. `myStr`: `\"Hello Java 17\"` 2. `myTextBlk1`: Text block sin salto de línea final. Es igual a `myStr`. 3. `myTextBls2`: Text block con salto de línea final (`\\n`). No es igual a `myStr`."
+          },
+          "compilerSteps": [
+            {
+              "line": 1,
+              "title": "Análisis — Pregunta #18 (OCP17Study)",
+              "javacStatus": "OK",
+              "explanation": "Esta pregunta explora los Text Blocks y String `equals`. 1. `myStr`: `\"Hello Java 17\"` 2. `myTextBlk1`: Text block sin salto de línea final. Es igual a `myStr`. 3. `myTextBls2`: Text block con salto de línea final (`\\n`). No es igual a `myStr`.",
+              "examTrap": "Respuesta correcta: D. Puedes copiar este código al sandbox para compilarlo y probar variantes."
+            },
+            {
+              "line": 7,
+              "title": "Verificación de reglas en el bloque",
+              "javacStatus": "OK",
+              "explanation": "Revisa los tipos, modificadores, excepciones o salidas mostradas en la explicación anterior."
+            }
+          ]
+        },
+        {
+          "id": "ocp17-q19",
+          "title": "Examtopics #19",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP17Study",
+          "questionEn": "Given the code fragment: what is the result?",
+          "code": [
+            "public class PreguntaDiecinueve {",
+            "    public static void main(String[] args) {",
+            "        String a = \"Hello! Java\";",
+            "        System.out.print(a.indexOf(\"Java\"));",
+            "        a.replace(\"Hello!\", \"Welcome!\");",
+            "        System.out.print(a.indexOf(\"Java\"));",
+            "        StringBuilder b = new StringBuilder(a);",
+            "        System.out.print(b.indexOf(\"Java\"));",
+            "    }",
+            "}"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "888"
+            },
+            {
+              "key": "B",
+              "text": "8109"
+            },
+            {
+              "key": "C",
+              "text": "7107"
+            },
+            {
+              "key": "D",
+              "text": "777"
+            },
+            {
+              "key": "E",
+              "text": "71010"
+            },
+            {
+              "key": "F",
+              "text": "81111"
+            }
+          ],
+          "correctAnswers": [
+            "D"
+          ],
+          "playground": {
+            "code": [
+              "public class PreguntaDiecinueve {",
+              "    public static void main(String[] args) {",
+              "        String a = \"Hello! Java\";",
+              "        System.out.print(a.indexOf(\"Java\"));",
+              "        a.replace(\"Hello!\", \"Welcome!\");",
+              "        System.out.print(a.indexOf(\"Java\"));",
+              "        StringBuilder b = new StringBuilder(a);",
+              "        System.out.print(b.indexOf(\"Java\"));",
+              "    }",
+              "}"
+            ],
+            "expectedOutput": "Respuesta esperada: D",
+            "hint": "Esta pregunta evalúa la inmutabilidad de `String` y el uso de `indexOf`. 1. `a.indexOf(\"Java\")` devuelve 7. 2. `a.replace(...)` no modifica `a` (String es inmutable), devuelve un nuevo String. 3. El segundo `a.indexOf(\"Java\")` sigue siendo 7 sobre el `a` original."
+          },
+          "compilerSteps": [
+            {
+              "line": 1,
+              "title": "Análisis — Pregunta #19 (OCP17Study)",
+              "javacStatus": "OK",
+              "explanation": "Esta pregunta evalúa la inmutabilidad de `String` y el uso de `indexOf`. 1. `a.indexOf(\"Java\")` devuelve 7. 2. `a.replace(...)` no modifica `a` (String es inmutable), devuelve un nuevo String. 3. El segundo `a.indexOf(\"Java\")` sigue siendo 7 sobre el `a` original.",
+              "examTrap": "Respuesta correcta: D. Puedes copiar este código al sandbox para compilarlo y probar variantes."
+            },
+            {
+              "line": 5,
+              "title": "Verificación de reglas en el bloque",
+              "javacStatus": "OK",
+              "explanation": "Revisa los tipos, modificadores, excepciones o salidas mostradas en la explicación anterior."
+            }
+          ]
+        },
+        {
+          "id": "ocp17-q26",
+          "title": "Examtopics #26",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP17Study",
+          "questionEn": "Given the code fragment: what is the result?",
+          "code": [
+            "public class PreguntaVeintiseis {",
+            "    public static void main(String[] args) {",
+            "        int a = 2;",
+            "        int b = ~a;",
+            "        int c = a^b;",
+            "        boolean d = a < b & a >c++;",
+            "        System.out.println(d + \" \" + c);",
+            "        boolean e = a > b && a >c++;",
+            "        System.out.println(e+\" \"+c);",
+            "    }",
+            "}"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "false 0<br> true 1"
+            },
+            {
+              "key": "B",
+              "text": "false 1<br> false 2"
+            },
+            {
+              "key": "C",
+              "text": "true 1<br> false 2"
+            },
+            {
+              "key": "D",
+              "text": "false 1<br> true 2"
+            }
+          ],
+          "correctAnswers": [
+            "A"
+          ],
+          "playground": {
+            "code": [
+              "public class PreguntaVeintiseis {",
+              "    public static void main(String[] args) {",
+              "        int a = 2;",
+              "        int b = ~a;",
+              "        int c = a^b;",
+              "        boolean d = a < b & a >c++;",
+              "        System.out.println(d + \" \" + c);",
+              "        boolean e = a > b && a >c++;",
+              "        System.out.println(e+\" \"+c);",
+              "    }",
+              "}"
+            ],
+            "expectedOutput": "Respuesta esperada: A",
+            "hint": "Esta pregunta evalúa el uso de operadores a nivel de bits (`~`, `^`), evaluación de cortocircuito (`&&`) frente a evaluación completa (`&`), y operadores de incremento posterior (`c++`). 1. `int a = 2;` (En binario: `0000...0010`). 2. `int b = ~a;` - `~` es el operador de complemento a uno (invierte todos los bits)."
+          },
+          "compilerSteps": [
+            {
+              "line": 1,
+              "title": "Análisis — Pregunta #26 (OCP17Study)",
+              "javacStatus": "OK",
+              "explanation": "Esta pregunta evalúa el uso de operadores a nivel de bits (`~`, `^`), evaluación de cortocircuito (`&&`) frente a evaluación completa (`&`), y operadores de incremento posterior (`c++`). 1. `int a = 2;` (En binario: `0000...0010`). 2. `int b = ~a;` - `~` es el operador de complemento a uno (invierte todos los bits).",
+              "examTrap": "Respuesta correcta: A. Puedes copiar este código al sandbox para compilarlo y probar variantes."
+            },
+            {
+              "line": 5,
+              "title": "Verificación de reglas en el bloque",
+              "javacStatus": "OK",
+              "explanation": "Revisa los tipos, modificadores, excepciones o salidas mostradas en la explicación anterior."
+            }
+          ]
+        },
+        {
+          "id": "ocp17-q27",
+          "title": "Examtopics #27",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP17Study",
+          "questionEn": "Assume you have an automatic module from the module path display-ascii-0.2.jar. Which name is given to the automatic module based on the given JAR file?",
+          "code": [
+            "// Conceptual Java 17 OCP question — see prompt and options"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "display-ascii-0"
+            },
+            {
+              "key": "B",
+              "text": "display-ascii"
+            },
+            {
+              "key": "C",
+              "text": "display.ascii"
+            },
+            {
+              "key": "D",
+              "text": "display-ascii-0.2"
+            }
+          ],
+          "correctAnswers": [
+            "B"
+          ],
+          "playground": {
+            "code": [
+              "// Conceptual Java 17 OCP question — see prompt and options"
+            ],
+            "expectedOutput": "Respuesta esperada: B",
+            "hint": "Esta pregunta trata sobre la generación de nombres para módulos automáticos basados en archivos JAR en el Java Platform Module System (JPMS). Cuando un JAR normal se coloca en el *module path*, se convierte en un módulo automático. El nombre del módulo se determina de la siguiente manera: 1. Se elimina la extensión `.jar` del nombre del archivo. 2. Se eliminan los números de versión del final del nombre (como `-0.2`)."
+          },
+          "compilerSteps": [
+            {
+              "line": 1,
+              "title": "Análisis — Pregunta #27 (OCP17Study)",
+              "javacStatus": "OK",
+              "explanation": "Esta pregunta trata sobre la generación de nombres para módulos automáticos basados en archivos JAR en el Java Platform Module System (JPMS). Cuando un JAR normal se coloca en el *module path*, se convierte en un módulo automático. El nombre del módulo se determina de la siguiente manera: 1. Se elimina la extensión `.jar` del nombre del archivo. 2. Se eliminan los números de versión del final del nombre (como `-0.2`).",
+              "examTrap": "Respuesta correcta: B. Puedes copiar este código al sandbox para compilarlo y probar variantes."
+            }
+          ]
+        },
+        {
+          "id": "ocp17-q32",
+          "title": "Examtopics #32",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP17Study",
+          "questionEn": "Given: which action enables the code to compile?",
+          "code": [
+            "class Item{",
+            "    static String name;//aca se agrega static para que funcione, debido a que display() es static",
+            "    public static void display(){",
+            "        name = \"Vase\";",
+            "        System.out.println(name);",
+            "    }",
+            "    public void display(String desing){",
+            "    this.name += name;",
+            "    System.out.println(name); ",
+            "    }",
+            "}",
+            "",
+            "public class PreguntaTreintaidos {",
+            "    public static void main(String[] args) {",
+            "        Item il = new Item();",
+            "        il.display(\"Flower\");",
+            "    }",
+            "}"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "Replace 2 with static String name;"
+            },
+            {
+              "key": "B",
+              "text": "Replace 7 with public static void display (String desing){}"
+            },
+            {
+              "key": "C",
+              "text": "Replace 3 with private static void display(){}"
+            },
+            {
+              "key": "D",
+              "text": "Replace 15 with Item.display(\"Flower\");"
+            }
+          ],
+          "correctAnswers": [
+            "A"
+          ],
+          "playground": {
+            "code": [
+              "class Item{",
+              "    static String name;//aca se agrega static para que funcione, debido a que display() es static",
+              "    public static void display(){",
+              "        name = \"Vase\";",
+              "        System.out.println(name);",
+              "    }",
+              "    public void display(String desing){",
+              "    this.name += name;",
+              "    System.out.println(name); ",
+              "    }",
+              "}",
+              "",
+              "public class PreguntaTreintaidos {",
+              "    public static void main(String[] args) {",
+              "        Item il = new Item();",
+              "        il.display(\"Flower\");",
+              "    }",
+              "}"
+            ],
+            "expectedOutput": "Respuesta esperada: A",
+            "hint": "Esta pregunta aborda las restricciones de acceso en contextos estáticos. En la clase `Item`, el método `display()` es estático: public static void display(){ name = \"Vase\"; // Error si name no es estático"
+          },
+          "compilerSteps": [
+            {
+              "line": 1,
+              "title": "Análisis — Pregunta #32 (OCP17Study)",
+              "javacStatus": "OK",
+              "explanation": "Esta pregunta aborda las restricciones de acceso en contextos estáticos. En la clase `Item`, el método `display()` es estático: public static void display(){ name = \"Vase\"; // Error si name no es estático",
+              "examTrap": "Respuesta correcta: A. Puedes copiar este código al sandbox para compilarlo y probar variantes."
+            },
+            {
+              "line": 9,
+              "title": "Verificación de reglas en el bloque",
+              "javacStatus": "OK",
+              "explanation": "Revisa los tipos, modificadores, excepciones o salidas mostradas en la explicación anterior."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "themeId": "ch05-practica",
+      "title": "Práctica & Trampas (7)",
+      "questions": [
+        {
+          "id": "ch05-q01",
+          "title": "Orden de sobrecarga: exacto, primitivo mayor, autoboxing, varargs",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "What is the output of this code?",
+          "code": [
+            "public class Over {",
+            "    static String go(Integer i) { return \"I\"; }",
+            "    static String go(long l) { return \"L\"; }",
+            "    static String go(int... x) { return \"V\"; }",
+            "    public static void main(String[] args) {",
+            "        System.out.println(go(5));",
+            "    }",
+            "}"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "I"
+            },
+            {
+              "key": "B",
+              "text": "L"
+            },
+            {
+              "key": "C",
+              "text": "V"
+            },
+            {
+              "key": "D",
+              "text": "Compilation fails"
+            }
+          ],
+          "correctAnswers": [
+            "B"
+          ],
+          "playground": {
+            "code": [
+              "public class Over {",
+              "    static String go(Integer i) { return \"I\"; }",
+              "    static String go(long l) { return \"L\"; }",
+              "    static String go(int... x) { return \"V\"; }",
+              "    public static void main(String[] args) {",
+              "        System.out.println(go(5));",
+              "    }",
+              "}"
+            ],
+            "expectedOutput": "L",
+            "hint": "Java prioriza widening primitivo (int -> long) antes que autoboxing (Integer) y varargs."
+          },
+          "compilerSteps": [
+            {
+              "line": 6,
+              "title": "Resolución de sobrecarga",
+              "javacStatus": "OK",
+              "explanation": "Orden: exacto -> primitivo mayor (long) -> autoboxed (Integer) -> varargs."
+            }
+          ]
+        },
+        {
+          "id": "ch05-q02",
+          "title": "Java no hace dos conversiones (int -> Long falla)",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "What is the result of compiling this code?",
+          "code": [
+            "public class Box {",
+            "    static void accept(Long l) { System.out.println(l); }",
+            "    public static void main(String[] args) {",
+            "        accept(5);",
+            "    }",
+            "}"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "Prints 5"
+            },
+            {
+              "key": "B",
+              "text": "Compilation fails at line 4"
+            },
+            {
+              "key": "C",
+              "text": "Throws ClassCastException"
+            },
+            {
+              "key": "D",
+              "text": "Prints null"
+            }
+          ],
+          "correctAnswers": [
+            "B"
+          ],
+          "playground": {
+            "code": [
+              "public class Box {",
+              "    static void accept(Long l) { System.out.println(l); }",
+              "    public static void main(String[] args) {",
+              "        accept(5);",
+              "    }",
+              "}"
+            ],
+            "expectedOutput": "Compilation fails at line 4",
+            "hint": "Java puede hacer widening (int -> long) O autoboxing (int -> Integer), pero nunca ambos a la vez (int -> Long)."
+          },
+          "compilerSteps": [
+            {
+              "line": 4,
+              "title": "int no se convierte a Long",
+              "javacStatus": "ERROR",
+              "explanation": "incompatible types: int cannot be converted to Long.",
+              "examTrap": "Tendrías que pasar 5L."
+            }
+          ]
+        },
+        {
+          "id": "ch05-q03",
+          "title": "Miembros static llamando a miembros de instancia",
+          "difficulty": "easy",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "Which line fails to compile?",
+          "code": [
+            "public class Gorilla {",
+            "    static int count;",
+            "    int total;",
+            "    static void test() {",
+            "        count++;",
+            "        total++;",
+            "    }",
+            "}"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "Line 5"
+            },
+            {
+              "key": "B",
+              "text": "Line 6"
+            },
+            {
+              "key": "C",
+              "text": "Lines 5 and 6"
+            },
+            {
+              "key": "D",
+              "text": "Compiles cleanly"
+            }
+          ],
+          "correctAnswers": [
+            "B"
+          ],
+          "playground": {
+            "code": [
+              "public class Gorilla {",
+              "    static int count;",
+              "    int total;",
+              "    static void test() {",
+              "        count++;",
+              "        total++;",
+              "    }",
+              "}"
+            ],
+            "expectedOutput": "Compilation fails at line 6",
+            "hint": "Un método static no tiene referencia 'this', por lo que no puede acceder directamente a campos de instancia."
+          },
+          "compilerSteps": [
+            {
+              "line": 6,
+              "title": "Acceso a instancia desde static",
+              "javacStatus": "ERROR",
+              "explanation": "non-static variable total cannot be referenced from a static context."
+            }
+          ]
+        },
+        {
+          "id": "ch05-q04",
+          "title": "Pass-by-value en Java con referencias y primitivos",
+          "difficulty": "easy",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "What is printed by the following?",
+          "code": [
+            "static void change(int x, StringBuilder sb) {",
+            "    x = 99;",
+            "    sb.append(\"!\");",
+            "    sb = new StringBuilder(\"reset\");",
+            "}",
+            "public static void main(String[] args) {",
+            "    int a = 1; var b = new StringBuilder(\"hi\");",
+            "    change(a, b);",
+            "    System.out.println(a + \" \" + b);",
+            "}"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "99 reset"
+            },
+            {
+              "key": "B",
+              "text": "1 hi!"
+            },
+            {
+              "key": "C",
+              "text": "1 reset"
+            },
+            {
+              "key": "D",
+              "text": "99 hi!"
+            }
+          ],
+          "correctAnswers": [
+            "B"
+          ],
+          "playground": {
+            "code": [
+              "static void change(int x, StringBuilder sb) {",
+              "    x = 99;",
+              "    sb.append(\"!\");",
+              "    sb = new StringBuilder(\"reset\");",
+              "}",
+              "public static void main(String[] args) {",
+              "    int a = 1; var b = new StringBuilder(\"hi\");",
+              "    change(a, b);",
+              "    System.out.println(a + \" \" + b);",
+              "}"
+            ],
+            "expectedOutput": "1 hi!",
+            "hint": "Java pasa copias de los valores: reasignar x o sb dentro del método no afecta a 'a' ni a 'b', pero mutar el objeto sí."
+          },
+          "compilerSteps": [
+            {
+              "line": 3,
+              "title": "Muta el objeto apuntado",
+              "javacStatus": "OK",
+              "explanation": "b sigue apuntando al mismo StringBuilder, ahora \"hi!\"."
+            },
+            {
+              "line": 4,
+              "title": "Reasignación local de referencia",
+              "javacStatus": "OK",
+              "explanation": "Solo cambia la copia local del parámetro sb."
+            }
+          ]
+        },
+        {
+          "id": "ch05-q05",
+          "title": "Reglas de parámetros varargs",
+          "difficulty": "easy",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "Which method signature fails to compile?",
+          "code": [
+            "void m1(int... a) {}",
+            "void m2(int a, int... b) {}",
+            "void m3(int... a, int b) {}",
+            "void m4(int... a, int... b) {}"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "Only line 3"
+            },
+            {
+              "key": "B",
+              "text": "Only line 4"
+            },
+            {
+              "key": "C",
+              "text": "Lines 3 and 4"
+            },
+            {
+              "key": "D",
+              "text": "All compile"
+            }
+          ],
+          "correctAnswers": [
+            "C"
+          ],
+          "playground": {
+            "code": [
+              "void m1(int... a) {}",
+              "void m2(int a, int... b) {}",
+              "void m3(int... a, int b) {}",
+              "void m4(int... a, int... b) {}"
+            ],
+            "expectedOutput": "Compilation fails at lines 3 and 4",
+            "hint": "Un método puede tener a lo sumo UN parámetro varargs y debe ser siempre el ÚLTIMO parámetro."
+          },
+          "compilerSteps": [
+            {
+              "line": 3,
+              "title": "varargs no al final",
+              "javacStatus": "ERROR",
+              "explanation": "varargs parameter must be the last parameter."
+            },
+            {
+              "line": 4,
+              "title": "Múltiples varargs",
+              "javacStatus": "ERROR",
+              "explanation": "Solo se permite un varargs por método."
+            }
+          ]
+        },
+        {
+          "id": "ch05-q06",
+          "title": "Variables de instancia final sin inicializar",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "What is the result of compiling this class?",
+          "code": [
+            "public class PolarBear {",
+            "    final int age = 10;",
+            "    final int fish;",
+            "    final String name;",
+            "    { fish = 5; }",
+            "    public PolarBear() {}",
+            "}"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "Compiles without errors"
+            },
+            {
+              "key": "B",
+              "text": "Compilation fails at line 3"
+            },
+            {
+              "key": "C",
+              "text": "Compilation fails at line 4"
+            },
+            {
+              "key": "D",
+              "text": "Compilation fails at line 6"
+            }
+          ],
+          "correctAnswers": [
+            "D"
+          ],
+          "playground": {
+            "code": [
+              "public class PolarBear {",
+              "    final int age = 10;",
+              "    final int fish;",
+              "    final String name;",
+              "    { fish = 5; }",
+              "    public PolarBear() {}",
+              "}"
+            ],
+            "expectedOutput": "Compilation fails at line 6",
+            "hint": "Todo campo final debe quedar inicializado al declararse, en un bloque inicializador o en TODOS los constructores."
+          },
+          "compilerSteps": [
+            {
+              "line": 4,
+              "title": "final String name sin valor",
+              "javacStatus": "OK",
+              "explanation": "Aún tiene oportunidad de asignarse en un bloque o constructor."
+            },
+            {
+              "line": 6,
+              "title": "Constructor termina sin asignar name",
+              "javacStatus": "ERROR",
+              "explanation": "variable name might not have been initialized."
+            }
+          ]
+        },
+        {
+          "id": "ch05-q07",
+          "title": "Posición válida de modificadores en métodos",
+          "difficulty": "easy",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "Which method declaration compiles?",
+          "code": [
+            "public final void m1() {}",
+            "final public void m2() {}",
+            "public void final m3() {}"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "Only line 1"
+            },
+            {
+              "key": "B",
+              "text": "Lines 1 and 2"
+            },
+            {
+              "key": "C",
+              "text": "Lines 1 and 3"
+            },
+            {
+              "key": "D",
+              "text": "All three"
+            }
+          ],
+          "correctAnswers": [
+            "B"
+          ],
+          "playground": {
+            "code": [
+              "public final void m1() {}",
+              "final public void m2() {}",
+              "public void final m3() {}"
+            ],
+            "expectedOutput": "Lines 1 and 2 compile",
+            "hint": "Los modificadores de acceso y especificadores opcionales (final, static) pueden ir en cualquier orden, pero SIEMPRE antes del tipo de retorno."
+          },
+          "compilerSteps": [
+            {
+              "line": 2,
+              "title": "final antes de public",
+              "javacStatus": "OK",
+              "explanation": "Orden de modificadores es flexible antes del tipo de retorno."
+            },
+            {
+              "line": 3,
+              "title": "final después de void",
+              "javacStatus": "ERROR",
+              "explanation": "No puede ir después del tipo de retorno."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

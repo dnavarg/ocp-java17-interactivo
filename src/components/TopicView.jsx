@@ -73,6 +73,7 @@ export default function TopicView({
                     <span className="question-row-title">{q.title}</span>
                   </div>
                   <div className="question-row-meta">
+                    {q.source && <span className="source-badge">{q.source}</span>}
                     <span className={`diff-badge diff-${q.difficulty}`}>{q.difficulty}</span>
                     <span className={`status-badge ${statusClass}`}>{statusLabel}</span>
                   </div>

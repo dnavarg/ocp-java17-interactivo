@@ -1,0 +1,777 @@
+{
+  "topicId": "ch01-building-blocks",
+  "title": "01. Building Blocks",
+  "description": "var, primitivos, wrappers, scope y garbage collection",
+  "themes": [
+    {
+      "themeId": "ch01-ocp17study",
+      "title": "Banco OCP17Study (2)",
+      "questions": [
+        {
+          "id": "ocp17-q25",
+          "title": "Examtopics #25",
+          "difficulty": "medium",
+          "multiSelect": true,
+          "source": "OCP17Study",
+          "questionEn": "Given the code fragment: which two statements at Line n1 independently enable you to print 1250?(Choose two.)",
+          "code": [
+            "public class PreguntaVeinticinco {",
+            "    public static void main(String[] args) {",
+            "        String s = \"10_00\";",
+            "        Integer s2 = 10_00;",
+            "        Integer res = 250;",
+            "        res =+ s2;",
+            "        resUno(s2);",
+            "        System.out.println(res);// wtf porque este da 1000",
+            "        resDos(s2);",
+            "    }",
+            "",
+            "    public static void resUno(Integer s2){",
+            "        Integer res = 250+s2 ; //Line n1",
+            "        System.out.println(res);",
+            "    }",
+            "",
+            "    public static void resDos(Integer s2){",
+            "        Integer res = 250; //line 1",
+            "        res = res + s2; // line 1",
+            "        System.out.println(res);// y aca da 1250???",
+            "    }",
+            "}"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "Integer res = 250 + Integer.parseInt(s);"
+            },
+            {
+              "key": "B",
+              "text": "Integer res = 250 + Integer.valueOf(s);"
+            },
+            {
+              "key": "C",
+              "text": "Integer res = 250 + s2;"
+            },
+            {
+              "key": "D",
+              "text": "Integer res = 250; res = +s2;"
+            },
+            {
+              "key": "E",
+              "text": "Integer res = 250 + s;"
+            },
+            {
+              "key": "F",
+              "text": "Integer res = 250 + Integer(s2);"
+            }
+          ],
+          "correctAnswers": [
+            "A",
+            "B"
+          ],
+          "playground": {
+            "code": [
+              "public class PreguntaVeinticinco {",
+              "    public static void main(String[] args) {",
+              "        String s = \"10_00\";",
+              "        Integer s2 = 10_00;",
+              "        Integer res = 250;",
+              "        res =+ s2;",
+              "        resUno(s2);",
+              "        System.out.println(res);// wtf porque este da 1000",
+              "        resDos(s2);",
+              "    }",
+              "",
+              "    public static void resUno(Integer s2){",
+              "        Integer res = 250+s2 ; //Line n1",
+              "        System.out.println(res);",
+              "    }",
+              "",
+              "    public static void resDos(Integer s2){",
+              "        Integer res = 250; //line 1",
+              "        res = res + s2; // line 1",
+              "        System.out.println(res);// y aca da 1250???",
+              "    }",
+              "}"
+            ],
+            "expectedOutput": "Respuesta esperada: A, B",
+            "hint": "Esta pregunta analiza el uso de operadores en Java, los tipos `Integer` y un error común de sintaxis (`=+` vs `+=`). 1. El operador `=+` no es el operador de adición y asignación (`+=`). En su lugar, es una asignación seguida de un operador unario positivo: `res = (+s2)`. Por lo tanto, `res =+ s2` simplemente asigna el valor de `s2` (1000) a `res`, ignorando el valor anterior (250). 2. Para que la suma funcione correctamente y devuelva `1250`, se debe realizar una adición nor"
+          },
+          "compilerSteps": [
+            {
+              "line": 1,
+              "title": "Análisis — Pregunta #25 (OCP17Study)",
+              "javacStatus": "OK",
+              "explanation": "Esta pregunta analiza el uso de operadores en Java, los tipos `Integer` y un error común de sintaxis (`=+` vs `+=`). 1. El operador `=+` no es el operador de adición y asignación (`+=`). En su lugar, es una asignación seguida de un operador unario positivo: `res = (+s2)`. Por lo tanto, `res =+ s2` simplemente asigna el valor de `s2` (1000) a `res`, ignorando el valor anterior (250). 2. Para que la suma funcione correctamente y devuelva `1250`, se debe realizar una adición nor",
+              "examTrap": "Respuesta correcta: A, B. Puedes copiar este código al sandbox para compilarlo y probar variantes."
+            },
+            {
+              "line": 11,
+              "title": "Verificación de reglas en el bloque",
+              "javacStatus": "OK",
+              "explanation": "Revisa los tipos, modificadores, excepciones o salidas mostradas en la explicación anterior."
+            }
+          ]
+        },
+        {
+          "id": "ocp17-q40",
+          "title": "Examtopics #40",
+          "difficulty": "medium",
+          "multiSelect": true,
+          "source": "OCP17Study",
+          "questionEn": "which two code fragment compile?(Choose Two.) <u>**esta es una respuesta**</u> class A{} class B extends A{} class L4{ public static void main(String[] args){ var x = new A(); x = new B(); } } class L3{ public static void main(String[] args){ var a = 10; a = \"30\"; } } class L5{ public void m(){ var strVar = null; } } class L1{ var x = 100; } <u>**esta es una respuesta**</u> class L6{ public static void main(String[] args){ var x = new ArrayList<>(); x.add(10); x.add(\"30\"); System.out.println(x); } } class L2{ public void m(int x){ var x = 10; } }",
+          "code": [
+            "// Which two code fragments compile? (Choose two.)"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "class A{} class B extends A{} class L4 { public static void main(String[] args) { var x = new A(); x = new B(); } }"
+            },
+            {
+              "key": "B",
+              "text": "class L3 { public static void main(String[] args) { var a = 10; a = \"30\"; } }"
+            },
+            {
+              "key": "C",
+              "text": "class L5 { public void m() { var strVar = null; } }"
+            },
+            {
+              "key": "D",
+              "text": "class L1 { var x = 100; }"
+            },
+            {
+              "key": "E",
+              "text": "class L6 { public static void main(String[] args) { var x = new ArrayList<>(); x.add(10); x.add(\"30\"); System.out.println(x); } }"
+            },
+            {
+              "key": "F",
+              "text": "class L2 { public void m(int x) { var x = 10; } }"
+            }
+          ],
+          "correctAnswers": [
+            "A",
+            "E"
+          ],
+          "playground": {
+            "code": [
+              "// Which two code fragments compile? (Choose two.)"
+            ],
+            "expectedOutput": "Respuesta esperada: A, E",
+            "hint": "var x = new A(); x = new B(); * **La inferencia:** En la primera línea, el compilador evalúa el lado derecho (`new A()`) e infiere que la variable `x` es estrictamente de tipo `A`. * **El polimorfismo:** En la segunda línea, reasignas `x` a `new B()`. Como la clase `B` hereda de `A` (`class B extends A`), el principio de sustitución de Liskov y el polimorfismo clásico de Java permiten que una referencia de la superclase (`A`) apunte a una instancia de la subclase (`B`)."
+          },
+          "compilerSteps": [
+            {
+              "line": 1,
+              "title": "Análisis — Pregunta #40 (OCP17Study)",
+              "javacStatus": "OK",
+              "explanation": "var x = new A(); x = new B(); * **La inferencia:** En la primera línea, el compilador evalúa el lado derecho (`new A()`) e infiere que la variable `x` es estrictamente de tipo `A`. * **El polimorfismo:** En la segunda línea, reasignas `x` a `new B()`. Como la clase `B` hereda de `A` (`class B extends A`), el principio de sustitución de Liskov y el polimorfismo clásico de Java permiten que una referencia de la superclase (`A`) apunte a una instancia de la subclase (`B`).",
+              "examTrap": "Respuesta correcta: A, E. Puedes copiar este código al sandbox para compilarlo y probar variantes."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "themeId": "ch01-practica",
+      "title": "Práctica & Trampas (9)",
+      "questions": [
+        {
+          "id": "ch01-q01",
+          "title": "var en campos y parámetros vs locales",
+          "difficulty": "easy",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "What is the result of compiling the following class?",
+          "code": [
+            "public class VarCheck {",
+            "    var count = 10;",
+            "    public void test(var input) {",
+            "        var local = \"Java 17\";",
+            "        System.out.println(local);",
+            "    }",
+            "}"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "Compiles without errors"
+            },
+            {
+              "key": "B",
+              "text": "Compilation fails only at line 2"
+            },
+            {
+              "key": "C",
+              "text": "Compilation fails only at line 3"
+            },
+            {
+              "key": "D",
+              "text": "Compilation fails at lines 2 and 3"
+            }
+          ],
+          "correctAnswers": [
+            "D"
+          ],
+          "playground": {
+            "code": [
+              "public class VarCheck {",
+              "    var count = 10;",
+              "    public void test(var input) {",
+              "        var local = \"Java 17\";",
+              "        System.out.println(local);",
+              "    }",
+              "}"
+            ],
+            "expectedOutput": "Compilation error at lines 2 and 3",
+            "hint": "var solo se permite en variables locales con inicializador o en parámetros de lambda."
+          },
+          "compilerSteps": [
+            {
+              "line": 2,
+              "title": "var como campo de instancia",
+              "javacStatus": "ERROR",
+              "explanation": "var no está permitido en atributos de clase."
+            },
+            {
+              "line": 3,
+              "title": "var en parámetro de método",
+              "javacStatus": "ERROR",
+              "explanation": "Los parámetros de métodos deben declarar su tipo explícitamente.",
+              "examTrap": "Solo las lambdas permiten (var x) -> ..."
+            },
+            {
+              "line": 4,
+              "title": "var local válido",
+              "javacStatus": "OK",
+              "explanation": "Infiere String correctamente."
+            }
+          ]
+        },
+        {
+          "id": "ch01-q02",
+          "title": "Identificadores válidos e inválidos",
+          "difficulty": "easy",
+          "multiSelect": true,
+          "source": "OCP 17 Lab",
+          "questionEn": "Which of the following variable declarations fail to compile? (Choose two.)",
+          "code": [
+            "int _score = 10;",
+            "double $rate = 1.5;",
+            "String _ = \"test\";",
+            "int 2fast = 99;",
+            "boolean Public = true;"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "Line 1"
+            },
+            {
+              "key": "B",
+              "text": "Line 2"
+            },
+            {
+              "key": "C",
+              "text": "Line 3"
+            },
+            {
+              "key": "D",
+              "text": "Line 4"
+            },
+            {
+              "key": "E",
+              "text": "Line 5"
+            }
+          ],
+          "correctAnswers": [
+            "C",
+            "D"
+          ],
+          "playground": {
+            "code": [
+              "int _score = 10;",
+              "double $rate = 1.5;",
+              "String _ = \"test\";",
+              "int 2fast = 99;",
+              "boolean Public = true;"
+            ],
+            "expectedOutput": "Compilation fails at lines 3 and 4",
+            "hint": "En Java 9+, un guion bajo solo (_) es palabra reservada; tampoco puedes empezar con dígito."
+          },
+          "compilerSteps": [
+            {
+              "line": 3,
+              "title": "Guion bajo simple _",
+              "javacStatus": "ERROR",
+              "explanation": "Desde Java 9, '_' por sí solo es ilegal como identificador."
+            },
+            {
+              "line": 4,
+              "title": "Inicio con dígito",
+              "javacStatus": "ERROR",
+              "explanation": "Los identificadores no pueden comenzar con un número."
+            },
+            {
+              "line": 5,
+              "title": "Public con mayúscula",
+              "javacStatus": "OK",
+              "explanation": "Java es case-sensitive: 'Public' != 'public'."
+            }
+          ]
+        },
+        {
+          "id": "ch01-q03",
+          "title": "Inicialización de var con null y sin valor",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "Which lines cause a compilation error?",
+          "code": [
+            "public void demo() {",
+            "    var a = null;",
+            "    var b = (String) null;",
+            "    var c;",
+            "    c = 5;",
+            "}"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "Lines 2 and 4"
+            },
+            {
+              "key": "B",
+              "text": "Lines 2, 3, and 4"
+            },
+            {
+              "key": "C",
+              "text": "Only line 2"
+            },
+            {
+              "key": "D",
+              "text": "Only line 4"
+            }
+          ],
+          "correctAnswers": [
+            "A"
+          ],
+          "playground": {
+            "code": [
+              "public void demo() {",
+              "    var a = null;",
+              "    var b = (String) null;",
+              "    var c;",
+              "    c = 5;",
+              "}"
+            ],
+            "expectedOutput": "Compilation fails at lines 2 and 4",
+            "hint": "var requiere inferir un tipo concreto en la misma línea de declaración y no puede inferir de null sin cast."
+          },
+          "compilerSteps": [
+            {
+              "line": 2,
+              "title": "var a = null",
+              "javacStatus": "ERROR",
+              "explanation": "cannot infer type: variable initializer is 'null'."
+            },
+            {
+              "line": 3,
+              "title": "var b = (String) null",
+              "javacStatus": "OK",
+              "explanation": "Con cast explícito sí infiere String."
+            },
+            {
+              "line": 4,
+              "title": "var c sin inicializador",
+              "javacStatus": "ERROR",
+              "explanation": "cannot use 'var' on variable without initializer.",
+              "examTrap": "No puedes declarar var y asignar después."
+            }
+          ]
+        },
+        {
+          "id": "ch01-q04",
+          "title": "Literales numéricos con guiones bajos",
+          "difficulty": "easy",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "Which literal declarations compile without errors?",
+          "code": [
+            "double d1 = 1_000.00;",
+            "double d2 = _1000.00;",
+            "double d3 = 1000_.00;",
+            "int i1 = 0xCAFE_BABE;",
+            "int i2 = 0b1010_0101;"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "Lines 1, 4, and 5"
+            },
+            {
+              "key": "B",
+              "text": "Lines 1 and 4 only"
+            },
+            {
+              "key": "C",
+              "text": "Lines 1, 2, and 3"
+            },
+            {
+              "key": "D",
+              "text": "All lines compile"
+            }
+          ],
+          "correctAnswers": [
+            "A"
+          ],
+          "playground": {
+            "code": [
+              "double d1 = 1_000.00;",
+              "double d2 = _1000.00;",
+              "double d3 = 1000_.00;",
+              "int i1 = 0xCAFE_BABE;",
+              "int i2 = 0b1010_0101;"
+            ],
+            "expectedOutput": "Lines 1, 4, and 5 compile",
+            "hint": "El guion bajo no puede ir al inicio, al final, ni junto al punto decimal o prefijos (0x, 0b)."
+          },
+          "compilerSteps": [
+            {
+              "line": 2,
+              "title": "_ al inicio",
+              "javacStatus": "ERROR",
+              "explanation": "No puede iniciar un literal con '_'."
+            },
+            {
+              "line": 3,
+              "title": "_ junto al punto decimal",
+              "javacStatus": "ERROR",
+              "explanation": "No puede ir inmediatamente antes o después del '.'."
+            },
+            {
+              "line": 4,
+              "title": "Hexadecimal válido",
+              "javacStatus": "OK",
+              "explanation": "0xCAFE_BABE es un int hexadecimal válido."
+            }
+          ]
+        },
+        {
+          "id": "ch01-q05",
+          "title": "Scope de variables locales y bloques",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "What is the result of compiling and running this method?",
+          "code": [
+            "public void eatIfHungry(boolean hungry) {",
+            "    if (hungry) {",
+            "        int bites = 1;",
+            "    }",
+            "    System.out.println(bites);",
+            "}"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "Prints 1"
+            },
+            {
+              "key": "B",
+              "text": "Prints 0"
+            },
+            {
+              "key": "C",
+              "text": "Compilation fails at line 3"
+            },
+            {
+              "key": "D",
+              "text": "Compilation fails at line 5"
+            }
+          ],
+          "correctAnswers": [
+            "D"
+          ],
+          "playground": {
+            "code": [
+              "public void eatIfHungry(boolean hungry) {",
+              "    if (hungry) {",
+              "        int bites = 1;",
+              "    }",
+              "    System.out.println(bites);",
+              "}"
+            ],
+            "expectedOutput": "Compilation fails at line 5",
+            "hint": "bites se declara dentro del bloque if y sale de scope al cerrar la llave en la línea 4."
+          },
+          "compilerSteps": [
+            {
+              "line": 3,
+              "title": "Scope de bites",
+              "javacStatus": "OK",
+              "explanation": "bites existe solo dentro del bloque if (líneas 2-4)."
+            },
+            {
+              "line": 5,
+              "title": "Uso fuera de scope",
+              "javacStatus": "ERROR",
+              "explanation": "cannot find symbol: variable bites."
+            }
+          ]
+        },
+        {
+          "id": "ch01-q06",
+          "title": "Variables locales sin inicializar",
+          "difficulty": "easy",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "What happens when compiling the following method?",
+          "code": [
+            "public int check(boolean flag) {",
+            "    int x;",
+            "    int y = 5;",
+            "    if (flag) x = 1;",
+            "    return x + y;",
+            "}"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "Returns 6 when flag is true"
+            },
+            {
+              "key": "B",
+              "text": "Returns 5 when flag is false"
+            },
+            {
+              "key": "C",
+              "text": "Compilation fails at line 5"
+            },
+            {
+              "key": "D",
+              "text": "Throws NullPointerException"
+            }
+          ],
+          "correctAnswers": [
+            "C"
+          ],
+          "playground": {
+            "code": [
+              "public int check(boolean flag) {",
+              "    int x;",
+              "    int y = 5;",
+              "    if (flag) x = 1;",
+              "    return x + y;",
+              "}"
+            ],
+            "expectedOutput": "Compilation fails at line 5",
+            "hint": "Las variables locales no reciben valor por defecto; x no está definitivamente asignada si flag es false."
+          },
+          "compilerSteps": [
+            {
+              "line": 2,
+              "title": "Local x sin valor",
+              "javacStatus": "OK",
+              "explanation": "Declarar sin inicializar es válido si no se lee aún."
+            },
+            {
+              "line": 5,
+              "title": "Lectura de x posiblemente sin asignar",
+              "javacStatus": "ERROR",
+              "explanation": "variable x might not have been initialized.",
+              "examTrap": "Si hubiera un else { x = 2; } sí compilaría."
+            }
+          ]
+        },
+        {
+          "id": "ch01-q07",
+          "title": "Orden de package, import y class",
+          "difficulty": "easy",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "Which order of elements in a .java file compiles cleanly?",
+          "code": [
+            "// Header comment",
+            "import java.util.*;",
+            "package zoo;",
+            "public class Tiger {}"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "Compiles without errors"
+            },
+            {
+              "key": "B",
+              "text": "Compilation fails at line 2"
+            },
+            {
+              "key": "C",
+              "text": "Compilation fails at line 3"
+            },
+            {
+              "key": "D",
+              "text": "Compilation fails at line 4"
+            }
+          ],
+          "correctAnswers": [
+            "C"
+          ],
+          "playground": {
+            "code": [
+              "// Header comment",
+              "import java.util.*;",
+              "package zoo;",
+              "public class Tiger {}"
+            ],
+            "expectedOutput": "Compilation fails at line 3",
+            "hint": "PIC: Package primero, luego Import, luego Class. Los comentarios pueden ir en cualquier lugar."
+          },
+          "compilerSteps": [
+            {
+              "line": 3,
+              "title": "package después de import",
+              "javacStatus": "ERROR",
+              "explanation": "package siempre debe ser la primera sentencia no-comentario del archivo."
+            }
+          ]
+        },
+        {
+          "id": "ch01-q08",
+          "title": "Tipos primitivos vs Wrapper default values",
+          "difficulty": "easy",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "What does the following class print?",
+          "code": [
+            "public class Defaults {",
+            "    int count;",
+            "    Integer wrapper;",
+            "    boolean flag;",
+            "    public static void main(String[] args) {",
+            "        var d = new Defaults();",
+            "        System.out.println(d.count + \" \" + d.wrapper + \" \" + d.flag);",
+            "    }",
+            "}"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "0 0 false"
+            },
+            {
+              "key": "B",
+              "text": "0 null false"
+            },
+            {
+              "key": "C",
+              "text": "0 null true"
+            },
+            {
+              "key": "D",
+              "text": "Compilation fails"
+            }
+          ],
+          "correctAnswers": [
+            "B"
+          ],
+          "playground": {
+            "code": [
+              "public class Defaults {",
+              "    int count;",
+              "    Integer wrapper;",
+              "    boolean flag;",
+              "    public static void main(String[] args) {",
+              "        var d = new Defaults();",
+              "        System.out.println(d.count + \" \" + d.wrapper + \" \" + d.flag);",
+              "    }",
+              "}"
+            ],
+            "expectedOutput": "0 null false",
+            "hint": "Los campos primitivos reciben 0/false por defecto; cualquier referencia (incluido Integer) recibe null."
+          },
+          "compilerSteps": [
+            {
+              "line": 2,
+              "title": "int count",
+              "javacStatus": "OK",
+              "explanation": "Default = 0."
+            },
+            {
+              "line": 3,
+              "title": "Integer wrapper",
+              "javacStatus": "OK",
+              "explanation": "Default = null (es una referencia de objeto)."
+            },
+            {
+              "line": 4,
+              "title": "boolean flag",
+              "javacStatus": "OK",
+              "explanation": "Default = false."
+            }
+          ]
+        },
+        {
+          "id": "ch01-q09",
+          "title": "Declaración múltiple en una sola sentencia",
+          "difficulty": "easy",
+          "multiSelect": true,
+          "source": "OCP 17 Lab",
+          "questionEn": "Which lines compile without errors? (Choose two.)",
+          "code": [
+            "int a = 1, b = 2;",
+            "int c, double d = 3.0;",
+            "String s1 = \"a\", s2 = \"b\";",
+            "int e = 1, int f = 2;"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "Line 1"
+            },
+            {
+              "key": "B",
+              "text": "Line 2"
+            },
+            {
+              "key": "C",
+              "text": "Line 3"
+            },
+            {
+              "key": "D",
+              "text": "Line 4"
+            }
+          ],
+          "correctAnswers": [
+            "A",
+            "C"
+          ],
+          "playground": {
+            "code": [
+              "int a = 1, b = 2;",
+              "int c, double d = 3.0;",
+              "String s1 = \"a\", s2 = \"b\";",
+              "int e = 1, int f = 2;"
+            ],
+            "expectedOutput": "Lines 1 and 3 compile",
+            "hint": "Solo puedes declarar múltiples variables en una sentencia si comparten exactamente el mismo tipo y no repites el tipo."
+          },
+          "compilerSteps": [
+            {
+              "line": 2,
+              "title": "Mezcla de tipos",
+              "javacStatus": "ERROR",
+              "explanation": "No puedes mezclar int y double en la misma declaración."
+            },
+            {
+              "line": 4,
+              "title": "Tipo repetido",
+              "javacStatus": "ERROR",
+              "explanation": "No puedes repetir 'int' después de la coma."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

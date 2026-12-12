@@ -1,0 +1,663 @@
+{
+  "topicId": "ch06-class-design",
+  "title": "06. Class Design",
+  "description": "Herencia, constructores, super(), overriding y clases abstractas",
+  "themes": [
+    {
+      "themeId": "ch06-ocp17study",
+      "title": "Banco OCP17Study (1)",
+      "questions": [
+        {
+          "id": "ocp17-q12",
+          "title": "Examtopics #12",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP17Study",
+          "questionEn": "Given: what is the result? mA mC**</u>",
+          "code": [
+            "class A {public void mA(){System.out.println(\"mA\");}}",
+            "class B extends A {public void mB(){System.out.println(\"mB\");}}",
+            "class C extends B {public void mC(){System.out.println(\"mC\");}}",
+            "",
+            "public class PreguntaDoce {",
+            "    public static void main(String[] args) {",
+            "        A bobj = new B();",
+            "        A cobj = new C();",
+            "        if(cobj instanceof B v){",
+            "            v.mB();",
+            "            if(v instanceof C v1){ v1.mC();}",
+            "        }else{",
+            "            cobj.mA();",
+            "        }",
+            "    }",
+            "}"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "mA"
+            },
+            {
+              "key": "B",
+              "text": "mB"
+            },
+            {
+              "key": "C",
+              "text": "mB"
+            },
+            {
+              "key": "D",
+              "text": "**mB"
+            }
+          ],
+          "correctAnswers": [
+            "D"
+          ],
+          "playground": {
+            "code": [
+              "class A {public void mA(){System.out.println(\"mA\");}}",
+              "class B extends A {public void mB(){System.out.println(\"mB\");}}",
+              "class C extends B {public void mC(){System.out.println(\"mC\");}}",
+              "",
+              "public class PreguntaDoce {",
+              "    public static void main(String[] args) {",
+              "        A bobj = new B();",
+              "        A cobj = new C();",
+              "        if(cobj instanceof B v){",
+              "            v.mB();",
+              "            if(v instanceof C v1){ v1.mC();}",
+              "        }else{",
+              "            cobj.mA();",
+              "        }",
+              "    }",
+              "}"
+            ],
+            "expectedOutput": "Respuesta esperada: D",
+            "hint": "Esta pregunta analiza el uso de `instanceof` con pattern matching. 1. `A cobj = new C();` (cobj es una instancia de C tratada como A). 2. `if(cobj instanceof B v)`: El compilador verifica si `cobj` (de tipo C) es una instancia de `B` (que lo es, ya que C extiende B). La variable patrón `v` es de tipo `B`. 3. `v.mB()` imprime \"mB\"."
+          },
+          "compilerSteps": [
+            {
+              "line": 1,
+              "title": "Análisis — Pregunta #12 (OCP17Study)",
+              "javacStatus": "OK",
+              "explanation": "Esta pregunta analiza el uso de `instanceof` con pattern matching. 1. `A cobj = new C();` (cobj es una instancia de C tratada como A). 2. `if(cobj instanceof B v)`: El compilador verifica si `cobj` (de tipo C) es una instancia de `B` (que lo es, ya que C extiende B). La variable patrón `v` es de tipo `B`. 3. `v.mB()` imprime \"mB\".",
+              "examTrap": "Respuesta correcta: D. Puedes copiar este código al sandbox para compilarlo y probar variantes."
+            },
+            {
+              "line": 8,
+              "title": "Verificación de reglas en el bloque",
+              "javacStatus": "OK",
+              "explanation": "Revisa los tipos, modificadores, excepciones o salidas mostradas en la explicación anterior."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "themeId": "ch06-practica",
+      "title": "Práctica & Trampas (9)",
+      "questions": [
+        {
+          "id": "ch06-q01",
+          "title": "Visibilidad y retorno covariante al sobrescribir",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "What is the result of compiling these two classes?",
+          "code": [
+            "class Parent {",
+            "    protected Number getValue() { return 1; }",
+            "}",
+            "class Child extends Parent {",
+            "    Integer getValue() { return 2; }",
+            "}"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "Compiles without errors"
+            },
+            {
+              "key": "B",
+              "text": "Compilation fails at line 5 due to return type"
+            },
+            {
+              "key": "C",
+              "text": "Compilation fails at line 5 due to access modifier"
+            },
+            {
+              "key": "D",
+              "text": "Compilation fails for both reasons"
+            }
+          ],
+          "correctAnswers": [
+            "C"
+          ],
+          "playground": {
+            "code": [
+              "class Parent {",
+              "    protected Number getValue() { return 1; }",
+              "}",
+              "class Child extends Parent {",
+              "    Integer getValue() { return 2; }",
+              "}"
+            ],
+            "expectedOutput": "Compilation fails at line 5",
+            "hint": "Integer es retorno covariante válido, pero omitir protected reduce la visibilidad a package-private."
+          },
+          "compilerSteps": [
+            {
+              "line": 5,
+              "title": "Reducción de visibilidad",
+              "javacStatus": "ERROR",
+              "explanation": "attempting to assign weaker access privileges; was protected."
+            }
+          ]
+        },
+        {
+          "id": "ch06-q02",
+          "title": "Constructor sin argumentos ausente en superclase",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "What happens when compiling these classes?",
+          "code": [
+            "class Mammal {",
+            "    public Mammal(int age) {}",
+            "}",
+            "class Elephant extends Mammal {",
+            "    public Elephant() {}",
+            "}"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "Compiles without errors"
+            },
+            {
+              "key": "B",
+              "text": "Compilation fails at line 1"
+            },
+            {
+              "key": "C",
+              "text": "Compilation fails at line 5"
+            },
+            {
+              "key": "D",
+              "text": "Throws InstantiationError"
+            }
+          ],
+          "correctAnswers": [
+            "C"
+          ],
+          "playground": {
+            "code": [
+              "class Mammal {",
+              "    public Mammal(int age) {}",
+              "}",
+              "class Elephant extends Mammal {",
+              "    public Elephant() {}",
+              "}"
+            ],
+            "expectedOutput": "Compilation fails at line 5",
+            "hint": "Al definir Mammal(int), Java no genera constructor sin argumentos. El compilador inserta super() en Elephant() y falla."
+          },
+          "compilerSteps": [
+            {
+              "line": 5,
+              "title": "super() implícito inválido",
+              "javacStatus": "ERROR",
+              "explanation": "constructor Mammal in class Mammal cannot be applied to given types.",
+              "examTrap": "Debes llamar explícitamente a super(10)."
+            }
+          ]
+        },
+        {
+          "id": "ch06-q03",
+          "title": "Orden de inicialización: static, instancia, constructor",
+          "difficulty": "hard",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "What is the output of running Child?",
+          "code": [
+            "class Parent {",
+            "    static { System.out.print(\"A\"); }",
+            "    { System.out.print(\"B\"); }",
+            "    Parent() { System.out.print(\"C\"); }",
+            "}",
+            "public class Child extends Parent {",
+            "    static { System.out.print(\"D\"); }",
+            "    { System.out.print(\"E\"); }",
+            "    Child() { System.out.print(\"F\"); }",
+            "    public static void main(String[] args) { new Child(); }",
+            "}"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "ABCDEF"
+            },
+            {
+              "key": "B",
+              "text": "ADBCFE"
+            },
+            {
+              "key": "C",
+              "text": "ADBCEF"
+            },
+            {
+              "key": "D",
+              "text": "DABCEF"
+            }
+          ],
+          "correctAnswers": [
+            "C"
+          ],
+          "playground": {
+            "code": [
+              "class Parent {",
+              "    static { System.out.print(\"A\"); }",
+              "    { System.out.print(\"B\"); }",
+              "    Parent() { System.out.print(\"C\"); }",
+              "}",
+              "public class Child extends Parent {",
+              "    static { System.out.print(\"D\"); }",
+              "    { System.out.print(\"E\"); }",
+              "    Child() { System.out.print(\"F\"); }",
+              "    public static void main(String[] args) { new Child(); }",
+              "}"
+            ],
+            "expectedOutput": "ADBCEF",
+            "hint": "1) Static bloques (Padre -> Hijo: A, D). 2) Instancia + Constructor Padre (B, C). 3) Instancia + Constructor Hijo (E, F)."
+          },
+          "compilerSteps": [
+            {
+              "line": 2,
+              "title": "Static Padre luego Hijo",
+              "javacStatus": "OK",
+              "explanation": "Se ejecutan una sola vez al cargar las clases: A luego D."
+            },
+            {
+              "line": 8,
+              "title": "Instancia antes de constructor",
+              "javacStatus": "OK",
+              "explanation": "Padre: B -> C. Luego Hijo: E -> F."
+            }
+          ]
+        },
+        {
+          "id": "ch06-q04",
+          "title": "Hiding de métodos static vs Overriding",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "What does the following print?",
+          "code": [
+            "class Bear {",
+            "    static void sneeze() { System.out.print(\"Bear\"); }",
+            "    void hibernate() { System.out.print(\"Sleep\"); }",
+            "}",
+            "public class Panda extends Bear {",
+            "    static void sneeze() { System.out.print(\"Panda\"); }",
+            "    void hibernate() { System.out.print(\"Nap\"); }",
+            "    public static void main(String[] args) {",
+            "        Bear b = new Panda();",
+            "        b.sneeze();",
+            "        b.hibernate();",
+            "    }",
+            "}"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "PandaNap"
+            },
+            {
+              "key": "B",
+              "text": "BearNap"
+            },
+            {
+              "key": "C",
+              "text": "BearSleep"
+            },
+            {
+              "key": "D",
+              "text": "Compilation fails"
+            }
+          ],
+          "correctAnswers": [
+            "B"
+          ],
+          "playground": {
+            "code": [
+              "class Bear {",
+              "    static void sneeze() { System.out.print(\"Bear\"); }",
+              "    void hibernate() { System.out.print(\"Sleep\"); }",
+              "}",
+              "public class Panda extends Bear {",
+              "    static void sneeze() { System.out.print(\"Panda\"); }",
+              "    void hibernate() { System.out.print(\"Nap\"); }",
+              "    public static void main(String[] args) {",
+              "        Bear b = new Panda();",
+              "        b.sneeze();",
+              "        b.hibernate();",
+              "    }",
+              "}"
+            ],
+            "expectedOutput": "BearNap",
+            "hint": "Los métodos static se ocultan (hiding), no se sobrescriben: se resuelven por el tipo de la referencia (Bear)."
+          },
+          "compilerSteps": [
+            {
+              "line": 10,
+              "title": "Static method hiding",
+              "javacStatus": "OK",
+              "explanation": "b es de tipo referencia Bear -> imprime Bear."
+            },
+            {
+              "line": 11,
+              "title": "Instance overriding",
+              "javacStatus": "OK",
+              "explanation": "En runtime el objeto es Panda -> imprime Nap."
+            }
+          ]
+        },
+        {
+          "id": "ch06-q05",
+          "title": "Reglas de clases abstract y final",
+          "difficulty": "easy",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "Which declaration fails to compile?",
+          "code": [
+            "abstract class Animal {",
+            "    abstract void speak();",
+            "}",
+            "final abstract class Ghost {}"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "Line 1"
+            },
+            {
+              "key": "B",
+              "text": "Line 2"
+            },
+            {
+              "key": "C",
+              "text": "Line 4"
+            },
+            {
+              "key": "D",
+              "text": "All compile"
+            }
+          ],
+          "correctAnswers": [
+            "C"
+          ],
+          "playground": {
+            "code": [
+              "abstract class Animal {",
+              "    abstract void speak();",
+              "}",
+              "final abstract class Ghost {}"
+            ],
+            "expectedOutput": "Compilation fails at line 4",
+            "hint": "abstract exige ser extendida y final prohíbe ser extendida; son mutuamente excluyentes."
+          },
+          "compilerSteps": [
+            {
+              "line": 4,
+              "title": "illegal combination of modifiers: abstract and final",
+              "javacStatus": "ERROR",
+              "explanation": "Una clase o método nunca puede ser abstract y final a la vez."
+            }
+          ]
+        },
+        {
+          "id": "ch06-q06",
+          "title": "this() y super() en constructores",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "Which line causes a compilation error?",
+          "code": [
+            "class Car {",
+            "    Car() { this(4); }",
+            "    Car(int wheels) { super(); }",
+            "    Car(String brand) {",
+            "        System.out.println(brand);",
+            "        this();",
+            "    }",
+            "}"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "Line 2"
+            },
+            {
+              "key": "B",
+              "text": "Line 3"
+            },
+            {
+              "key": "C",
+              "text": "Line 6"
+            },
+            {
+              "key": "D",
+              "text": "Compiles cleanly"
+            }
+          ],
+          "correctAnswers": [
+            "C"
+          ],
+          "playground": {
+            "code": [
+              "class Car {",
+              "    Car() { this(4); }",
+              "    Car(int wheels) { super(); }",
+              "    Car(String brand) {",
+              "        System.out.println(brand);",
+              "        this();",
+              "    }",
+              "}"
+            ],
+            "expectedOutput": "Compilation fails at line 6",
+            "hint": "this() o super() debe ser siempre la PRIMERA sentencia del constructor."
+          },
+          "compilerSteps": [
+            {
+              "line": 6,
+              "title": "call to this must be first statement",
+              "javacStatus": "ERROR",
+              "explanation": "No puede haber código antes de this() o super()."
+            }
+          ]
+        },
+        {
+          "id": "ch06-q07",
+          "title": "Excepciones checked al sobrescribir métodos",
+          "difficulty": "hard",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "Which override compiles cleanly?",
+          "code": [
+            "import java.io.*;",
+            "class Base { void read() throws IOException {} }",
+            "class Sub1 extends Base { void read() throws FileNotFoundException {} }",
+            "class Sub2 extends Base { void read() throws Exception {} }",
+            "class Sub3 extends Base { void read() {} }"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "Sub1 and Sub3"
+            },
+            {
+              "key": "B",
+              "text": "Sub1 and Sub2"
+            },
+            {
+              "key": "C",
+              "text": "Only Sub1"
+            },
+            {
+              "key": "D",
+              "text": "All three"
+            }
+          ],
+          "correctAnswers": [
+            "A"
+          ],
+          "playground": {
+            "code": [
+              "import java.io.*;",
+              "class Base { void read() throws IOException {} }",
+              "class Sub1 extends Base { void read() throws FileNotFoundException {} }",
+              "class Sub2 extends Base { void read() throws Exception {} }",
+              "class Sub3 extends Base { void read() {} }"
+            ],
+            "expectedOutput": "Sub1 and Sub3 compile",
+            "hint": "Al sobrescribir puedes lanzar la misma excepción checked, una subclase, o ninguna; nunca una superclase más amplia."
+          },
+          "compilerSteps": [
+            {
+              "line": 3,
+              "title": "Subclase checked",
+              "javacStatus": "OK",
+              "explanation": "FileNotFoundException es subclase de IOException."
+            },
+            {
+              "line": 4,
+              "title": "Superclase checked más amplia",
+              "javacStatus": "ERROR",
+              "explanation": "Exception es más amplia que IOException."
+            },
+            {
+              "line": 5,
+              "title": "Sin excepciones",
+              "javacStatus": "OK",
+              "explanation": "Eliminar excepciones al sobrescribir es válido."
+            }
+          ]
+        },
+        {
+          "id": "ch06-q08",
+          "title": "Hiding de campos de instancia",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "What is the output?",
+          "code": [
+            "class Reptile { int legs = 4; }",
+            "public class Snake extends Reptile {",
+            "    int legs = 0;",
+            "    public static void main(String[] args) {",
+            "        Reptile r = new Snake();",
+            "        System.out.println(r.legs);",
+            "    }",
+            "}"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "0"
+            },
+            {
+              "key": "B",
+              "text": "4"
+            },
+            {
+              "key": "C",
+              "text": "Compilation fails"
+            },
+            {
+              "key": "D",
+              "text": "Throws ClassCastException"
+            }
+          ],
+          "correctAnswers": [
+            "B"
+          ],
+          "playground": {
+            "code": [
+              "class Reptile { int legs = 4; }",
+              "public class Snake extends Reptile {",
+              "    int legs = 0;",
+              "    public static void main(String[] args) {",
+              "        Reptile r = new Snake();",
+              "        System.out.println(r.legs);",
+              "    }",
+              "}"
+            ],
+            "expectedOutput": "4",
+            "hint": "Los campos en Java no son polimórficos: siempre se resuelven por el tipo de la referencia (Reptile -> 4)."
+          },
+          "compilerSteps": [
+            {
+              "line": 6,
+              "title": "Field hiding",
+              "javacStatus": "OK",
+              "explanation": "r.legs lee el campo de Reptile (4), no el de Snake (0)."
+            }
+          ]
+        },
+        {
+          "id": "ch06-q09",
+          "title": "Ciclo de constructores con this()",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "What happens when compiling this class?",
+          "code": [
+            "class Loop {",
+            "    Loop() { this(1); }",
+            "    Loop(int x) { this(); }",
+            "}"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "Compiles and throws StackOverflowError at runtime"
+            },
+            {
+              "key": "B",
+              "text": "Compilation fails: recursive constructor invocation"
+            },
+            {
+              "key": "C",
+              "text": "Compiles cleanly"
+            },
+            {
+              "key": "D",
+              "text": "Throws IllegalStateException"
+            }
+          ],
+          "correctAnswers": [
+            "B"
+          ],
+          "playground": {
+            "code": [
+              "class Loop {",
+              "    Loop() { this(1); }",
+              "    Loop(int x) { this(); }",
+              "}"
+            ],
+            "expectedOutput": "Compilation fails: recursive constructor invocation",
+            "hint": "El compilador de Java detecta ciclos directos o indirectos de this() en tiempo de compilación."
+          },
+          "compilerSteps": [
+            {
+              "line": 2,
+              "title": "Ciclo de constructores",
+              "javacStatus": "ERROR",
+              "explanation": "error: recursive constructor invocation."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

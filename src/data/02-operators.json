@@ -1,0 +1,607 @@
+{
+  "topicId": "ch02-operators",
+  "title": "02. Operators",
+  "description": "Precedencia, promoción numérica, casting y short-circuit",
+  "themes": [
+    {
+      "themeId": "ch02-ocp17study",
+      "title": "Banco OCP17Study (2)",
+      "questions": [
+        {
+          "id": "ocp17-q28",
+          "title": "Examtopics #28",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP17Study",
+          "questionEn": "Which statement is true about migration?",
+          "code": [
+            "// Conceptual Java 17 OCP question — see prompt and options"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "Every module is moved to the module path in a botton-up migration."
+            },
+            {
+              "key": "B",
+              "text": "Every module is moved to the module path in a top-down migration."
+            },
+            {
+              "key": "C",
+              "text": "Unnamed modules are automatic modules in a top-down migration-"
+            },
+            {
+              "key": "D",
+              "text": "the required modules migrate before the modules that depend on them in a top-down migration."
+            }
+          ],
+          "correctAnswers": [
+            "D"
+          ],
+          "playground": {
+            "code": [
+              "// Conceptual Java 17 OCP question — see prompt and options"
+            ],
+            "expectedOutput": "Respuesta esperada: D",
+            "hint": "Esta pregunta aborda las estrategias de migración de aplicaciones tradicionales a módulos (JPMS), específicamente la migración Bottom-Up y Top-Down. - En una **migración Top-Down (de arriba hacia abajo)**, se migran primero los módulos que están en la cima de la jerarquía de dependencias (por ejemplo, la aplicación principal) y se avanza hacia las dependencias que están más abajo en la jerarquía. - Los módulos requeridos migran antes que los módulos que dependen de ellos en u"
+          },
+          "compilerSteps": [
+            {
+              "line": 1,
+              "title": "Análisis — Pregunta #28 (OCP17Study)",
+              "javacStatus": "OK",
+              "explanation": "Esta pregunta aborda las estrategias de migración de aplicaciones tradicionales a módulos (JPMS), específicamente la migración Bottom-Up y Top-Down. - En una **migración Top-Down (de arriba hacia abajo)**, se migran primero los módulos que están en la cima de la jerarquía de dependencias (por ejemplo, la aplicación principal) y se avanza hacia las dependencias que están más abajo en la jerarquía. - Los módulos requeridos migran antes que los módulos que dependen de ellos en u",
+              "examTrap": "Respuesta correcta: D. Puedes copiar este código al sandbox para compilarlo y probar variantes."
+            }
+          ]
+        },
+        {
+          "id": "ocp17-q29",
+          "title": "Examtopics #29",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP17Study",
+          "questionEn": "which statement is true?",
+          "code": [
+            "// Conceptual Java 17 OCP question — see prompt and options"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "the lock() method returns a boolean indicator immediately regardless if it has or has not managet to acquire the lock."
+            },
+            {
+              "key": "B",
+              "text": "the lock() method return a boolean indicator immediately if it has managed to acquire the lock, otherwise it waits for the lock acquisition."
+            },
+            {
+              "key": "C",
+              "text": "the trylock() method returns a boolean indicator immediately if it has managed to acquire the lock, otherwise it waits for the lock acquisition."
+            },
+            {
+              "key": "D",
+              "text": "The trylock() method return a boolean indicator immediately regardless if it has or has not managet ot acquire the lock."
+            }
+          ],
+          "correctAnswers": [
+            "D"
+          ],
+          "playground": {
+            "code": [
+              "// Conceptual Java 17 OCP question — see prompt and options"
+            ],
+            "expectedOutput": "Respuesta esperada: D",
+            "hint": "Esta pregunta compara los métodos de adquisición de bloqueos en la API de concurrencia de Java (`java.util.concurrent.locks`). - El método `lock()` de la interfaz `Lock` adquiere el bloqueo de forma síncrona. Si el bloqueo no está disponible, el hilo actual se suspende (se bloquea) hasta que pueda adquirirlo. No devuelve ningún valor. - El método `tryLock()` intenta adquirir el bloqueo de forma no bloqueante. Devuelve un valor booleano **inmediatamente**: `true` si el bloqueo"
+          },
+          "compilerSteps": [
+            {
+              "line": 1,
+              "title": "Análisis — Pregunta #29 (OCP17Study)",
+              "javacStatus": "OK",
+              "explanation": "Esta pregunta compara los métodos de adquisición de bloqueos en la API de concurrencia de Java (`java.util.concurrent.locks`). - El método `lock()` de la interfaz `Lock` adquiere el bloqueo de forma síncrona. Si el bloqueo no está disponible, el hilo actual se suspende (se bloquea) hasta que pueda adquirirlo. No devuelve ningún valor. - El método `tryLock()` intenta adquirir el bloqueo de forma no bloqueante. Devuelve un valor booleano **inmediatamente**: `true` si el bloqueo",
+              "examTrap": "Respuesta correcta: D. Puedes copiar este código al sandbox para compilarlo y probar variantes."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "themeId": "ch02-practica",
+      "title": "Práctica & Trampas (9)",
+      "questions": [
+        {
+          "id": "ch02-q01",
+          "title": "Pre-incremento vs Post-incremento",
+          "difficulty": "easy",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "What is the output of this code?",
+          "code": [
+            "int park = 0;",
+            "System.out.print(park + \" \");",
+            "System.out.print(++park + \" \");",
+            "System.out.print(park++ + \" \");",
+            "System.out.print(park);"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "0 1 1 2"
+            },
+            {
+              "key": "B",
+              "text": "0 1 2 2"
+            },
+            {
+              "key": "C",
+              "text": "0 0 1 2"
+            },
+            {
+              "key": "D",
+              "text": "1 1 2 2"
+            }
+          ],
+          "correctAnswers": [
+            "A"
+          ],
+          "playground": {
+            "code": [
+              "int park = 0;",
+              "System.out.print(park + \" \");",
+              "System.out.print(++park + \" \");",
+              "System.out.print(park++ + \" \");",
+              "System.out.print(park);"
+            ],
+            "expectedOutput": "0 1 1 2",
+            "hint": "++park incrementa primero y devuelve 1; park++ devuelve 1 y luego deja park en 2."
+          },
+          "compilerSteps": [
+            {
+              "line": 3,
+              "title": "++park",
+              "javacStatus": "OK",
+              "explanation": "Incrementa a 1 y retorna 1."
+            },
+            {
+              "line": 4,
+              "title": "park++",
+              "javacStatus": "OK",
+              "explanation": "Retorna 1 y luego incrementa park a 2."
+            }
+          ]
+        },
+        {
+          "id": "ch02-q02",
+          "title": "Promoción numérica binaria con short y byte",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "What is the result of compiling the following?",
+          "code": [
+            "short x = 10;",
+            "short y = 3;",
+            "short z = x * y;",
+            "System.out.println(z);"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "Prints 30"
+            },
+            {
+              "key": "B",
+              "text": "Compilation fails at line 1"
+            },
+            {
+              "key": "C",
+              "text": "Compilation fails at line 3"
+            },
+            {
+              "key": "D",
+              "text": "Throws ArithmeticException"
+            }
+          ],
+          "correctAnswers": [
+            "C"
+          ],
+          "playground": {
+            "code": [
+              "short x = 10;",
+              "short y = 3;",
+              "short z = x * y;",
+              "System.out.println(z);"
+            ],
+            "expectedOutput": "Compilation fails at line 3",
+            "hint": "byte, short y char se promueven automáticamente a int al usar operadores aritméticos."
+          },
+          "compilerSteps": [
+            {
+              "line": 3,
+              "title": "Promoción a int",
+              "javacStatus": "ERROR",
+              "explanation": "possible lossy conversion from int to short. x * y produce un int.",
+              "examTrap": "Necesitarías cast explícito: short z = (short)(x * y);"
+            }
+          ]
+        },
+        {
+          "id": "ch02-q03",
+          "title": "Operador de asignación compuesta y cast implícito",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "What happens when compiling and running this snippet?",
+          "code": [
+            "long goat = 10;",
+            "int sheep = 5;",
+            "sheep *= goat;",
+            "System.out.println(sheep);"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "Compilation fails at line 3"
+            },
+            {
+              "key": "B",
+              "text": "Prints 50"
+            },
+            {
+              "key": "C",
+              "text": "Prints 10"
+            },
+            {
+              "key": "D",
+              "text": "Throws ClassCastException"
+            }
+          ],
+          "correctAnswers": [
+            "B"
+          ],
+          "playground": {
+            "code": [
+              "long goat = 10;",
+              "int sheep = 5;",
+              "sheep *= goat;",
+              "System.out.println(sheep);"
+            ],
+            "expectedOutput": "50",
+            "hint": "Los operadores compuestos (*=, +=, -=) aplican un cast implícito al tipo de la izquierda."
+          },
+          "compilerSteps": [
+            {
+              "line": 3,
+              "title": "sheep *= goat",
+              "javacStatus": "OK",
+              "explanation": "Equivale a sheep = (int)(sheep * goat). Compila sin cast explícito.",
+              "examTrap": "sheep = sheep * goat sí fallaría."
+            }
+          ]
+        },
+        {
+          "id": "ch02-q04",
+          "title": "Cortocircuito && vs & en NullPointer",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "What is the output of this code?",
+          "code": [
+            "String duck = null;",
+            "if (duck != null && duck.length() < 5) {",
+            "    System.out.println(\"Small\");",
+            "} else {",
+            "    System.out.println(\"Safe\");",
+            "}"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "Small"
+            },
+            {
+              "key": "B",
+              "text": "Safe"
+            },
+            {
+              "key": "C",
+              "text": "Throws NullPointerException"
+            },
+            {
+              "key": "D",
+              "text": "Compilation fails"
+            }
+          ],
+          "correctAnswers": [
+            "B"
+          ],
+          "playground": {
+            "code": [
+              "String duck = null;",
+              "if (duck != null && duck.length() < 5) {",
+              "    System.out.println(\"Small\");",
+              "} else {",
+              "    System.out.println(\"Safe\");",
+              "}"
+            ],
+            "expectedOutput": "Safe",
+            "hint": "&& hace cortocircuito: como duck != null es false, nunca evalúa duck.length()."
+          },
+          "compilerSteps": [
+            {
+              "line": 2,
+              "title": "Short-circuit &&",
+              "javacStatus": "OK",
+              "explanation": "Al ser false el lado izquierdo, el derecho no se ejecuta.",
+              "examTrap": "Si usaras '&' simple sí lanzaría NullPointerException."
+            }
+          ]
+        },
+        {
+          "id": "ch02-q05",
+          "title": "Trampa de asignación (=) dentro de if",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "What does this snippet print?",
+          "code": [
+            "boolean healthy = false;",
+            "if (healthy = true)",
+            "    System.out.println(\"Good\");",
+            "else",
+            "    System.out.println(\"Bad\");"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "Good"
+            },
+            {
+              "key": "B",
+              "text": "Bad"
+            },
+            {
+              "key": "C",
+              "text": "Compilation fails at line 2"
+            },
+            {
+              "key": "D",
+              "text": "No output"
+            }
+          ],
+          "correctAnswers": [
+            "A"
+          ],
+          "playground": {
+            "code": [
+              "boolean healthy = false;",
+              "if (healthy = true)",
+              "    System.out.println(\"Good\");",
+              "else",
+              "    System.out.println(\"Bad\");"
+            ],
+            "expectedOutput": "Good",
+            "hint": "(healthy = true) asigna true y devuelve el valor asignado (true), que es válido como condición boolean."
+          },
+          "compilerSteps": [
+            {
+              "line": 2,
+              "title": "Asignación en condición",
+              "javacStatus": "OK",
+              "explanation": "Solo compila porque healthy es boolean. Si fuera int x = 1 en un if, no compilaría."
+            }
+          ]
+        },
+        {
+          "id": "ch02-q06",
+          "title": "Evaluación de operador ternario con efectos secundarios",
+          "difficulty": "hard",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "What is the output of this code?",
+          "code": [
+            "int sheep = 1;",
+            "int zzz = 1;",
+            "int sleep = zzz < 10 ? sheep++ : zzz++;",
+            "System.out.println(sheep + \",\" + zzz + \",\" + sleep);"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "2,2,1"
+            },
+            {
+              "key": "B",
+              "text": "2,1,1"
+            },
+            {
+              "key": "C",
+              "text": "2,1,2"
+            },
+            {
+              "key": "D",
+              "text": "1,2,1"
+            }
+          ],
+          "correctAnswers": [
+            "B"
+          ],
+          "playground": {
+            "code": [
+              "int sheep = 1;",
+              "int zzz = 1;",
+              "int sleep = zzz < 10 ? sheep++ : zzz++;",
+              "System.out.println(sheep + \",\" + zzz + \",\" + sleep);"
+            ],
+            "expectedOutput": "2,1,1",
+            "hint": "En el ternario solo se evalúa la rama elegida (sheep++). zzz++ nunca se ejecuta."
+          },
+          "compilerSteps": [
+            {
+              "line": 3,
+              "title": "Solo una rama se evalúa",
+              "javacStatus": "OK",
+              "explanation": "zzz < 10 es true, así que evalúa sheep++ (retorna 1, sheep pasa a 2) y salta zzz++."
+            }
+          ]
+        },
+        {
+          "id": "ch02-q07",
+          "title": "Precedencia entre multiplicación, suma y módulo",
+          "difficulty": "easy",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "What is printed by the following code?",
+          "code": [
+            "int result = 2 * 5 + 3 * 4 - 8 % 3;",
+            "System.out.println(result);"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "20"
+            },
+            {
+              "key": "B",
+              "text": "22"
+            },
+            {
+              "key": "C",
+              "text": "18"
+            },
+            {
+              "key": "D",
+              "text": "12"
+            }
+          ],
+          "correctAnswers": [
+            "A"
+          ],
+          "playground": {
+            "code": [
+              "int result = 2 * 5 + 3 * 4 - 8 % 3;",
+              "System.out.println(result);"
+            ],
+            "expectedOutput": "20",
+            "hint": "* y % tienen mayor precedencia que + y -: 10 + 12 - 2 = 20."
+          },
+          "compilerSteps": [
+            {
+              "line": 1,
+              "title": "Precedencia",
+              "javacStatus": "OK",
+              "explanation": "2*5=10, 3*4=12, 8%3=2. Luego 10 + 12 - 2 = 20."
+            }
+          ]
+        },
+        {
+          "id": "ch02-q08",
+          "title": "Overflow con casting a byte",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "What is the output?",
+          "code": [
+            "byte b = (byte) 130;",
+            "System.out.println(b);"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "130"
+            },
+            {
+              "key": "B",
+              "text": "-126"
+            },
+            {
+              "key": "C",
+              "text": "-128"
+            },
+            {
+              "key": "D",
+              "text": "Compilation fails"
+            }
+          ],
+          "correctAnswers": [
+            "B"
+          ],
+          "playground": {
+            "code": [
+              "byte b = (byte) 130;",
+              "System.out.println(b);"
+            ],
+            "expectedOutput": "-126",
+            "hint": "byte va de -128 a 127 (256 valores). 130 - 256 = -126 por wrap-around."
+          },
+          "compilerSteps": [
+            {
+              "line": 1,
+              "title": "Overflow en byte",
+              "javacStatus": "OK",
+              "explanation": "127 + 1 = -128, +2 = -127, +3 = -126."
+            }
+          ]
+        },
+        {
+          "id": "ch02-q09",
+          "title": "Comparación de tipos incompatibles con ==",
+          "difficulty": "easy",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "Which line fails to compile?",
+          "code": [
+            "boolean a = 5 == 5.0;",
+            "boolean b = true == false;",
+            "boolean c = true == 1;",
+            "boolean d = \"hi\" == null;"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "Line 1"
+            },
+            {
+              "key": "B",
+              "text": "Line 2"
+            },
+            {
+              "key": "C",
+              "text": "Line 3"
+            },
+            {
+              "key": "D",
+              "text": "Line 4"
+            }
+          ],
+          "correctAnswers": [
+            "C"
+          ],
+          "playground": {
+            "code": [
+              "boolean a = 5 == 5.0;",
+              "boolean b = true == false;",
+              "boolean c = true == 1;",
+              "boolean d = \"hi\" == null;"
+            ],
+            "expectedOutput": "Compilation fails at line 3",
+            "hint": "No puedes comparar boolean con tipos numéricos usando ==."
+          },
+          "compilerSteps": [
+            {
+              "line": 1,
+              "title": "int == double",
+              "javacStatus": "OK",
+              "explanation": "5 se promueve a double 5.0."
+            },
+            {
+              "line": 3,
+              "title": "boolean == int",
+              "javacStatus": "ERROR",
+              "explanation": "incomparable types: boolean and int."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,597 @@
+{
+  "topicId": "ch03-making-decisions",
+  "title": "03. Making Decisions",
+  "description": "if, switch expressions, yield, pattern matching y loops",
+  "themes": [
+    {
+      "themeId": "ch03-practica",
+      "title": "Práctica & Trampas (10)",
+      "questions": [
+        {
+          "id": "ch03-q01",
+          "title": "Switch expression con yield y exhaustividad",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "What is the result of compiling this method?",
+          "code": [
+            "public String label(int day) {",
+            "    return switch (day) {",
+            "        case 1 -> \"Mon\";",
+            "        case 2 -> {",
+            "            var s = \"Tue\";",
+            "            yield s;",
+            "        }",
+            "    };",
+            "}"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "Returns \"Tue\""
+            },
+            {
+              "key": "B",
+              "text": "Compilation fails at line 2 (not exhaustive)"
+            },
+            {
+              "key": "C",
+              "text": "Compilation fails at line 6"
+            },
+            {
+              "key": "D",
+              "text": "Throws MatchException"
+            }
+          ],
+          "correctAnswers": [
+            "B"
+          ],
+          "playground": {
+            "code": [
+              "public String label(int day) {",
+              "    return switch (day) {",
+              "        case 1 -> \"Mon\";",
+              "        case 2 -> {",
+              "            var s = \"Tue\";",
+              "            yield s;",
+              "        }",
+              "    };",
+              "}"
+            ],
+            "expectedOutput": "Compilation fails at line 2",
+            "hint": "Un switch expression debe cubrir todos los valores posibles de int (requiere default)."
+          },
+          "compilerSteps": [
+            {
+              "line": 2,
+              "title": "Exhaustividad obligatoria",
+              "javacStatus": "ERROR",
+              "explanation": "the switch expression does not cover all possible input values."
+            },
+            {
+              "line": 6,
+              "title": "yield válido",
+              "javacStatus": "OK",
+              "explanation": "Dentro de un bloque { ... } en switch expression se usa yield."
+            }
+          ]
+        },
+        {
+          "id": "ch03-q02",
+          "title": "Pattern matching con instanceof y scope",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "What is the result of compiling this method?",
+          "code": [
+            "void print(Object o) {",
+            "    if (o instanceof String s && s.length() > 3) {",
+            "        System.out.println(s.toUpperCase());",
+            "    }",
+            "    if (o instanceof String s2 || s2.length() > 3) {",
+            "        System.out.println(s2);",
+            "    }",
+            "}"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "Compiles without errors"
+            },
+            {
+              "key": "B",
+              "text": "Compilation fails at line 2"
+            },
+            {
+              "key": "C",
+              "text": "Compilation fails at line 5"
+            },
+            {
+              "key": "D",
+              "text": "Compilation fails at lines 2 and 5"
+            }
+          ],
+          "correctAnswers": [
+            "C"
+          ],
+          "playground": {
+            "code": [
+              "void print(Object o) {",
+              "    if (o instanceof String s && s.length() > 3) {",
+              "        System.out.println(s.toUpperCase());",
+              "    }",
+              "    if (o instanceof String s2 || s2.length() > 3) {",
+              "        System.out.println(s2);",
+              "    }",
+              "}"
+            ],
+            "expectedOutput": "Compilation fails at line 5",
+            "hint": "Con ||, el lado derecho se evalúa cuando instanceof es false, por lo que s2 no está definida."
+          },
+          "compilerSteps": [
+            {
+              "line": 2,
+              "title": "&& con pattern variable",
+              "javacStatus": "OK",
+              "explanation": "s solo se evalúa si o instanceof String fue true."
+            },
+            {
+              "line": 5,
+              "title": "|| con pattern variable",
+              "javacStatus": "ERROR",
+              "explanation": "cannot find symbol: s2 en el lado derecho del ||."
+            }
+          ]
+        },
+        {
+          "id": "ch03-q03",
+          "title": "Pattern matching: subtipo vs mismo tipo",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "What happens when compiling the following?",
+          "code": [
+            "Number n = 42;",
+            "if (n instanceof Number x) {",
+            "    System.out.println(x);",
+            "}"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "Prints 42"
+            },
+            {
+              "key": "B",
+              "text": "Compilation fails at line 2"
+            },
+            {
+              "key": "C",
+              "text": "Throws ClassCastException"
+            },
+            {
+              "key": "D",
+              "text": "Prints nothing"
+            }
+          ],
+          "correctAnswers": [
+            "A"
+          ],
+          "playground": {
+            "code": [
+              "Number n = 42;",
+              "if (n instanceof Number x) {",
+              "    System.out.println(x);",
+              "}"
+            ],
+            "expectedOutput": "42",
+            "hint": "En Java 17 (a diferencia de Java 16 preview), el pattern variable SÍ puede ser del mismo tipo que la expresión (Number)."
+          },
+          "compilerSteps": [
+            {
+              "line": 2,
+              "title": "Java 17 permite mismo tipo",
+              "javacStatus": "OK",
+              "explanation": "n instanceof Number x es válido en Java 17 y asigna 42 a x."
+            }
+          ]
+        },
+        {
+          "id": "ch03-q04",
+          "title": "Etiquetas y break/continue en loops anidados",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "What is the output of this code?",
+          "code": [
+            "OUTER: for (int i = 0; i < 3; i++) {",
+            "    for (int j = 0; j < 3; j++) {",
+            "        if (j == 1) continue OUTER;",
+            "        System.out.print(i + \"\" + j + \" \");",
+            "    }",
+            "}"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "00 10 20"
+            },
+            {
+              "key": "B",
+              "text": "00 02 10 12 20 22"
+            },
+            {
+              "key": "C",
+              "text": "00"
+            },
+            {
+              "key": "D",
+              "text": "Compilation fails"
+            }
+          ],
+          "correctAnswers": [
+            "A"
+          ],
+          "playground": {
+            "code": [
+              "OUTER: for (int i = 0; i < 3; i++) {",
+              "    for (int j = 0; j < 3; j++) {",
+              "        if (j == 1) continue OUTER;",
+              "        System.out.print(i + \"\" + j + \" \");",
+              "    }",
+              "}"
+            ],
+            "expectedOutput": "00 10 20",
+            "hint": "continue OUTER salta a la siguiente iteración del loop externo (incrementando i)."
+          },
+          "compilerSteps": [
+            {
+              "line": 3,
+              "title": "continue OUTER",
+              "javacStatus": "OK",
+              "explanation": "Cuando j == 1, salta el resto del loop interno y pasa a i++."
+            }
+          ]
+        },
+        {
+          "id": "ch03-q05",
+          "title": "Switch con tipos no permitidos (long/double/boolean)",
+          "difficulty": "easy",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "Which switch statement fails to compile?",
+          "code": [
+            "byte b = 1;",
+            "switch (b) { case 1 -> System.out.println(\"ok\"); }",
+            "long l = 1L;",
+            "switch (l) { case 1 -> System.out.println(\"no\"); }"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "Line 2"
+            },
+            {
+              "key": "B",
+              "text": "Line 4"
+            },
+            {
+              "key": "C",
+              "text": "Both fail"
+            },
+            {
+              "key": "D",
+              "text": "Both compile"
+            }
+          ],
+          "correctAnswers": [
+            "B"
+          ],
+          "playground": {
+            "code": [
+              "byte b = 1;",
+              "switch (b) { case 1 -> System.out.println(\"ok\"); }",
+              "long l = 1L;",
+              "switch (l) { case 1 -> System.out.println(\"no\"); }"
+            ],
+            "expectedOutput": "Compilation fails at line 4",
+            "hint": "switch (en Java 17) soporta byte, short, char, int, sus wrappers, String y enum, pero NO long, float, double ni boolean."
+          },
+          "compilerSteps": [
+            {
+              "line": 4,
+              "title": "long en switch",
+              "javacStatus": "ERROR",
+              "explanation": "selector type long is not allowed."
+            }
+          ]
+        },
+        {
+          "id": "ch03-q06",
+          "title": "Case values deben ser constantes en compilación",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "Which line fails to compile?",
+          "code": [
+            "final int a = 1;",
+            "int b = 2;",
+            "int x = 1;",
+            "switch (x) {",
+            "    case a: break;",
+            "    case b: break;",
+            "}"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "Line 5"
+            },
+            {
+              "key": "B",
+              "text": "Line 6"
+            },
+            {
+              "key": "C",
+              "text": "Lines 5 and 6"
+            },
+            {
+              "key": "D",
+              "text": "Compiles cleanly"
+            }
+          ],
+          "correctAnswers": [
+            "B"
+          ],
+          "playground": {
+            "code": [
+              "final int a = 1;",
+              "int b = 2;",
+              "int x = 1;",
+              "switch (x) {",
+              "    case a: break;",
+              "    case b: break;",
+              "}"
+            ],
+            "expectedOutput": "Compilation fails at line 6",
+            "hint": "Los valores de case deben ser constantes en tiempo de compilación (final con valor literal)."
+          },
+          "compilerSteps": [
+            {
+              "line": 5,
+              "title": "final int a = 1",
+              "javacStatus": "OK",
+              "explanation": "Es compile-time constant."
+            },
+            {
+              "line": 6,
+              "title": "int b no final",
+              "javacStatus": "ERROR",
+              "explanation": "constant expression required."
+            }
+          ]
+        },
+        {
+          "id": "ch03-q07",
+          "title": "Alcance de variable de loop for",
+          "difficulty": "easy",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "What is the result of compiling this code?",
+          "code": [
+            "for (int i = 0; i < 3; i++) {",
+            "    System.out.print(i);",
+            "}",
+            "System.out.print(i);"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "0123"
+            },
+            {
+              "key": "B",
+              "text": "0122"
+            },
+            {
+              "key": "C",
+              "text": "Compilation fails at line 4"
+            },
+            {
+              "key": "D",
+              "text": "Compilation fails at line 1"
+            }
+          ],
+          "correctAnswers": [
+            "C"
+          ],
+          "playground": {
+            "code": [
+              "for (int i = 0; i < 3; i++) {",
+              "    System.out.print(i);",
+              "}",
+              "System.out.print(i);"
+            ],
+            "expectedOutput": "Compilation fails at line 4",
+            "hint": "La variable i declarada en el header del for solo vive dentro del loop."
+          },
+          "compilerSteps": [
+            {
+              "line": 4,
+              "title": "i fuera de scope",
+              "javacStatus": "ERROR",
+              "explanation": "cannot find symbol: variable i."
+            }
+          ]
+        },
+        {
+          "id": "ch03-q08",
+          "title": "Switch expression mezclando flechas y dos puntos",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "Does this switch expression compile?",
+          "code": [
+            "int v = 2;",
+            "int res = switch (v) {",
+            "    case 1 -> 10;",
+            "    case 2: yield 20;",
+            "    default -> 30;",
+            "};"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "Compiles and sets res to 20"
+            },
+            {
+              "key": "B",
+              "text": "Compilation fails at line 4"
+            },
+            {
+              "key": "C",
+              "text": "Compilation fails at line 5"
+            },
+            {
+              "key": "D",
+              "text": "Throws IllegalStateException"
+            }
+          ],
+          "correctAnswers": [
+            "B"
+          ],
+          "playground": {
+            "code": [
+              "int v = 2;",
+              "int res = switch (v) {",
+              "    case 1 -> 10;",
+              "    case 2: yield 20;",
+              "    default -> 30;",
+              "};"
+            ],
+            "expectedOutput": "Compilation fails at line 4",
+            "hint": "No puedes mezclar sintaxis de flecha (->) y dos puntos (:) en el mismo switch."
+          },
+          "compilerSteps": [
+            {
+              "line": 4,
+              "title": "Mezcla de -> y :",
+              "javacStatus": "ERROR",
+              "explanation": "different case kinds used in the switch."
+            }
+          ]
+        },
+        {
+          "id": "ch03-q09",
+          "title": "do-while scope de la condición",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "What happens when compiling this loop?",
+          "code": [
+            "do {",
+            "    int y = 1;",
+            "    System.out.print(y++);",
+            "} while (y <= 3);"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "Prints 123"
+            },
+            {
+              "key": "B",
+              "text": "Prints 1"
+            },
+            {
+              "key": "C",
+              "text": "Compilation fails at line 4"
+            },
+            {
+              "key": "D",
+              "text": "Infinite loop"
+            }
+          ],
+          "correctAnswers": [
+            "C"
+          ],
+          "playground": {
+            "code": [
+              "do {",
+              "    int y = 1;",
+              "    System.out.print(y++);",
+              "} while (y <= 3);"
+            ],
+            "expectedOutput": "Compilation fails at line 4",
+            "hint": "La variable y se declara dentro del bloque do { ... }, así que no es visible en el while(...)."
+          },
+          "compilerSteps": [
+            {
+              "line": 4,
+              "title": "y fuera de scope en while",
+              "javacStatus": "ERROR",
+              "explanation": "cannot find symbol: variable y."
+            }
+          ]
+        },
+        {
+          "id": "ch03-q10",
+          "title": "Switch exhaustivo sobre enum",
+          "difficulty": "easy",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "Why does this switch expression compile without a default branch?",
+          "code": [
+            "enum Season { WINTER, SPRING, SUMMER, FALL }",
+            "Season s = Season.SPRING;",
+            "int num = switch (s) {",
+            "    case WINTER, FALL -> 1;",
+            "    case SPRING, SUMMER -> 2;",
+            "};"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "It does not compile without default"
+            },
+            {
+              "key": "B",
+              "text": "It compiles because all enum constants are covered"
+            },
+            {
+              "key": "C",
+              "text": "Because int does not need exhaustiveness"
+            },
+            {
+              "key": "D",
+              "text": "Because s is initialized"
+            }
+          ],
+          "correctAnswers": [
+            "B"
+          ],
+          "playground": {
+            "code": [
+              "enum Season { WINTER, SPRING, SUMMER, FALL }",
+              "Season s = Season.SPRING;",
+              "int num = switch (s) {",
+              "    case WINTER, FALL -> 1;",
+              "    case SPRING, SUMMER -> 2;",
+              "};"
+            ],
+            "expectedOutput": "2",
+            "hint": "Cuando el switch cubre todas las constantes de un enum, el compilador sabe que es exhaustivo."
+          },
+          "compilerSteps": [
+            {
+              "line": 3,
+              "title": "Enum completo cubierto",
+              "javacStatus": "OK",
+              "explanation": "Las 4 constantes del enum están cubiertas, no requiere default."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

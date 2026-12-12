@@ -1,0 +1,621 @@
+{
+  "topicId": "ch08-lambdas-functional",
+  "title": "08. Lambdas & Functional Interfaces",
+  "description": "Lambdas, effectively final, method references e interfaces funcionales",
+  "themes": [
+    {
+      "themeId": "ch08-ocp17study",
+      "title": "Banco OCP17Study (2)",
+      "questions": [
+        {
+          "id": "ocp17-q21",
+          "title": "Examtopics #21",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP17Study",
+          "questionEn": "Given the code fragemt: what is the result?",
+          "code": [
+            "public class PreguntaVeintiUno {",
+            "",
+            "    public static void main(String[] args) {",
+            "        Integer rank = 4;",
+            "        switch (rank) {",
+            "            case 1, 4 ->",
+            "                System.out.println(\"Range1\");",
+            "            case 5, 8 ->",
+            "                System.out.println(\"Range2\");",
+            "            case 9, 10 ->",
+            "                System.out.println(\"Range3\");",
+            "            default ->",
+            "                System.out.println(\"Not a valid rank.\");",
+            "        }",
+            "    }",
+            "}"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "Range1 -<br> Range2 -<br> Range3 -<br> Range1 - <br> Not a valid rank."
+            },
+            {
+              "key": "B",
+              "text": "Range1 -<br> Not a valid rank."
+            },
+            {
+              "key": "C",
+              "text": "Range1 -<br> <br> Range2 -<br> Range3"
+            },
+            {
+              "key": "D",
+              "text": "Range1"
+            }
+          ],
+          "correctAnswers": [
+            "D"
+          ],
+          "playground": {
+            "code": [
+              "public class PreguntaVeintiUno {",
+              "",
+              "    public static void main(String[] args) {",
+              "        Integer rank = 4;",
+              "        switch (rank) {",
+              "            case 1, 4 ->",
+              "                System.out.println(\"Range1\");",
+              "            case 5, 8 ->",
+              "                System.out.println(\"Range2\");",
+              "            case 9, 10 ->",
+              "                System.out.println(\"Range3\");",
+              "            default ->",
+              "                System.out.println(\"Not a valid rank.\");",
+              "        }",
+              "    }",
+              "}"
+            ],
+            "expectedOutput": "Respuesta esperada: D",
+            "hint": "Esta pregunta trata sobre la sintaxis de expresiones `switch` introducida en versiones recientes de Java. El código utiliza la sintaxis de flecha `->` en la estructura `switch`: switch (rank) { case 1, 4 -> System.out.println(\"Range1\");"
+          },
+          "compilerSteps": [
+            {
+              "line": 1,
+              "title": "Análisis — Pregunta #21 (OCP17Study)",
+              "javacStatus": "OK",
+              "explanation": "Esta pregunta trata sobre la sintaxis de expresiones `switch` introducida en versiones recientes de Java. El código utiliza la sintaxis de flecha `->` en la estructura `switch`: switch (rank) { case 1, 4 -> System.out.println(\"Range1\");",
+              "examTrap": "Respuesta correcta: D. Puedes copiar este código al sandbox para compilarlo y probar variantes."
+            },
+            {
+              "line": 8,
+              "title": "Verificación de reglas en el bloque",
+              "javacStatus": "OK",
+              "explanation": "Revisa los tipos, modificadores, excepciones o salidas mostradas en la explicación anterior."
+            }
+          ]
+        },
+        {
+          "id": "ocp17-q35",
+          "title": "Examtopics #35",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP17Study",
+          "questionEn": "Given: what is the result?",
+          "code": [
+            "public class PreguntaTreintaicinco {",
+            "    static interface Animal{}",
+            "    static class Dog implements Animal{}",
+            "    private static void play(Animal a){",
+            "        System.out.print(\"flips\");",
+            "    }",
+            "    private static void play(Dog d){",
+            "        System.out.print(\"runs\");",
+            "    }",
+            "    public static void main(String[] args) {",
+            "        Animal a1 = new Dog();",
+            "        Dog a2 = new Dog();",
+            "        play(a1);",
+            "        play(a2);",
+            "    }",
+            "}"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "runsruns"
+            },
+            {
+              "key": "B",
+              "text": "flipsruns"
+            },
+            {
+              "key": "C",
+              "text": "runsflips"
+            },
+            {
+              "key": "D",
+              "text": "Compilation fails."
+            },
+            {
+              "key": "E",
+              "text": "flipsflips"
+            }
+          ],
+          "correctAnswers": [
+            "B"
+          ],
+          "playground": {
+            "code": [
+              "public class PreguntaTreintaicinco {",
+              "    static interface Animal{}",
+              "    static class Dog implements Animal{}",
+              "    private static void play(Animal a){",
+              "        System.out.print(\"flips\");",
+              "    }",
+              "    private static void play(Dog d){",
+              "        System.out.print(\"runs\");",
+              "    }",
+              "    public static void main(String[] args) {",
+              "        Animal a1 = new Dog();",
+              "        Dog a2 = new Dog();",
+              "        play(a1);",
+              "        play(a2);",
+              "    }",
+              "}"
+            ],
+            "expectedOutput": "Respuesta esperada: B",
+            "hint": "Esta pregunta analiza el polimorfismo y la resolución de la sobrecarga de métodos en tiempo de compilación. Java resuelve la sobrecarga de métodos (`overloading`) en **tiempo de compilación** basándose en el tipo de referencia estática declarada de la variable, no en el tipo de objeto real en tiempo de ejecución. - `Animal a1 = new Dog();` -> Su tipo declarado es `Animal`. - `Dog a2 = new Dog();` -> Su tipo declarado es `Dog`."
+          },
+          "compilerSteps": [
+            {
+              "line": 1,
+              "title": "Análisis — Pregunta #35 (OCP17Study)",
+              "javacStatus": "OK",
+              "explanation": "Esta pregunta analiza el polimorfismo y la resolución de la sobrecarga de métodos en tiempo de compilación. Java resuelve la sobrecarga de métodos (`overloading`) en **tiempo de compilación** basándose en el tipo de referencia estática declarada de la variable, no en el tipo de objeto real en tiempo de ejecución. - `Animal a1 = new Dog();` -> Su tipo declarado es `Animal`. - `Dog a2 = new Dog();` -> Su tipo declarado es `Dog`.",
+              "examTrap": "Respuesta correcta: B. Puedes copiar este código al sandbox para compilarlo y probar variantes."
+            },
+            {
+              "line": 8,
+              "title": "Verificación de reglas en el bloque",
+              "javacStatus": "OK",
+              "explanation": "Revisa los tipos, modificadores, excepciones o salidas mostradas en la explicación anterior."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "themeId": "ch08-practica",
+      "title": "Práctica & Trampas (8)",
+      "questions": [
+        {
+          "id": "ch08-q01",
+          "title": "Sintaxis válida e inválida de lambdas",
+          "difficulty": "easy",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "Which lambda expression fails to compile as Predicate<String>?",
+          "code": [
+            "Predicate<String> p1 = s -> s.isEmpty();",
+            "Predicate<String> p2 = (String s) -> s.isEmpty();",
+            "Predicate<String> p3 = s -> { s.isEmpty(); };",
+            "Predicate<String> p4 = (var s) -> s.isEmpty();"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "Line 1"
+            },
+            {
+              "key": "B",
+              "text": "Line 2"
+            },
+            {
+              "key": "C",
+              "text": "Line 3"
+            },
+            {
+              "key": "D",
+              "text": "Line 4"
+            }
+          ],
+          "correctAnswers": [
+            "C"
+          ],
+          "playground": {
+            "code": [
+              "Predicate<String> p1 = s -> s.isEmpty();",
+              "Predicate<String> p2 = (String s) -> s.isEmpty();",
+              "Predicate<String> p3 = s -> { s.isEmpty(); };",
+              "Predicate<String> p4 = (var s) -> s.isEmpty();"
+            ],
+            "expectedOutput": "Compilation fails at line 3",
+            "hint": "Cuando usas llaves { ... } en una lambda que debe retornar valor, return y ';' son obligatorios."
+          },
+          "compilerSteps": [
+            {
+              "line": 3,
+              "title": "Falta return en bloque",
+              "javacStatus": "ERROR",
+              "explanation": "missing return statement."
+            }
+          ]
+        },
+        {
+          "id": "ch08-q02",
+          "title": "Métodos de Object en @FunctionalInterface",
+          "difficulty": "hard",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "Which of the following interfaces are valid functional interfaces?",
+          "code": [
+            "@FunctionalInterface interface I1 { void run(); boolean equals(Object o); }",
+            "@FunctionalInterface interface I2 { void run(); default void stop() {} static void pause() {} }",
+            "@FunctionalInterface interface I3 { void run(); void walk(); }"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "Only I1"
+            },
+            {
+              "key": "B",
+              "text": "I1 and I2"
+            },
+            {
+              "key": "C",
+              "text": "I1, I2, and I3"
+            },
+            {
+              "key": "D",
+              "text": "Only I2"
+            }
+          ],
+          "correctAnswers": [
+            "B"
+          ],
+          "playground": {
+            "code": [
+              "@FunctionalInterface interface I1 { void run(); boolean equals(Object o); }",
+              "@FunctionalInterface interface I2 { void run(); default void stop() {} static void pause() {} }",
+              "@FunctionalInterface interface I3 { void run(); void walk(); }"
+            ],
+            "expectedOutput": "I1 and I2 are valid",
+            "hint": "Los métodos abstractos que coinciden con métodos públicos de Object (equals, hashCode, toString) no cuentan para la regla SAM."
+          },
+          "compilerSteps": [
+            {
+              "line": 1,
+              "title": "equals de Object no cuenta",
+              "javacStatus": "OK",
+              "explanation": "I1 tiene 1 método abstracto real (run)."
+            },
+            {
+              "line": 2,
+              "title": "default y static no cuentan",
+              "javacStatus": "OK",
+              "explanation": "I2 es válida."
+            },
+            {
+              "line": 3,
+              "title": "Dos métodos abstractos",
+              "javacStatus": "ERROR",
+              "explanation": "I3 tiene 2 métodos abstractos."
+            }
+          ]
+        },
+        {
+          "id": "ch08-q03",
+          "title": "Asignar una lambda directamente a var",
+          "difficulty": "easy",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "What happens when compiling this line?",
+          "code": [
+            "var fn = (String s) -> s.length();"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "Infers Function<String, Integer>"
+            },
+            {
+              "key": "B",
+              "text": "Infers ToIntFunction<String>"
+            },
+            {
+              "key": "C",
+              "text": "Compilation fails"
+            },
+            {
+              "key": "D",
+              "text": "Throws RuntimeException"
+            }
+          ],
+          "correctAnswers": [
+            "C"
+          ],
+          "playground": {
+            "code": [
+              "var fn = (String s) -> s.length();"
+            ],
+            "expectedOutput": "Compilation fails",
+            "hint": "var necesita contexto de tipo en el lado derecho, y una lambda también necesita un target type."
+          },
+          "compilerSteps": [
+            {
+              "line": 1,
+              "title": "var + lambda sin target type",
+              "javacStatus": "ERROR",
+              "explanation": "cannot infer type for local variable fn (lambda expression needs an explicit target-type)."
+            }
+          ]
+        },
+        {
+          "id": "ch08-q04",
+          "title": "Composición de Function: compose vs andThen",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "What is the output of this code?",
+          "code": [
+            "Function<Integer, Integer> add = x -> x + 2;",
+            "Function<Integer, Integer> mul = x -> x * 3;",
+            "System.out.println(add.compose(mul).apply(5));"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "21"
+            },
+            {
+              "key": "B",
+              "text": "17"
+            },
+            {
+              "key": "C",
+              "text": "15"
+            },
+            {
+              "key": "D",
+              "text": "Compilation fails"
+            }
+          ],
+          "correctAnswers": [
+            "B"
+          ],
+          "playground": {
+            "code": [
+              "Function<Integer, Integer> add = x -> x + 2;",
+              "Function<Integer, Integer> mul = x -> x * 3;",
+              "System.out.println(add.compose(mul).apply(5));"
+            ],
+            "expectedOutput": "17",
+            "hint": "a.compose(b) ejecuta PRIMERO b (5 * 3 = 15) y luego a (15 + 2 = 17). andThen haría lo inverso."
+          },
+          "compilerSteps": [
+            {
+              "line": 3,
+              "title": "compose ejecuta argumento primero",
+              "javacStatus": "OK",
+              "explanation": "mul.apply(5) = 15 -> add.apply(15) = 17."
+            }
+          ]
+        },
+        {
+          "id": "ch08-q05",
+          "title": "Method reference: instancia particular vs parámetro",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "What does this code print?",
+          "code": [
+            "String str = \"zoo\";",
+            "Predicate<String> p1 = str::startsWith;",
+            "BiPredicate<String, String> p2 = String::startsWith;",
+            "System.out.println(p1.test(\"z\") + \" \" + p2.test(\"zoo\", \"x\"));"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "true false"
+            },
+            {
+              "key": "B",
+              "text": "false true"
+            },
+            {
+              "key": "C",
+              "text": "Compilation fails at line 2"
+            },
+            {
+              "key": "D",
+              "text": "Compilation fails at line 3"
+            }
+          ],
+          "correctAnswers": [
+            "A"
+          ],
+          "playground": {
+            "code": [
+              "String str = \"zoo\";",
+              "Predicate<String> p1 = str::startsWith;",
+              "BiPredicate<String, String> p2 = String::startsWith;",
+              "System.out.println(p1.test(\"z\") + \" \" + p2.test(\"zoo\", \"x\"));"
+            ],
+            "expectedOutput": "true false",
+            "hint": "str::startsWith fija el receptor en str (1 parámetro); String::startsWith recibe el receptor como 1er parámetro (2 parámetros)."
+          },
+          "compilerSteps": [
+            {
+              "line": 2,
+              "title": "Bound method reference",
+              "javacStatus": "OK",
+              "explanation": "Llama \"zoo\".startsWith(\"z\") -> true."
+            },
+            {
+              "line": 3,
+              "title": "Unbound method reference",
+              "javacStatus": "OK",
+              "explanation": "Llama \"zoo\".startsWith(\"x\") -> false."
+            }
+          ]
+        },
+        {
+          "id": "ch08-q06",
+          "title": "BooleanSupplier y primitivos funcionales",
+          "difficulty": "easy",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "What is the single abstract method of BooleanSupplier and DoubleToIntFunction?",
+          "code": [
+            "BooleanSupplier bs = () -> true;",
+            "DoubleToIntFunction fn = d -> (int) d;",
+            "System.out.println(bs.getAsBoolean() + \" \" + fn.applyAsInt(3.9));"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "true 3"
+            },
+            {
+              "key": "B",
+              "text": "true 4"
+            },
+            {
+              "key": "C",
+              "text": "Compilation fails at line 3"
+            },
+            {
+              "key": "D",
+              "text": "Throws ClassCastException"
+            }
+          ],
+          "correctAnswers": [
+            "A"
+          ],
+          "playground": {
+            "code": [
+              "BooleanSupplier bs = () -> true;",
+              "DoubleToIntFunction fn = d -> (int) d;",
+              "System.out.println(bs.getAsBoolean() + \" \" + fn.applyAsInt(3.9));"
+            ],
+            "expectedOutput": "true 3",
+            "hint": "BooleanSupplier usa getAsBoolean() y DoubleToIntFunction usa applyAsInt(double)."
+          },
+          "compilerSteps": [
+            {
+              "line": 3,
+              "title": "Nombres exactos de SAM primitivos",
+              "javacStatus": "OK",
+              "explanation": "getAsBoolean() -> true, (int) 3.9 -> 3."
+            }
+          ]
+        },
+        {
+          "id": "ch08-q07",
+          "title": "Predicate.and() y negate()",
+          "difficulty": "easy",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "What is printed by the following?",
+          "code": [
+            "Predicate<String> hasEgg = s -> s.contains(\"egg\");",
+            "Predicate<String> hasBrown = s -> s.contains(\"brown\");",
+            "var p = hasEgg.and(hasBrown.negate());",
+            "System.out.println(p.test(\"white egg\"));"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "true"
+            },
+            {
+              "key": "B",
+              "text": "false"
+            },
+            {
+              "key": "C",
+              "text": "Compilation fails"
+            },
+            {
+              "key": "D",
+              "text": "Throws NullPointerException"
+            }
+          ],
+          "correctAnswers": [
+            "A"
+          ],
+          "playground": {
+            "code": [
+              "Predicate<String> hasEgg = s -> s.contains(\"egg\");",
+              "Predicate<String> hasBrown = s -> s.contains(\"brown\");",
+              "var p = hasEgg.and(hasBrown.negate());",
+              "System.out.println(p.test(\"white egg\"));"
+            ],
+            "expectedOutput": "true",
+            "hint": "\"white egg\" contiene \"egg\" y NO contiene \"brown\", así que da true."
+          },
+          "compilerSteps": [
+            {
+              "line": 3,
+              "title": "Encadenamiento de Predicate",
+              "javacStatus": "OK",
+              "explanation": "hasEgg.test(...) && !hasBrown.test(...)."
+            }
+          ]
+        },
+        {
+          "id": "ch08-q08",
+          "title": "Parámetros de lambda duplicando variable local",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "What happens when compiling this method?",
+          "code": [
+            "public void test(int a) {",
+            "    int b = 1;",
+            "    Predicate<Integer> p = a -> a > 0;",
+            "}"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "Compiles cleanly"
+            },
+            {
+              "key": "B",
+              "text": "Compilation fails at line 3"
+            },
+            {
+              "key": "C",
+              "text": "Compilation fails at line 1"
+            },
+            {
+              "key": "D",
+              "text": "Throws RuntimeException"
+            }
+          ],
+          "correctAnswers": [
+            "B"
+          ],
+          "playground": {
+            "code": [
+              "public void test(int a) {",
+              "    int b = 1;",
+              "    Predicate<Integer> p = a -> a > 0;",
+              "}"
+            ],
+            "expectedOutput": "Compilation fails at line 3",
+            "hint": "El parámetro de una lambda no puede tener el mismo nombre que una variable local o parámetro ya existente en el método."
+          },
+          "compilerSteps": [
+            {
+              "line": 3,
+              "title": "Variable a ya definida en el método",
+              "javacStatus": "ERROR",
+              "explanation": "variable a is already defined in method test(int)."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

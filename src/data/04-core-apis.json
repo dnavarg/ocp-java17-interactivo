@@ -1,0 +1,549 @@
+{
+  "topicId": "ch04-core-apis",
+  "title": "04. Core APIs",
+  "description": "String, Text Blocks, StringBuilder, Arrays, LocalDate y Duration",
+  "themes": [
+    {
+      "themeId": "ch04-practica",
+      "title": "Práctica & Trampas (10)",
+      "questions": [
+        {
+          "id": "ch04-q01",
+          "title": "Salto de línea obligatorio en Text Blocks",
+          "difficulty": "easy",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "Which line causes a compilation error?",
+          "code": [
+            "String a = \"\"\"\n  hello\"\"\";",
+            "String b = \"\"\"hello\"\"\";",
+            "String c = \"\"\"\n  hello\n  \"\"\";",
+            "System.out.println(a.length() + \" \" + c.length());"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "Line 1"
+            },
+            {
+              "key": "B",
+              "text": "Line 2"
+            },
+            {
+              "key": "C",
+              "text": "Line 3"
+            },
+            {
+              "key": "D",
+              "text": "Compiles without errors"
+            }
+          ],
+          "correctAnswers": [
+            "B"
+          ],
+          "playground": {
+            "code": [
+              "String a = \"\"\"\n  hello\"\"\";",
+              "String b = \"\"\"hello\"\"\";",
+              "String c = \"\"\"\n  hello\n  \"\"\";",
+              "System.out.println(a.length() + \" \" + c.length());"
+            ],
+            "expectedOutput": "Compilation fails at line 2",
+            "hint": "Las comillas de apertura \"\"\" siempre requieren un salto de línea después."
+          },
+          "compilerSteps": [
+            {
+              "line": 2,
+              "title": "Falta salto tras \"\"\"",
+              "javacStatus": "ERROR",
+              "explanation": "illegal text block open delimiter sequence, missing line terminator."
+            }
+          ]
+        },
+        {
+          "id": "ch04-q02",
+          "title": "String pool vs new String()",
+          "difficulty": "easy",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "What is the output of the following code?",
+          "code": [
+            "String s1 = \"Java\";",
+            "String s2 = \"Ja\" + \"va\";",
+            "String s3 = new String(\"Java\");",
+            "System.out.println((s1 == s2) + \" \" + (s1 == s3));"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "true true"
+            },
+            {
+              "key": "B",
+              "text": "true false"
+            },
+            {
+              "key": "C",
+              "text": "false true"
+            },
+            {
+              "key": "D",
+              "text": "false false"
+            }
+          ],
+          "correctAnswers": [
+            "B"
+          ],
+          "playground": {
+            "code": [
+              "String s1 = \"Java\";",
+              "String s2 = \"Ja\" + \"va\";",
+              "String s3 = new String(\"Java\");",
+              "System.out.println((s1 == s2) + \" \" + (s1 == s3));"
+            ],
+            "expectedOutput": "true false",
+            "hint": "\"Ja\" + \"va\" se concatena en compilación y apunta al String Pool; new String() crea un objeto distinto en heap."
+          },
+          "compilerSteps": [
+            {
+              "line": 2,
+              "title": "Constant folding",
+              "javacStatus": "OK",
+              "explanation": "s1 y s2 apuntan al mismo literal del String Pool (== es true)."
+            },
+            {
+              "line": 3,
+              "title": "new String",
+              "javacStatus": "OK",
+              "explanation": "Crea una instancia nueva fuera del pool (== es false)."
+            }
+          ]
+        },
+        {
+          "id": "ch04-q03",
+          "title": "Inmutabilidad de String vs StringBuilder",
+          "difficulty": "easy",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "What does this code print?",
+          "code": [
+            "String s = \"abc\";",
+            "s.concat(\"d\");",
+            "StringBuilder sb = new StringBuilder(\"abc\");",
+            "sb.append(\"d\");",
+            "System.out.println(s + \" \" + sb);"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "abcd abcd"
+            },
+            {
+              "key": "B",
+              "text": "abc abcd"
+            },
+            {
+              "key": "C",
+              "text": "abc abc"
+            },
+            {
+              "key": "D",
+              "text": "abcd abc"
+            }
+          ],
+          "correctAnswers": [
+            "B"
+          ],
+          "playground": {
+            "code": [
+              "String s = \"abc\";",
+              "s.concat(\"d\");",
+              "StringBuilder sb = new StringBuilder(\"abc\");",
+              "sb.append(\"d\");",
+              "System.out.println(s + \" \" + sb);"
+            ],
+            "expectedOutput": "abc abcd",
+            "hint": "String es inmutable (s.concat devuelve un nuevo String que aquí se descarta); StringBuilder muta in-place."
+          },
+          "compilerSteps": [
+            {
+              "line": 2,
+              "title": "String inmutable",
+              "javacStatus": "OK",
+              "explanation": "s sigue siendo \"abc\"."
+            },
+            {
+              "line": 4,
+              "title": "StringBuilder mutable",
+              "javacStatus": "OK",
+              "explanation": "sb pasa a ser \"abcd\"."
+            }
+          ]
+        },
+        {
+          "id": "ch04-q04",
+          "title": "Arrays.compare y Arrays.mismatch",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "What is the output of this code?",
+          "code": [
+            "int[] a = {1, 2, 3};",
+            "int[] b = {1, 2, 4};",
+            "System.out.println(Arrays.compare(a, b) + \" \" + Arrays.mismatch(a, b));"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "-1 2"
+            },
+            {
+              "key": "B",
+              "text": "1 2"
+            },
+            {
+              "key": "C",
+              "text": "-1 -1"
+            },
+            {
+              "key": "D",
+              "text": "0 2"
+            }
+          ],
+          "correctAnswers": [
+            "A"
+          ],
+          "playground": {
+            "code": [
+              "int[] a = {1, 2, 3};",
+              "int[] b = {1, 2, 4};",
+              "System.out.println(Arrays.compare(a, b) + \" \" + Arrays.mismatch(a, b));"
+            ],
+            "expectedOutput": "-1 2",
+            "hint": "En índice 2, 3 < 4 así que compare devuelve negativo (-1); el primer índice distinto es 2."
+          },
+          "compilerSteps": [
+            {
+              "line": 3,
+              "title": "compare vs mismatch",
+              "javacStatus": "OK",
+              "explanation": "compare(a,b) retorna -1 porque a[2] < b[2]; mismatch retorna 2."
+            }
+          ]
+        },
+        {
+          "id": "ch04-q05",
+          "title": "Arrays.binarySearch en array sin ordenar",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "What is true about Arrays.binarySearch on an unsorted array?",
+          "code": [
+            "int[] nums = {3, 2, 1};",
+            "System.out.println(Arrays.binarySearch(nums, 2));",
+            "System.out.println(Arrays.binarySearch(nums, 3));"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "Always prints 1 then 0"
+            },
+            {
+              "key": "B",
+              "text": "The output is undefined"
+            },
+            {
+              "key": "C",
+              "text": "Throws IllegalArgumentException"
+            },
+            {
+              "key": "D",
+              "text": "Compilation fails"
+            }
+          ],
+          "correctAnswers": [
+            "B"
+          ],
+          "playground": {
+            "code": [
+              "int[] nums = {3, 2, 1};",
+              "System.out.println(Arrays.binarySearch(nums, 2));",
+              "System.out.println(Arrays.binarySearch(nums, 3));"
+            ],
+            "expectedOutput": "Undefined output",
+            "hint": "binarySearch requiere que el array esté ordenado; si no lo está, el resultado es indefinido."
+          },
+          "compilerSteps": [
+            {
+              "line": 2,
+              "title": "Precondición de binarySearch",
+              "javacStatus": "RUNTIME",
+              "explanation": "Java no ordena ni valida el array; en arrays desordenados el resultado no es predecible."
+            }
+          ]
+        },
+        {
+          "id": "ch04-q06",
+          "title": "Inmutabilidad de LocalDate",
+          "difficulty": "easy",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "What does the following print?",
+          "code": [
+            "var date = LocalDate.of(2025, Month.JANUARY, 15);",
+            "date.plusDays(5);",
+            "System.out.println(date.getDayOfMonth());"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "20"
+            },
+            {
+              "key": "B",
+              "text": "15"
+            },
+            {
+              "key": "C",
+              "text": "Compilation fails"
+            },
+            {
+              "key": "D",
+              "text": "Throws DateTimeException"
+            }
+          ],
+          "correctAnswers": [
+            "B"
+          ],
+          "playground": {
+            "code": [
+              "var date = LocalDate.of(2025, Month.JANUARY, 15);",
+              "date.plusDays(5);",
+              "System.out.println(date.getDayOfMonth());"
+            ],
+            "expectedOutput": "15",
+            "hint": "Todas las clases de java.time (LocalDate, LocalTime, LocalDateTime) son inmutables."
+          },
+          "compilerSteps": [
+            {
+              "line": 2,
+              "title": "Resultado descartado",
+              "javacStatus": "OK",
+              "explanation": "date.plusDays(5) retorna un nuevo LocalDate; date no cambia."
+            }
+          ]
+        },
+        {
+          "id": "ch04-q07",
+          "title": "Period vs Duration con LocalDate",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "What happens when running this code?",
+          "code": [
+            "var date = LocalDate.of(2025, 3, 1);",
+            "var p = Period.ofDays(2);",
+            "var d = Duration.ofHours(24);",
+            "System.out.println(date.plus(p));",
+            "System.out.println(date.plus(d));"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "Prints 2025-03-03 then 2025-03-02"
+            },
+            {
+              "key": "B",
+              "text": "Compilation fails at line 5"
+            },
+            {
+              "key": "C",
+              "text": "Prints 2025-03-03 then throws UnsupportedTemporalTypeException"
+            },
+            {
+              "key": "D",
+              "text": "Throws DateTimeParseException"
+            }
+          ],
+          "correctAnswers": [
+            "C"
+          ],
+          "playground": {
+            "code": [
+              "var date = LocalDate.of(2025, 3, 1);",
+              "var p = Period.ofDays(2);",
+              "var d = Duration.ofHours(24);",
+              "System.out.println(date.plus(p));",
+              "System.out.println(date.plus(d));"
+            ],
+            "expectedOutput": "UnsupportedTemporalTypeException at line 5",
+            "hint": "LocalDate no tiene componente de hora/tiempo; compila, pero plus(Duration) falla en runtime."
+          },
+          "compilerSteps": [
+            {
+              "line": 5,
+              "title": "Duration sobre LocalDate",
+              "javacStatus": "RUNTIME",
+              "explanation": "LocalDate soporta Period (días/meses/años), pero lanza UnsupportedTemporalTypeException con Duration."
+            }
+          ]
+        },
+        {
+          "id": "ch04-q08",
+          "title": "Daylight Saving Time (Spring Forward)",
+          "difficulty": "hard",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "On March 13, 2022 at 2:00 AM US/Eastern clocks jump forward to 3:00 AM. What does this print?",
+          "code": [
+            "var date = LocalDate.of(2022, Month.MARCH, 13);",
+            "var time = LocalTime.of(1, 30);",
+            "var zdt = ZonedDateTime.of(date, time, ZoneId.of(\"US/Eastern\"));",
+            "System.out.println(zdt.plusHours(1).getHour());"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "2"
+            },
+            {
+              "key": "B",
+              "text": "3"
+            },
+            {
+              "key": "C",
+              "text": "1"
+            },
+            {
+              "key": "D",
+              "text": "Throws DateTimeException"
+            }
+          ],
+          "correctAnswers": [
+            "B"
+          ],
+          "playground": {
+            "code": [
+              "var date = LocalDate.of(2022, Month.MARCH, 13);",
+              "var time = LocalTime.of(1, 30);",
+              "var zdt = ZonedDateTime.of(date, time, ZoneId.of(\"US/Eastern\"));",
+              "System.out.println(zdt.plusHours(1).getHour());"
+            ],
+            "expectedOutput": "3",
+            "hint": "Al sumar 1 hora desde 01:30-05:00 durante el cambio de horario, salta directo a las 03:30-04:00."
+          },
+          "compilerSteps": [
+            {
+              "line": 4,
+              "title": "Salto DST",
+              "javacStatus": "OK",
+              "explanation": "De 01:30 + 1h pasa a 03:30 (getHour() == 3) y el offset cambia de -05:00 a -04:00."
+            }
+          ]
+        },
+        {
+          "id": "ch04-q09",
+          "title": "String.indent() y stripIndent()",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "What is the output of this code?",
+          "code": [
+            "var s = \" a\\n b\";",
+            "System.out.println(s.indent(1).endsWith(\"\\n\"));"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "true"
+            },
+            {
+              "key": "B",
+              "text": "false"
+            },
+            {
+              "key": "C",
+              "text": "Compilation fails"
+            },
+            {
+              "key": "D",
+              "text": "Throws IllegalArgumentException"
+            }
+          ],
+          "correctAnswers": [
+            "A"
+          ],
+          "playground": {
+            "code": [
+              "var s = \" a\\n b\";",
+              "System.out.println(s.indent(1).endsWith(\"\\n\"));"
+            ],
+            "expectedOutput": "true",
+            "hint": "String.indent(n) normaliza saltos de línea y SIEMPRE agrega un \\n al final si no había."
+          },
+          "compilerSteps": [
+            {
+              "line": 2,
+              "title": "indent() agrega \\n final",
+              "javacStatus": "OK",
+              "explanation": "A diferencia de stripIndent(), indent() añade un salto de línea final automáticamente."
+            }
+          ]
+        },
+        {
+          "id": "ch04-q10",
+          "title": "Math.round y tipos de retorno",
+          "difficulty": "easy",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "Which line fails to compile?",
+          "code": [
+            "int a = Math.round(3.5f);",
+            "long b = Math.round(3.5);",
+            "int c = Math.round(3.5);",
+            "double d = Math.ceil(3.1);"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "Line 1"
+            },
+            {
+              "key": "B",
+              "text": "Line 2"
+            },
+            {
+              "key": "C",
+              "text": "Line 3"
+            },
+            {
+              "key": "D",
+              "text": "Line 4"
+            }
+          ],
+          "correctAnswers": [
+            "C"
+          ],
+          "playground": {
+            "code": [
+              "int a = Math.round(3.5f);",
+              "long b = Math.round(3.5);",
+              "int c = Math.round(3.5);",
+              "double d = Math.ceil(3.1);"
+            ],
+            "expectedOutput": "Compilation fails at line 3",
+            "hint": "Math.round(double) retorna long, no int; Math.round(float) sí retorna int."
+          },
+          "compilerSteps": [
+            {
+              "line": 3,
+              "title": "Math.round(double) retorna long",
+              "javacStatus": "ERROR",
+              "explanation": "possible lossy conversion from long to int."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
