@@ -1,0 +1,128 @@
+{
+  "topicId": "excepciones",
+  "title": "4. Excepciones & Resources",
+  "description": "Try-with-resources, AutoCloseable y orden de catch",
+  "themes": [
+    {
+      "themeId": "try-with-resources",
+      "title": "Try-with-resources",
+      "questions": [
+        {
+          "id": "exc-twr-01",
+          "title": "Orden de cierre en AutoCloseable",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "questionEn": "What is the output of the following code?",
+          "code": [
+            "class Door implements AutoCloseable {",
+            "    private final String id;",
+            "    Door(String id) { this.id = id; }",
+            "    public void close() { System.out.print(id); }",
+            "}",
+            "try (var d1 = new Door(\"1\"); var d2 = new Door(\"2\")) {",
+            "    System.out.print(\"T\");",
+            "} finally {",
+            "    System.out.print(\"F\");",
+            "}"
+          ],
+          "options": [
+            { "key": "A", "text": "T12F" },
+            { "key": "B", "text": "T21F" },
+            { "key": "C", "text": "TF21" },
+            { "key": "D", "text": "Compilation fails" }
+          ],
+          "correctAnswers": ["B"],
+          "playground": {
+            "code": [
+              "try (var d1 = new Door(\"1\"); var d2 = new Door(\"2\")) {",
+              "    System.out.print(\"T\");",
+              "} finally {",
+              "    System.out.print(\"F\");",
+              "}"
+            ],
+            "expectedOutput": "T21F",
+            "hint": "Los recursos se cierran en orden INVERSO al de su declaración, y siempre ANTES del bloque finally explícito."
+          },
+          "compilerSteps": [
+            {
+              "line": 6,
+              "title": "Declaración de recursos en orden 1, 2",
+              "javacStatus": "OK",
+              "explanation": "Se abre primero d1(\"1\") y luego d2(\"2\")."
+            },
+            {
+              "line": 7,
+              "title": "Cuerpo del try",
+              "javacStatus": "OK",
+              "explanation": "Imprime \"T\". Al terminar el bloque try, Java cierra los recursos automáticamente en orden inverso: primero d2 (imprime \"2\"), luego d1 (imprime \"1\")."
+            },
+            {
+              "line": 9,
+              "title": "Bloque finally explícito",
+              "javacStatus": "OK",
+              "explanation": "El finally explícito corre DESPUÉS del cierre automático de recursos, imprimiendo \"F\". Resultado: T21F.",
+              "examTrap": "Invertir el orden pensando que cierra 1 luego 2, o creer que finally corre antes de close()."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "themeId": "catch-hierarchy",
+      "title": "Jerarquía de Catch",
+      "questions": [
+        {
+          "id": "exc-cat-01",
+          "title": "Orden de bloques catch y multi-catch",
+          "difficulty": "easy",
+          "multiSelect": false,
+          "questionEn": "Why does the following try-catch block fail to compile?",
+          "code": [
+            "try {",
+            "    Files.readString(Path.of(\"data.txt\"));",
+            "} catch (IOException e) {",
+            "    System.out.println(\"IO\");",
+            "} catch (FileNotFoundException | RuntimeException e) {",
+            "    System.out.println(\"Other\");",
+            "}"
+          ],
+          "options": [
+            { "key": "A", "text": "Line 2 throws an unhandled checked exception" },
+            { "key": "B", "text": "Line 5: FileNotFoundException is already caught by IOException" },
+            { "key": "C", "text": "Line 5: multi-catch cannot mix checked and unchecked exceptions" },
+            { "key": "D", "text": "It compiles without errors" }
+          ],
+          "correctAnswers": ["B"],
+          "playground": {
+            "code": [
+              "try {",
+              "    Files.readString(Path.of(\"data.txt\"));",
+              "} catch (FileNotFoundException e) {",
+              "    System.out.println(\"Not found\");",
+              "} catch (IOException | RuntimeException e) {",
+              "    System.out.println(\"Other\");",
+              "}"
+            ],
+            "expectedOutput": "Compiled successfully",
+            "hint": "En multi-catch SÍ puedes mezclar checked y unchecked, pero nunca tipos donde uno sea subclase de otro ya capturado antes."
+          },
+          "compilerSteps": [
+            {
+              "line": 3,
+              "title": "Captura de superclase IOException",
+              "javacStatus": "OK",
+              "explanation": "IOException captura cualquier IOException y sus subclases."
+            },
+            {
+              "line": 5,
+              "title": "Subclase inalcanzable en catch",
+              "javacStatus": "ERROR",
+              "explanation": "FileNotFoundException hereda de IOException, por lo que este catch es inalcanzable (unreachable). Nota: mezclar checked y unchecked en multi-catch SÍ es legal.",
+              "examTrap": "Creer que la opción C es la falla (sí se pueden mezclar checked y unchecked en multi-catch siempre que no tengan relación de herencia)."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

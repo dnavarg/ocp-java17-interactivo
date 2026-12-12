@@ -1,0 +1,19 @@
+# Dependencies & build
+node_modules/
+dist/
+dist-ssr/
+
+# Environment & logs
+.env
+.env.*
+*.log
+npm-debug.log*
+
+# Editor & OS
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+
+# Local source PDFs (never commit copyrighted books)
+*.pdf

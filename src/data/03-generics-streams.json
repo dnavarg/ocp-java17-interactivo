@@ -1,0 +1,167 @@
+{
+  "topicId": "generics-streams",
+  "title": "3. Generics & Streams",
+  "description": "Wildcards, List.of, Lambdas, Optional y Collectors",
+  "themes": [
+    {
+      "themeId": "generics-wildcards",
+      "title": "Generics & Wildcards",
+      "questions": [
+        {
+          "id": "gen-wc-01",
+          "title": "Upper bound (? extends) vs Lower bound (? super)",
+          "difficulty": "hard",
+          "multiSelect": false,
+          "questionEn": "Which lines fail to compile in the following method?",
+          "code": [
+            "public void process(List<? extends Number> nums,",
+            "                    List<? super Integer> dest) {",
+            "    Number n = nums.get(0);",
+            "    nums.add(10);",
+            "    dest.add(10);",
+            "    Integer x = dest.get(0);",
+            "}"
+          ],
+          "options": [
+            { "key": "A", "text": "Only line 4" },
+            { "key": "B", "text": "Only line 6" },
+            { "key": "C", "text": "Lines 4 and 6" },
+            { "key": "D", "text": "Lines 3 and 5" }
+          ],
+          "correctAnswers": ["C"],
+          "playground": {
+            "code": [
+              "public void process(List<? extends Number> nums,",
+              "                    List<? super Integer> dest) {",
+              "    Number n = nums.get(0);",
+              "    dest.add(10);",
+              "    Object x = dest.get(0);",
+              "}"
+            ],
+            "expectedOutput": "Compiled successfully (PECS rule)",
+            "hint": "Regla PECS: Producer Extends (solo lees como Number, no puedes agregar); Consumer Super (puedes agregar Integer, pero al leer solo garantiza Object)."
+          },
+          "compilerSteps": [
+            {
+              "line": 3,
+              "title": "Lectura de ? extends Number",
+              "javacStatus": "OK",
+              "explanation": "Cualquier elemento dentro de List<? extends Number> es al menos un Number. Leerlo como Number es seguro."
+            },
+            {
+              "line": 4,
+              "title": "Escritura en ? extends Number",
+              "javacStatus": "ERROR",
+              "explanation": "nums podría ser List<Double> o List<Long> en tiempo de ejecución; el compilador prohíbe agregar cualquier elemento (salvo null) a una lista ? extends.",
+              "examTrap": "Pensar que como 10 es Integer y Integer extiende Number, debería dejar agregarlo."
+            },
+            {
+              "line": 5,
+              "title": "Escritura en ? super Integer",
+              "javacStatus": "OK",
+              "explanation": "dest es List<Integer>, List<Number> o List<Object>. En todas ellas cabe un Integer sin problema."
+            },
+            {
+              "line": 6,
+              "title": "Lectura de ? super Integer",
+              "javacStatus": "ERROR",
+              "explanation": "dest podría ser List<Object>, por lo que dest.get(0) devuelve Object, no Integer.",
+              "examTrap": "Olvidar que ? super solo garantiza tipo Object al leer."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "themeId": "lambdas-streams",
+      "title": "Lambdas & Streams",
+      "questions": [
+        {
+          "id": "str-lam-01",
+          "title": "Variables effectively final en lambdas",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "questionEn": "What is the result of compiling and running this code?",
+          "code": [
+            "int factor = 2;",
+            "var list = List.of(1, 2, 3);",
+            "var res = list.stream()",
+            "    .map(n -> n * factor)",
+            "    .toList();",
+            "factor = 3;",
+            "System.out.println(res);"
+          ],
+          "options": [
+            { "key": "A", "text": "Prints [2, 4, 6]" },
+            { "key": "B", "text": "Prints [3, 6, 9]" },
+            { "key": "C", "text": "Compilation fails at line 4" },
+            { "key": "D", "text": "Compilation fails at line 6" }
+          ],
+          "correctAnswers": ["C"],
+          "playground": {
+            "code": [
+              "final int factor = 2;",
+              "var list = List.of(1, 2, 3);",
+              "var res = list.stream()",
+              "    .map(n -> n * factor)",
+              "    .toList();",
+              "System.out.println(res);"
+            ],
+            "expectedOutput": "[2, 4, 6]",
+            "hint": "Una lambda solo puede capturar variables locales que sean final o effectively final (no reasignadas en ningún lugar del método)."
+          },
+          "compilerSteps": [
+            {
+              "line": 1,
+              "title": "Declaración de variable local",
+              "javacStatus": "OK",
+              "explanation": "factor se inicializa en 2."
+            },
+            {
+              "line": 4,
+              "title": "Captura de factor en la lambda",
+              "javacStatus": "ERROR",
+              "explanation": "error: local variables referenced from a lambda expression must be final or effectively final. Como factor se modifica en la línea 6, deja de ser effectively final.",
+              "examTrap": "Aunque la modificación ocurre DESPUÉS de la lambda (línea 6), el compilador rechaza la referencia dentro de la lambda (línea 4)."
+            }
+          ]
+        },
+        {
+          "id": "str-col-01",
+          "title": "List.of() y nulls",
+          "difficulty": "easy",
+          "multiSelect": false,
+          "questionEn": "What happens when the following code is compiled and executed?",
+          "code": [
+            "var items = List.of(\"a\", \"b\", null);",
+            "System.out.println(items.size());"
+          ],
+          "options": [
+            { "key": "A", "text": "Prints 3" },
+            { "key": "B", "text": "Prints 2" },
+            { "key": "C", "text": "Compilation fails at line 1" },
+            { "key": "D", "text": "Throws NullPointerException at runtime" }
+          ],
+          "correctAnswers": ["D"],
+          "playground": {
+            "code": [
+              "var items = java.util.Arrays.asList(\"a\", \"b\", null);",
+              "System.out.println(items.size());"
+            ],
+            "expectedOutput": "3",
+            "hint": "List.of(), Set.of() y Map.of() lanzan NullPointerException en runtime si reciben null. Arrays.asList() sí acepta null."
+          },
+          "compilerSteps": [
+            {
+              "line": 1,
+              "title": "Compilación vs Runtime en List.of()",
+              "javacStatus": "RUNTIME",
+              "explanation": "El código COMPILA sin errores porque null es válido como argumento String en tiempo de compilación, pero List.of() prohíbe nulls y lanza NullPointerException en ejecución.",
+              "examTrap": "Creer que da error de compilación o confundirlo con Arrays.asList(), que sí permite nulls."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

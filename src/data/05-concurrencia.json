@@ -1,0 +1,111 @@
+{
+  "topicId": "concurrencia",
+  "title": "5. Concurrencia",
+  "description": "ExecutorService, Future, Lock y parallelStream",
+  "themes": [
+    {
+      "themeId": "executors-futures",
+      "title": "ExecutorService & Future",
+      "questions": [
+        {
+          "id": "con-exe-01",
+          "title": "Callable vs Runnable en submit() y execute()",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "questionEn": "Which line fails to compile when using ExecutorService?",
+          "code": [
+            "ExecutorService pool = Executors.newSingleThreadExecutor();",
+            "pool.execute(() -> System.out.println(\"A\"));",
+            "pool.execute(() -> 42);",
+            "Future<Integer> f = pool.submit(() -> 42);",
+            "pool.shutdown();"
+          ],
+          "options": [
+            { "key": "A", "text": "Line 2" },
+            { "key": "B", "text": "Line 3" },
+            { "key": "C", "text": "Line 4" },
+            { "key": "D", "text": "All lines compile" }
+          ],
+          "correctAnswers": ["B"],
+          "playground": {
+            "code": [
+              "ExecutorService pool = Executors.newSingleThreadExecutor();",
+              "pool.execute(() -> System.out.println(\"A\"));",
+              "Future<Integer> f = pool.submit(() -> 42);",
+              "System.out.println(f.get());",
+              "pool.shutdown();"
+            ],
+            "expectedOutput": "A\n42",
+            "hint": "execute() solo acepta Runnable (void). submit() está sobrecargado para aceptar tanto Runnable como Callable<T>."
+          },
+          "compilerSteps": [
+            {
+              "line": 2,
+              "title": "execute() con Runnable",
+              "javacStatus": "OK",
+              "explanation": "La lambda no devuelve valor, así que encaja con Runnable.run()."
+            },
+            {
+              "line": 3,
+              "title": "execute() con Callable",
+              "javacStatus": "ERROR",
+              "explanation": "error: incompatible types: bad return type in lambda expression. execute(Runnable) solo acepta Runnable (void), no una lambda que retorna 42.",
+              "examTrap": "Confundir execute() con submit(). submit() sí acepta Callable<T>."
+            },
+            {
+              "line": 4,
+              "title": "submit() con Callable<Integer>",
+              "javacStatus": "OK",
+              "explanation": "submit(() -> 42) elige la sobrecarga submit(Callable<T>) y retorna Future<Integer>."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "themeId": "parallel-streams",
+      "title": "Parallel Streams",
+      "questions": [
+        {
+          "id": "con-par-01",
+          "title": "Reduce con acumulador no asociativo",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "questionEn": "What is true about the following parallel stream expression?",
+          "code": [
+            "var result = List.of(\"a\", \"b\", \"c\")",
+            "    .parallelStream()",
+            "    .reduce(\"X\", String::concat);",
+            "System.out.println(result);"
+          ],
+          "options": [
+            { "key": "A", "text": "Always prints Xabc" },
+            { "key": "B", "text": "Compiles, but may print X multiple times (e.g. XaXbXc)" },
+            { "key": "C", "text": "Compilation fails at line 3" },
+            { "key": "D", "text": "Throws ConcurrentModificationException" }
+          ],
+          "correctAnswers": ["B"],
+          "playground": {
+            "code": [
+              "var result = List.of(\"a\", \"b\", \"c\")",
+              "    .parallelStream()",
+              "    .reduce(\"\", String::concat);",
+              "System.out.println(result);"
+            ],
+            "expectedOutput": "abc",
+            "hint": "En parallelStream(), el identity de reduce() debe ser un elemento neutro real (como \"\" para concatenar o 0 para sumar), porque cada hilo parte con el identity."
+          },
+          "compilerSteps": [
+            {
+              "line": 3,
+              "title": "Identity no neutro en paralelo",
+              "javacStatus": "RUNTIME",
+              "explanation": "En parallelStream, cada partición aplica el identity \"X\" antes de combinar resultados. Como \"X\" no es neutro para String::concat, puede producir \"XaXbXc\".",
+              "examTrap": "Suponer que \"X\" solo se aplica una vez al principio como en un stream secuencial."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
