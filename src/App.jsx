@@ -11,13 +11,15 @@ import Header from './components/Header';
 import TopicMenu from './components/TopicMenu';
 import TopicView from './components/TopicView';
 import QuestionWorkspace from './components/QuestionWorkspace';
+import FreePlayground from './components/FreePlayground';
 
 export default function App() {
-  const [view, setView] = useState('menu'); // 'menu' | 'topic' | 'question'
+  const [view, setView] = useState('menu'); // 'menu' | 'topic' | 'question' | 'free'
   const [selectedTopicId, setSelectedTopicId] = useState(TOPICS[0].topicId);
   const [selectedThemeId, setSelectedThemeId] = useState(TOPICS[0].themes[0].themeId);
   const [selectedQuestionId, setSelectedQuestionId] = useState(null);
   const [progress, setProgress] = useState(() => loadProgress());
+  const [compilerMode, setCompilerMode] = useState('cloud'); // 'cloud' | 'local'
 
   // Color scheme state (follows system preference unless overridden)
   const [schemeOverride, setSchemeOverride] = useState(() => getStoredScheme());
@@ -110,7 +112,11 @@ export default function App() {
         totalQuestions={totalQuestions}
         correctCount={correctCount}
         isDarkRendered={isDarkRendered}
+        compilerMode={compilerMode}
+        isFreeView={view === 'free'}
         onToggleTheme={handleToggleTheme}
+        onChangeCompilerMode={setCompilerMode}
+        onOpenFreePlayground={() => setView('free')}
         onGoHome={() => setView('menu')}
       />
 
@@ -146,9 +152,17 @@ export default function App() {
             hasNextQuestion={
               activeQuestionIdx >= 0 && activeQuestionIdx + 1 < activeTheme.questions.length
             }
+            compilerMode={compilerMode}
             onBack={() => setView('topic')}
             onSubmitAnswer={handleSubmitAnswer}
             onNextQuestion={handleNextQuestion}
+          />
+        )}
+
+        {view === 'free' && (
+          <FreePlayground
+            compilerMode={compilerMode}
+            onBack={() => setView('menu')}
           />
         )}
       </main>

@@ -2,7 +2,11 @@ export default function Header({
   totalQuestions,
   correctCount,
   isDarkRendered,
+  compilerMode,
+  isFreeView,
   onToggleTheme,
+  onChangeCompilerMode,
+  onOpenFreePlayground,
   onGoHome,
 }) {
   const pct = totalQuestions > 0 ? Math.round((correctCount / totalQuestions) * 100) : 0;
@@ -21,6 +25,27 @@ export default function Header({
         </button>
 
         <div className="header-right">
+          <button
+            type="button"
+            className={`btn-sm ${isFreeView ? 'btn-primary' : 'btn-secondary'}`}
+            onClick={onOpenFreePlayground}
+          >
+            ⚡ Compilador Libre
+          </button>
+
+          <label className="engine-select-wrap">
+            <span className="visually-hidden">Motor de compilación</span>
+            <select
+              className="engine-select"
+              value={compilerMode}
+              onChange={(e) => onChangeCompilerMode(e.target.value)}
+              aria-label="Motor de compilación Java 17"
+            >
+              <option value="cloud">Nube (Java 17)</option>
+              <option value="local">Local (javac 17)</option>
+            </select>
+          </label>
+
           <div className="global-progress">
             <label htmlFor="global-progress-bar" className="progress-label">
               Progreso: <strong>{correctCount}/{totalQuestions}</strong> ({pct}%)

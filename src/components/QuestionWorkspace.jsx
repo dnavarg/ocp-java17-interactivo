@@ -1,5 +1,6 @@
 import { useState, useEffect, useId } from 'react';
 import { highlightJavaLine } from '../utils/javaHighlight';
+import { compileAndRunJava } from '../utils/javaCompiler';
 import CompilerStepper from './CompilerStepper';
 
 export default function QuestionWorkspace({
@@ -10,6 +11,7 @@ export default function QuestionWorkspace({
   totalInTheme,
   savedResult,
   hasNextQuestion,
+  compilerMode,
   onBack,
   onSubmitAnswer,
   onNextQuestion,
@@ -17,14 +19,19 @@ export default function QuestionWorkspace({
   const [selected, setSelected] = useState(savedResult?.selected ?? []);
   const [submitted, setSubmitted] = useState(Boolean(savedResult));
   const [playgroundCode, setPlaygroundCode] = useState(question.playground.code.join('\n'));
-  const [playgroundOutput, setPlaygroundOutput] = useState(null);
+  const [runResult, setRunResult] = useState(null);
+  const [isCompiling, setIsCompiling] = useState(false);
+  const [runError, setRunError] = useState('');
+  const [showHint, setShowHint] = useState(false);
   const playgroundId = useId();
 
   useEffect(() => {
     setSelected(savedResult?.selected ?? []);
     setSubmitted(Boolean(savedResult));
     setPlaygroundCode(question.playground.code.join('\n'));
-    setPlaygroundOutput(null);
+    setRunResult(null);
+    setRunError('');
+    setShowHint(false);
   }, [question.id]);
 
   const handleOptionChange = (key) => {
@@ -57,18 +64,34 @@ export default function QuestionWorkspace({
     setSubmitted(false);
   };
 
-  const handleRunPlayground = () => {
-    const edited = playgroundCode.trim() !== question.playground.code.join('\n').trim();
-    setPlaygroundOutput({
-      output: question.playground.expectedOutput,
-      hint: question.playground.hint,
-      edited,
-    });
+  const handleRunPlayground = async () => {
+    setIsCompiling(true);
+    setRunError('');
+    try {
+      const res = await compileAndRunJava(playgroundCode, { mode: compilerMode });
+      setRunResult(res);
+    } catch (err) {
+      setRunResult(null);
+      setRunError(
+        compilerMode === 'local'
+          ? 'No se pudo conectar al runner local (http://127.0.0.1:3001). Ejecuta "npm run runner" o cambia a modo Nube.'
+          : `Error al contactar el compilador: ${err.message}`,
+      );
+    } finally {
+      setIsCompiling(false);
+    }
+  };
+
+  const handleCopyQuestionCode = () => {
+    setPlaygroundCode(question.code.join('\n'));
+    setRunResult(null);
+    setRunError('');
   };
 
   const handleResetPlayground = () => {
     setPlaygroundCode(question.playground.code.join('\n'));
-    setPlaygroundOutput(null);
+    setRunResult(null);
+    setRunError('');
   };
 
   const correct = submitted && isSelectionCorrect();
@@ -107,7 +130,7 @@ export default function QuestionWorkspace({
         </div>
       </article>
 
-      {/* MIDDLE SPLIT: Left Answers | Right Try Example Code */}
+      {/* MIDDLE SPLIT: Left Answers | Right Live Java 17 Compiler */}
       <div className="middle-split">
         <form className="answers-panel" onSubmit={handleSubmit}>
           <fieldset className="answers-fieldset">
@@ -186,11 +209,24 @@ export default function QuestionWorkspace({
         <div className="playground-panel">
           <div className="card-header-row">
             <label htmlFor={playgroundId} className="panel-label">
-              Try Example Code
+              Live Java 17 Sandbox
             </label>
-            <button type="button" className="btn-ghost btn-sm" onClick={handleResetPlayground}>
-              Restaurar
-            </button>
+            <div className="toolbar-mini">
+              <button
+                type="button"
+                className="btn-ghost btn-sm"
+                onClick={handleCopyQuestionCode}
+              >
+                Copiar pregunta
+              </button>
+              <button
+                type="button"
+                className="btn-ghost btn-sm"
+                onClick={handleResetPlayground}
+              >
+                Restaurar
+              </button>
+            </div>
           </div>
           <textarea
             id={playgroundId}
@@ -198,23 +234,68 @@ export default function QuestionWorkspace({
             value={playgroundCode}
             onChange={(e) => setPlaygroundCode(e.target.value)}
             spellCheck={false}
-            rows={7}
+            rows={8}
           />
           <div className="playground-actions">
-            <button type="button" className="btn-secondary" onClick={handleRunPlayground}>
-              ▶ Probar ejemplo
+            <button
+              type="button"
+              className="btn-secondary"
+              disabled={isCompiling}
+              onClick={handleRunPlayground}
+            >
+              {isCompiling ? '⏳ Compilando con javac 17...' : '▶ Compilar y ejecutar'}
+            </button>
+            <button
+              type="button"
+              className="btn-ghost btn-sm"
+              onClick={() => setShowHint((h) => !h)}
+            >
+              {showHint ? 'Ocultar pista' : 'Ver pista'}
             </button>
           </div>
-          {playgroundOutput && (
+
+          {showHint && (
+            <div className="playground-hint-box">
+              <strong>Pista:</strong> {question.playground.hint}
+            </div>
+          )}
+
+          {runError && (
+            <div className="playground-output is-err" role="alert">
+              {runError}
+            </div>
+          )}
+
+          {runResult && (
             <div className="playground-output" aria-live="polite">
-              <div className="output-label">Salida esperada del ejemplo:</div>
-              <pre className="output-pre">{playgroundOutput.output}</pre>
-              <p className="output-hint">{playgroundOutput.hint}</p>
-              {playgroundOutput.edited && (
-                <p className="output-note">
-                  Nota: En GitHub Pages (modo estático) se muestra la salida de referencia; para
-                  compilar código libre puedes usar <code>jshell</code> local.
-                </p>
+              <div className="output-status-row">
+                {runResult.ok ? (
+                  <span className="status-badge status-ok">
+                    ✓ Compiló y ejecutó ({runResult.durationMs} ms)
+                  </span>
+                ) : !runResult.compiled ? (
+                  <span className="status-badge status-err">
+                    ✗ Error de compilación (javac 17)
+                  </span>
+                ) : (
+                  <span className="status-badge diff-medium">
+                    ⚠ Error en ejecución (exit {runResult.exitCode})
+                  </span>
+                )}
+                <span className="output-engine">{runResult.engine}</span>
+              </div>
+
+              {runResult.compilerError && (
+                <pre className="output-pre is-err">{runResult.compilerError}</pre>
+              )}
+              {runResult.stdout && (
+                <pre className="output-pre">{runResult.stdout}</pre>
+              )}
+              {runResult.stderr && (
+                <pre className="output-pre is-err">{runResult.stderr}</pre>
+              )}
+              {runResult.ok && !runResult.stdout && (
+                <p className="output-note">(Ejecutado sin salida por consola)</p>
               )}
             </div>
           )}
