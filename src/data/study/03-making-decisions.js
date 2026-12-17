@@ -94,6 +94,7 @@ export default {
         'Un `if (o instanceof String s)` con `else` puede dejar viva `s` solo en una rama, o después del `if` si la rama negativa hace `return` o `throw`.',
         'El patrón `if (n instanceof Integer i)` sí compila cuando `n` es `Number`, pero `if (n instanceof Number x)` NO compila en Java 17.',
       ],
+      relatedQuestions: ['ch03-q02', 'ch03-q03'],
       sandboxCode: [
         'Object value = "Certificacion";',
         'if (value instanceof String text && text.length() > 5) {',
@@ -219,6 +220,7 @@ export default {
         'Un `case` con varios valores separados por coma (`case 1, 2, 3 ->`) es válido desde Java 14, pero no se puede repetir un mismo valor en dos `case`.',
         'Dentro de un bloque `{ ... }` de una `switch expression`, usar `return` no compila; debes usar `yield`.',
       ],
+      relatedQuestions: ['ch03-q01', 'ch03-q05', 'ch03-q06', 'ch03-q08', 'ch03-q10', 'ocp17-q21'],
       sandboxCode: [
         'enum Season { SPRING, SUMMER, FALL, WINTER }',
         'Season s = Season.SUMMER;',
@@ -321,6 +323,7 @@ export default {
         'En un `for-each` (`for (String s : list)`), el lado derecho solo puede ser un **array** o un objeto que implemente `java.lang.Iterable` (por ejemplo `Map` directo NO compila).',
         'Un `for (;;)` sin condición es un bucle infinito válido (equivale a `while (true)`).',
       ],
+      relatedQuestions: ['ch03-q07', 'ch03-q09', 'ocp17-q20'],
       sandboxCode: [
         'int y = 1;',
         'do {',
@@ -430,6 +433,7 @@ export default {
         'Cualquier sentencia justo después de un `break;` o `continue;` incondicional dentro del mismo bloque provoca **error de compilación** (*unreachable statement*).',
         'No puedes usar `continue LABEL;` apuntando a un `if` o a un `switch`; solo `break LABEL;` puede apuntar a bloques que no sean bucles.',
       ],
+      relatedQuestions: ['ch03-q04'],
       sandboxCode: [
         'OUTER: for (int i = 0; i < 3; i++) {',
         '    for (int j = 0; j < 3; j++) {',

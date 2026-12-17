@@ -1362,3 +1362,95 @@ progress {
   padding-top: 0.5rem;
   border-top: 1px solid var(--border);
 }
+
+
+/* Related Bank Questions inside StudyModule */
+.related-questions-box {
+  background-color: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.9rem 1.05rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.related-questions-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  font-size: 0.9rem;
+}
+
+.related-questions-hint {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.related-questions-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.related-q-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font: inherit;
+  font-size: 0.82rem;
+  text-align: left;
+  padding: 0.4rem 0.7rem;
+  min-block-size: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background-color: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.1s ease;
+}
+
+.related-q-chip:hover {
+  border-color: var(--brand);
+  transform: translateY(-1px);
+}
+
+.related-q-chip.is-ok {
+  border-color: var(--ok);
+  background-color: var(--ok-bg);
+}
+
+.related-q-chip.is-err {
+  border-color: var(--err);
+  background-color: var(--err-bg);
+}
+
+.related-q-status {
+  font-weight: 700;
+}
+
+.related-q-chip.is-ok .related-q-status {
+  color: var(--ok);
+}
+
+.related-q-chip.is-err .related-q-status {
+  color: var(--err);
+}
+
+.related-q-chip.is-pending .related-q-status {
+  color: var(--text-muted);
+}
+
+.related-q-id {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--brand);
+  white-space: nowrap;
+}
+
+.related-q-title {
+  color: var(--text);
+}

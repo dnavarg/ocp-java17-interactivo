@@ -1,9 +1,16 @@
-import { useState, useEffect, useId, useRef } from 'react';
+import { useState, useEffect, useId, useRef, useMemo } from 'react';
 import { compileAndRunJava } from '../utils/javaCompiler';
 import CompilerFlowDiagram from './CompilerFlowDiagram';
 import RichText from './RichText';
 
-export default function StudyModule({ studyGuide, compilerMode, onGoToPractice }) {
+export default function StudyModule({
+  topic,
+  studyGuide,
+  progress = {},
+  compilerMode,
+  onGoToPractice,
+  onSelectQuestion,
+}) {
   const [lessonIdx, setLessonIdx] = useState(0);
   const lesson = studyGuide.lessons[lessonIdx] ?? studyGuide.lessons[0];
 
@@ -16,17 +23,42 @@ export default function StudyModule({ studyGuide, compilerMode, onGoToPractice }
   const reqIdRef = useRef(0);
 
   useEffect(() => {
+    setLessonIdx(0);
+  }, [studyGuide.topicId]);
+
+  useEffect(() => {
     abortRef.current?.abort();
     reqIdRef.current += 1;
     setSandboxCode(lesson.sandboxCode.join('\n'));
     setRunResult(null);
     setRunError('');
     setIsCompiling(false);
-  }, [lesson.id]);
+  }, [lesson.id, studyGuide.topicId]);
 
   useEffect(() => {
     return () => abortRef.current?.abort();
   }, []);
+
+  const questionLookup = useMemo(() => {
+    const map = new Map();
+    if (!topic?.themes) return map;
+    for (const th of topic.themes) {
+      th.questions.forEach((q, idx) => {
+        map.set(q.id, {
+          question: q,
+          themeId: th.themeId,
+          themeTitle: th.title,
+          indexInTheme: idx + 1,
+        });
+      });
+    }
+    return map;
+  }, [topic]);
+
+  const relatedItems = useMemo(() => {
+    const ids = lesson.relatedQuestions ?? [];
+    return ids.map((id) => questionLookup.get(id)).filter(Boolean);
+  }, [lesson.relatedQuestions, questionLookup]);
 
   const handleRun = async () => {
     abortRef.current?.abort();
@@ -124,6 +156,48 @@ export default function StudyModule({ studyGuide, compilerMode, onGoToPractice }
                 </li>
               ))}
             </ul>
+          </div>
+        )}
+
+        {/* Linked Questions from the Chapter Question Bank */}
+        {relatedItems.length > 0 && (
+          <div className="related-questions-box">
+            <div className="related-questions-head">
+              <strong>
+                🎯 Preguntas del banco donde se evalúa esta lección ({relatedItems.length})
+              </strong>
+              <span className="related-questions-hint">
+                Haz clic en cualquiera para ir directo a practicarla
+              </span>
+            </div>
+            <div className="related-questions-grid">
+              {relatedItems.map(({ question, themeId, indexInTheme }) => {
+                const rec = progress[question.id];
+                const stateClass = rec
+                  ? rec.isCorrect
+                    ? 'is-ok'
+                    : 'is-err'
+                  : 'is-pending';
+                const stateIcon = rec ? (rec.isCorrect ? '✓' : '✗') : '○';
+
+                return (
+                  <button
+                    key={question.id}
+                    type="button"
+                    className={`related-q-chip ${stateClass}`}
+                    onClick={() => onSelectQuestion?.(question.id, themeId)}
+                  >
+                    <span className="related-q-status" aria-hidden="true">
+                      {stateIcon}
+                    </span>
+                    <span className="related-q-id">
+                      {question.id} (#{indexInTheme})
+                    </span>
+                    <span className="related-q-title">{question.title}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         )}
 

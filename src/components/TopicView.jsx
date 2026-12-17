@@ -106,9 +106,12 @@ export default function TopicView({
             </p>
           ) : studyGuide ? (
             <StudyModule
+              topic={topic}
               studyGuide={studyGuide}
+              progress={progress}
               compilerMode={compilerMode}
               onGoToPractice={() => setActiveTab('practice')}
+              onSelectQuestion={onSelectQuestion}
             />
           ) : (
             <div className="study-coming-soon">

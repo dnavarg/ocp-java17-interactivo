@@ -231,8 +231,11 @@ export default function App() {
     }, 'topic-heading');
   };
 
-  const handleSelectQuestion = (questionId) => {
+  const handleSelectQuestion = (questionId, themeIdOverride) => {
     navigateWithTransition(() => {
+      if (themeIdOverride) {
+        setSelectedThemeId(themeIdOverride);
+      }
       setSelectedQuestionId(questionId);
       setView('question');
     }, 'workspace-heading');
