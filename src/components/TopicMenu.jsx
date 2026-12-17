@@ -2,7 +2,13 @@ import { useState, useId } from 'react';
 import { STUDY_AVAILABLE } from '../data/study';
 import ConfirmDialog from './ConfirmDialog';
 
-export default function TopicMenu({ topicsMeta, progress, onSelectTopic, onResetProgress }) {
+export default function TopicMenu({
+  topicsMeta,
+  progress,
+  onSelectTopic,
+  onOpenQuickQuiz,
+  onResetProgress,
+}) {
   const [query, setQuery] = useState('');
   const [confirmOpen, setConfirmOpen] = useState(false);
   const searchId = useId();
@@ -52,6 +58,19 @@ export default function TopicMenu({ topicsMeta, progress, onSelectTopic, onReset
             </button>
           )}
         </div>
+      </div>
+
+      <div className="quick-quiz-banner">
+        <div className="quick-quiz-banner-text">
+          <h2 className="quick-quiz-banner-title">⚡ Test Rápido (10 a 25 preguntas)</h2>
+          <p className="quick-quiz-banner-desc">
+            Arma un quiz aleatorio con cualquier tema o elige capítulos específicos, decidiendo si
+            quieres repetir preguntas que ya aprobaste.
+          </p>
+        </div>
+        <button type="button" className="btn-primary" onClick={onOpenQuickQuiz}>
+          Configurar Test Rápido →
+        </button>
       </div>
 
       {filteredTopics.length === 0 ? (

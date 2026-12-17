@@ -14,6 +14,8 @@ import Header from './components/Header';
 import TopicMenu from './components/TopicMenu';
 import TopicView from './components/TopicView';
 import QuestionWorkspace from './components/QuestionWorkspace';
+import QuickQuizSetup from './components/QuickQuizSetup';
+import QuickQuizView from './components/QuickQuizView';
 
 const FreePlayground = lazy(() => import('./components/FreePlayground'));
 
@@ -22,6 +24,7 @@ function parseHash() {
   const raw = window.location.hash.replace(/^#/, '');
   if (!raw || raw === 'menu') return { view: 'menu' };
   if (raw === 'free') return { view: 'free' };
+  if (raw === 'quick-quiz') return { view: 'quick-setup' };
   const parts = raw.split('/').map(decodeURIComponent);
   if (parts[0] === 'topic' && parts[1]) {
     return { view: 'topic', topicId: parts[1], themeId: parts[2] || null };
@@ -34,6 +37,7 @@ function parseHash() {
 
 function buildHash(view, topicId, themeId, questionId) {
   if (view === 'free') return '#free';
+  if (view === 'quick-setup' || view === 'quick-quiz') return '#quick-quiz';
   if (view === 'topic' && topicId) {
     return themeId
       ? `#topic/${encodeURIComponent(topicId)}/${encodeURIComponent(themeId)}`
@@ -60,6 +64,8 @@ export default function App() {
   const [isLoadingTopic, setIsLoadingTopic] = useState(false);
   const [studyGuide, setStudyGuide] = useState(null);
   const [isLoadingStudy, setIsLoadingStudy] = useState(false);
+  const [quickQuiz, setQuickQuiz] = useState(null);
+  const [isLoadingQuiz, setIsLoadingQuiz] = useState(false);
 
   const [progress, setProgress] = useState(() => loadProgress());
   const [compilerMode, setCompilerMode] = useState('cloud');
@@ -192,6 +198,8 @@ export default function App() {
   useEffect(() => {
     if (view === 'free') {
       document.title = 'Compilador Libre | Java 17 OCP Lab';
+    } else if (view === 'quick-setup' || view === 'quick-quiz') {
+      document.title = 'Test Rápido | Java 17 OCP Lab';
     } else if (view === 'question' && activeQuestion && activeTopic) {
       document.title = `${activeQuestion.title} · ${activeTopic.title} | Java 17 OCP Lab`;
     } else if (view === 'topic' && activeTopic) {
@@ -272,16 +280,106 @@ export default function App() {
   };
 
   const handleBackFromFree = () => {
-    const targetView = previousView === 'question' || previousView === 'topic' ? previousView : 'menu';
+    const targetView =
+      previousView === 'question' ||
+      previousView === 'topic' ||
+      previousView === 'quick-setup' ||
+      previousView === 'quick-quiz'
+        ? previousView
+        : 'menu';
     const focusId =
-      targetView === 'question'
+      targetView === 'question' || targetView === 'quick-quiz'
         ? 'workspace-heading'
-        : targetView === 'topic'
-          ? 'topic-heading'
-          : 'menu-heading';
+        : targetView === 'quick-setup'
+          ? 'quick-setup-heading'
+          : targetView === 'topic'
+            ? 'topic-heading'
+            : 'menu-heading';
     navigateWithTransition(() => {
       setView(targetView);
     }, focusId);
+  };
+
+  const handleOpenQuickQuiz = () => {
+    navigateWithTransition(() => {
+      setView('quick-setup');
+    }, 'quick-setup-heading');
+  };
+
+  const handleStartQuickQuiz = async ({ count, includeApproved, topicIds }) => {
+    const topicSet = new Set(topicIds);
+    const pool = [];
+    for (const topic of TOPICS_META) {
+      if (!topicSet.has(topic.topicId)) continue;
+      for (const questionId of topic.questionIds) {
+        if (includeApproved || !progress[questionId]?.isCorrect) {
+          pool.push({ topicId: topic.topicId, questionId });
+        }
+      }
+    }
+
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+
+    const picked = pool.slice(0, count);
+    if (picked.length === 0) return;
+
+    setIsLoadingQuiz(true);
+    try {
+      const uniqueTopicIds = Array.from(new Set(picked.map((p) => p.topicId)));
+      const loadedTopics = await Promise.all(uniqueTopicIds.map((id) => loadTopicData(id)));
+      const topicMap = new Map(loadedTopics.map((t) => [t.topicId, t]));
+
+      const items = [];
+      for (const { topicId, questionId } of picked) {
+        const topicObj = topicMap.get(topicId);
+        if (!topicObj) continue;
+        for (const theme of topicObj.themes) {
+          const found = theme.questions.find((q) => q.id === questionId);
+          if (found) {
+            items.push({
+              topicId: topicObj.topicId,
+              topicTitle: topicObj.title,
+              themeId: theme.themeId,
+              themeTitle: theme.title,
+              question: found,
+            });
+            break;
+          }
+        }
+      }
+
+      if (items.length > 0) {
+        navigateWithTransition(() => {
+          setQuickQuiz({
+            items,
+            currentIndex: 0,
+            sessionAnswers: {},
+            finished: false,
+          });
+          setView('quick-quiz');
+        }, 'workspace-heading');
+      }
+    } finally {
+      setIsLoadingQuiz(false);
+    }
+  };
+
+  const handleQuickSubmitAnswer = (questionId, selected, isCorrect) => {
+    setProgress(saveQuestionResult(questionId, selected, isCorrect));
+    setQuickQuiz((prev) =>
+      prev
+        ? {
+            ...prev,
+            sessionAnswers: {
+              ...prev.sessionAnswers,
+              [questionId]: { selected, isCorrect },
+            },
+          }
+        : prev,
+    );
   };
 
   return (
@@ -308,7 +406,53 @@ export default function App() {
             topicsMeta={TOPICS_META}
             progress={progress}
             onSelectTopic={handleSelectTopic}
+            onOpenQuickQuiz={handleOpenQuickQuiz}
             onResetProgress={() => setProgress(clearProgress())}
+          />
+        )}
+
+        {view === 'quick-setup' && (
+          <QuickQuizSetup
+            topicsMeta={TOPICS_META}
+            progress={progress}
+            isStarting={isLoadingQuiz}
+            onBack={() =>
+              navigateWithTransition(() => {
+                setView('menu');
+              }, 'menu-heading')
+            }
+            onStartQuiz={handleStartQuickQuiz}
+          />
+        )}
+
+        {view === 'quick-quiz' && quickQuiz && (
+          <QuickQuizView
+            quiz={quickQuiz}
+            compilerMode={compilerMode}
+            onSubmitAnswer={handleQuickSubmitAnswer}
+            onSelectIndex={(idx) =>
+              navigateWithTransition(() => {
+                setQuickQuiz((prev) => (prev ? { ...prev, currentIndex: idx } : prev));
+              }, 'workspace-heading')
+            }
+            onFinish={() =>
+              navigateWithTransition(() => {
+                setQuickQuiz((prev) => (prev ? { ...prev, finished: true } : prev));
+              }, 'quick-summary-heading')
+            }
+            onReviewQuestion={(idx) =>
+              navigateWithTransition(() => {
+                setQuickQuiz((prev) =>
+                  prev ? { ...prev, finished: false, currentIndex: idx } : prev,
+                );
+              }, 'workspace-heading')
+            }
+            onNewQuiz={handleOpenQuickQuiz}
+            onGoHome={() =>
+              navigateWithTransition(() => {
+                setView('menu');
+              }, 'menu-heading')
+            }
           />
         )}
 
@@ -373,9 +517,11 @@ export default function App() {
               backLabel={
                 previousView === 'question'
                   ? '← Volver a la pregunta'
-                  : previousView === 'topic'
-                    ? '← Volver al capítulo'
-                    : '← Volver a Tópicos'
+                  : previousView === 'quick-quiz' || previousView === 'quick-setup'
+                    ? '← Volver al Test Rápido'
+                    : previousView === 'topic'
+                      ? '← Volver al capítulo'
+                      : '← Volver a Tópicos'
               }
               onBack={handleBackFromFree}
             />

@@ -30,6 +30,8 @@ export default function QuestionWorkspace({
   hasPrevQuestion,
   hasNextQuestion,
   compilerMode,
+  backLabel = '← Volver al Tema',
+  nextLabel = 'Siguiente pregunta →',
   onBack,
   onSubmitAnswer,
   onPrevQuestion,
@@ -159,7 +161,7 @@ export default function QuestionWorkspace({
     <section className="workspace" aria-labelledby="workspace-heading">
       <div className="breadcrumb-bar">
         <button type="button" className="btn-ghost" onClick={onBack}>
-          ← Volver al Tema
+          {backLabel}
         </button>
         <h1 id="workspace-heading" className="breadcrumb-title" tabIndex={-1}>
           {themeTitle} · #{questionIndex + 1} de {totalInTheme} — {question.title}
@@ -278,7 +280,7 @@ export default function QuestionWorkspace({
                 </div>
                 {hasNextQuestion && (
                   <button type="button" className="btn-primary" onClick={onNextQuestion}>
-                    Siguiente pregunta →
+                    {nextLabel}
                   </button>
                 )}
               </div>
