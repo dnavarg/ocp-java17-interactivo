@@ -547,42 +547,25 @@
     },
     {
       "themeId": "ch04-core-apis-examtopics",
-      "title": "Examtopics OCP17Study (5)",
+      "title": "ExamTopics 1Z0-829 (5)",
       "questions": [
         {
           "id": "ocp17-q03",
-          "title": "Examtopics #3",
+          "title": "ExamTopics #3",
           "difficulty": "medium",
           "multiSelect": false,
-          "source": "OCP17Study",
-          "questionEn": "Daylight Saving Time(DST) is the practice of advancing clocks at the start of spring by one hour and adjusting them backward bu one hour in autumn.\nConsidering that in 2021, DST in Chicago (Illinois) ended on November 7th at 2 AM, and given the fragment:\nwhat is the output?",
+          "source": "ExamTopics 1Z0-829",
+          "questionEn": "Daylight Saving Time (DST) is the practice of advancing clocks at the start of spring by one hour and adjusting them backward by one hour in autumn.\nConsidering that in 2021, DST in Chicago (Illinois) ended on November 7th at 2 AM, and given the fragment:\n\nWhat is the output?",
           "code": [
-            "import java.time.LocalDate;",
-            "import java.time.LocalTime;",
-            "import java.time.ZoneId;",
-            "import java.time.ZonedDateTime;",
-            "",
-            "/**",
-            " * @author David Navarrete",
-            " * @version 1.0",
-            " * ",
-            " * Esta clase es la encargada de contener todas las preguntas que existian en el examtopics desde la vista de programador.",
-            " * No incluye las preguntas teoricas, solo las preguntas de codigo.",
-            " */",
-            "public class PreguntaTres {",
-            "",
-            "    public static void main(String[] args) {",
-            "        ZoneId zoneID = ZoneId.of(\"America/Chicago\");",
-            "        ZonedDateTime zdt = ZonedDateTime.of(",
-            "            LocalDate.of(2021, 11, 7),",
-            "            LocalTime.of(1, 30),",
-            "            zoneID",
-            "            );",
-            "        ZonedDateTime anHourLater = zdt.plusHours(1);",
-            "        System.out.println(zdt.getHour() == anHourLater.getHour());",
-            "        System.out.println(zdt.getOffset().equals(anHourLater.getOffset()));",
-            "    }",
-            "}"
+            "ZoneId zoneID = ZoneId.of(\"America/Chicago\");",
+            "ZonedDateTime zdt = ZonedDateTime.of(",
+            "    LocalDate.of(2021, 11, 7),",
+            "    LocalTime.of(1, 30),",
+            "    zoneID",
+            ");",
+            "ZonedDateTime anHourLater = zdt.plusHours(1);",
+            "System.out.println(zdt.getHour() == anHourLater.getHour());",
+            "System.out.print(zdt.getOffset().equals(anHourLater.getOffset()));"
           ],
           "options": [
             {
@@ -607,35 +590,18 @@
           ],
           "playground": {
             "code": [
-              "import java.time.LocalDate;",
-              "import java.time.LocalTime;",
-              "import java.time.ZoneId;",
-              "import java.time.ZonedDateTime;",
-              "",
-              "/**",
-              " * @author David Navarrete",
-              " * @version 1.0",
-              " * ",
-              " * Esta clase es la encargada de contener todas las preguntas que existian en el examtopics desde la vista de programador.",
-              " * No incluye las preguntas teoricas, solo las preguntas de codigo.",
-              " */",
-              "public class PreguntaTres {",
-              "",
-              "    public static void main(String[] args) {",
-              "        ZoneId zoneID = ZoneId.of(\"America/Chicago\");",
-              "        ZonedDateTime zdt = ZonedDateTime.of(",
-              "            LocalDate.of(2021, 11, 7),",
-              "            LocalTime.of(1, 30),",
-              "            zoneID",
-              "            );",
-              "        ZonedDateTime anHourLater = zdt.plusHours(1);",
-              "        System.out.println(zdt.getHour() == anHourLater.getHour());",
-              "        System.out.println(zdt.getOffset().equals(anHourLater.getOffset()));",
-              "    }",
-              "}"
+              "ZoneId zoneID = ZoneId.of(\"America/Chicago\");",
+              "ZonedDateTime zdt = ZonedDateTime.of(",
+              "    LocalDate.of(2021, 11, 7),",
+              "    LocalTime.of(1, 30),",
+              "    zoneID",
+              ");",
+              "ZonedDateTime anHourLater = zdt.plusHours(1);",
+              "System.out.println(zdt.getHour() == anHourLater.getHour());",
+              "System.out.print(zdt.getOffset().equals(anHourLater.getOffset()));"
             ],
             "expectedOutput": "Ejecuta en el sandbox para comprobar el resultado real con javac 17.",
-            "hint": "Pregunta #3 de tu repositorio OCP17Study. Presiona Submit Answer para ver la explicación."
+            "hint": "Pregunta #3 de ExamTopics 1Z0-829. Presiona Submit Answer para ver la explicación paso a paso."
           },
           "compilerSteps": [
             {
@@ -645,7 +611,7 @@
               "explanation": "Esta pregunta analiza el comportamiento de `ZonedDateTime` ante cambios de horario de verano (DST) en Chicago."
             },
             {
-              "line": 14,
+              "line": 5,
               "title": "Análisis del código",
               "javacStatus": "OK",
               "explanation": "El código crea un `ZonedDateTime` a la 1:30 AM del 7 de noviembre de 2021 en Chicago (`America/Chicago`). En esa fecha, el DST termina a las 2:00 AM, momento en el cual el reloj retrocede una hora (a la 1:00 AM).\n\n1. `zdt` representa 1:30 AM.\n2. `anHourLater` suma 1 hora a `zdt`. `ZonedDateTime` es consciente de la zona horaria y el cambio de DST.\n3. El resultado es `true` para la comparación de horas y `false` para la comparación de los offsets (el offset cambió debido al fin del DST).",
@@ -655,42 +621,26 @@
         },
         {
           "id": "ocp17-q04",
-          "title": "Examtopics #4",
+          "title": "ExamTopics #4",
           "difficulty": "medium",
           "multiSelect": false,
-          "source": "OCP17Study",
-          "questionEn": "Given the code fragment:\nWhat is the result?",
+          "source": "ExamTopics 1Z0-829",
+          "questionEn": "Given the code fragment:\n\nWhat is the result?",
           "code": [
-            "import java.time.Instant;",
-            "import java.time.temporal.ChronoUnit;",
+            "// Login time:2021-01-12T21:58:18.817Z",
+            "Instant loginTime = Instant.now();",
+            "Thread.sleep(1000);",
             "",
-            "/**",
-            " * @author David Navarrete",
-            " * @version 1.0",
-            " * ",
-            " * Esta clase es la encargada de contener todas las preguntas que existian en el examtopics desde la vista de programador.",
-            " * No incluye las preguntas teoricas, solo las preguntas de codigo.",
-            " */",
-            "public class PreguntaCuatro {",
-            "    ",
-            "    // los valores son representativos, puedes probarlo con tu tiempo actual",
-            "    public static void main(String[] args) throws InterruptedException {",
-            "        // Login time:2021-01-12T21:58:18.817Z",
-            "        Instant loginTime = Instant.now();",
-            "        Thread.sleep(1000);",
+            "// Logout time:2021-01-12T21:58:19.880Z",
+            "Instant logoutTime = Instant.now();",
             "",
-            "        // Logout time:2021-01-12T21:58:19.818Z",
-            "        Instant logoutTime = Instant.now();",
+            "loginTime = loginTime.truncatedTo(ChronoUnit.MINUTES);   // line n1",
+            "logoutTime = logoutTime.truncatedTo(ChronoUnit.MINUTES);",
             "",
-            "        loginTime = loginTime.truncatedTo(ChronoUnit.MINUTES); //line 1",
-            "        logoutTime = logoutTime.truncatedTo(ChronoUnit.MINUTES);",
-            "",
-            "        if(logoutTime.isAfter(loginTime))",
-            "            System.out.println(\"Logged out at: \" + logoutTime);",
-            "         else",
-            "            System.out.println(\"Can't logout\");",
-            "    }",
-            "}"
+            "if (logoutTime.isAfter(loginTime))",
+            "    System.out.println(\"Logged out at: \" + logoutTime);",
+            "else",
+            "    System.out.println(\"Can't logout\");"
           ],
           "options": [
             {
@@ -703,7 +653,7 @@
             },
             {
               "key": "C",
-              "text": "A compilation error occurs at line n1"
+              "text": "A compilation error occurs at line n1."
             },
             {
               "key": "D",
@@ -715,39 +665,23 @@
           ],
           "playground": {
             "code": [
-              "import java.time.Instant;",
-              "import java.time.temporal.ChronoUnit;",
+              "// Login time:2021-01-12T21:58:18.817Z",
+              "Instant loginTime = Instant.now();",
+              "Thread.sleep(1000);",
               "",
-              "/**",
-              " * @author David Navarrete",
-              " * @version 1.0",
-              " * ",
-              " * Esta clase es la encargada de contener todas las preguntas que existian en el examtopics desde la vista de programador.",
-              " * No incluye las preguntas teoricas, solo las preguntas de codigo.",
-              " */",
-              "public class PreguntaCuatro {",
-              "    ",
-              "    // los valores son representativos, puedes probarlo con tu tiempo actual",
-              "    public static void main(String[] args) throws InterruptedException {",
-              "        // Login time:2021-01-12T21:58:18.817Z",
-              "        Instant loginTime = Instant.now();",
-              "        Thread.sleep(1000);",
+              "// Logout time:2021-01-12T21:58:19.880Z",
+              "Instant logoutTime = Instant.now();",
               "",
-              "        // Logout time:2021-01-12T21:58:19.818Z",
-              "        Instant logoutTime = Instant.now();",
+              "loginTime = loginTime.truncatedTo(ChronoUnit.MINUTES);   // line n1",
+              "logoutTime = logoutTime.truncatedTo(ChronoUnit.MINUTES);",
               "",
-              "        loginTime = loginTime.truncatedTo(ChronoUnit.MINUTES); //line 1",
-              "        logoutTime = logoutTime.truncatedTo(ChronoUnit.MINUTES);",
-              "",
-              "        if(logoutTime.isAfter(loginTime))",
-              "            System.out.println(\"Logged out at: \" + logoutTime);",
-              "         else",
-              "            System.out.println(\"Can't logout\");",
-              "    }",
-              "}"
+              "if (logoutTime.isAfter(loginTime))",
+              "    System.out.println(\"Logged out at: \" + logoutTime);",
+              "else",
+              "    System.out.println(\"Can't logout\");"
             ],
             "expectedOutput": "Ejecuta en el sandbox para comprobar el resultado real con javac 17.",
-            "hint": "Pregunta #4 de tu repositorio OCP17Study. Presiona Submit Answer para ver la explicación."
+            "hint": "Pregunta #4 de ExamTopics 1Z0-829. Presiona Submit Answer para ver la explicación paso a paso."
           },
           "compilerSteps": [
             {
@@ -757,7 +691,7 @@
               "explanation": "Esta pregunta explora la manipulación de `Instant` con `truncatedTo`."
             },
             {
-              "line": 16,
+              "line": 8,
               "title": "Análisis del código",
               "javacStatus": "OK",
               "explanation": "El código obtiene dos `Instant` separados por 1 segundo (`Thread.sleep(1000)`).\n\n1. Se truncan ambos tiempos a la unidad de `MINUTES`.\n2. Como la diferencia es solo de 1 segundo, si ambos ocurren dentro del mismo minuto, `loginTime` y `logoutTime` truncados serán iguales.\n3. Al comparar `logoutTime.isAfter(loginTime)`, el resultado es `false`, imprimiéndose \"Can't logout\".",
@@ -767,35 +701,18 @@
         },
         {
           "id": "ocp17-q05",
-          "title": "Examtopics #5",
+          "title": "ExamTopics #5",
           "difficulty": "medium",
           "multiSelect": false,
-          "source": "OCP17Study",
-          "questionEn": "Given the code fragment:\nwhat is the result?",
+          "source": "ExamTopics 1Z0-829",
+          "questionEn": "Given the code fragment:\n\nWhat is the result?",
           "code": [
-            "import java.time.Duration;",
-            "import java.time.Period;",
-            "",
-            "/**",
-            " * @author David Navarrete",
-            " * @version 1.0",
-            " * ",
-            " * Esta clase es la encargada de contener todas las preguntas que existian en el examtopics desde la vista de programador.",
-            " * No incluye las preguntas teoricas, solo las preguntas de codigo.",
-            " */",
-            "",
-            "public class PreguntaCinco {",
-            "",
-            "    public static void main(String[] args) {",
-            "        Duration duration = Duration.ofMillis(5000);",
-            "        System.out.println(duration);",
-            "        duration = Duration.ofSeconds(60);",
-            "        System.out.println(duration);",
-            "        Period period = Period.ofDays(6);",
-            "        System.out.println(period);",
-            "    }",
-            "    ",
-            "}"
+            "Duration duration = Duration.ofMillis(5000);",
+            "System.out.print(duration);",
+            "duration = Duration.ofSeconds(60);",
+            "System.out.print(duration);",
+            "Period period = Period.ofDays(6);",
+            "System.out.print(period);"
           ],
           "options": [
             {
@@ -820,32 +737,15 @@
           ],
           "playground": {
             "code": [
-              "import java.time.Duration;",
-              "import java.time.Period;",
-              "",
-              "/**",
-              " * @author David Navarrete",
-              " * @version 1.0",
-              " * ",
-              " * Esta clase es la encargada de contener todas las preguntas que existian en el examtopics desde la vista de programador.",
-              " * No incluye las preguntas teoricas, solo las preguntas de codigo.",
-              " */",
-              "",
-              "public class PreguntaCinco {",
-              "",
-              "    public static void main(String[] args) {",
-              "        Duration duration = Duration.ofMillis(5000);",
-              "        System.out.println(duration);",
-              "        duration = Duration.ofSeconds(60);",
-              "        System.out.println(duration);",
-              "        Period period = Period.ofDays(6);",
-              "        System.out.println(period);",
-              "    }",
-              "    ",
-              "}"
+              "Duration duration = Duration.ofMillis(5000);",
+              "System.out.print(duration);",
+              "duration = Duration.ofSeconds(60);",
+              "System.out.print(duration);",
+              "Period period = Period.ofDays(6);",
+              "System.out.print(period);"
             ],
             "expectedOutput": "Ejecuta en el sandbox para comprobar el resultado real con javac 17.",
-            "hint": "Pregunta #5 de tu repositorio OCP17Study. Presiona Submit Answer para ver la explicación."
+            "hint": "Pregunta #5 de ExamTopics 1Z0-829. Presiona Submit Answer para ver la explicación paso a paso."
           },
           "compilerSteps": [
             {
@@ -855,7 +755,7 @@
               "explanation": "Esta pregunta analiza la representación en cadena de `Duration` y `Period` (formato ISO-8601)."
             },
             {
-              "line": 13,
+              "line": 4,
               "title": "Análisis del código",
               "javacStatus": "OK",
               "explanation": "1. `Duration.ofMillis(5000)` se convierte a 5 segundos: `PT5S`.\n2. `Duration.ofSeconds(60)` se convierte a 1 minuto: `PT1M`.\n3. `Period.ofDays(6)` se convierte a 6 días: `P6D`.\n\nLa concatenación de estas representaciones da como resultado: `PT5SPT1MP6D`.",
@@ -865,27 +765,22 @@
         },
         {
           "id": "ocp17-q18",
-          "title": "Examtopics #18",
+          "title": "ExamTopics #18",
           "difficulty": "medium",
           "multiSelect": false,
-          "source": "OCP17Study",
-          "questionEn": "Given the code fragment:\nwhat is the result?",
+          "source": "ExamTopics 1Z0-829",
+          "questionEn": "Given the code fragment:\n\nWhat is the result?",
           "code": [
-            "public class PreguntaDieciocho {",
-            "    public static void main(String[] args) {",
-            "        String myStr = \"Hello Java 17\";",
-            "        String myTextBlk1 = \"\"\"",
-            "                Hello Java 17\"\"\";",
-            "        String myTextBls2=\"\"\"",
-            "                Hello Java 17",
-            "                \"\"\";",
-            "        System.out.print(myStr.equals(myTextBlk1)+\":\");",
-            "        System.out.print(myStr.equals(myTextBls2)+\":\");",
-            "        System.out.print(myTextBlk1.equals(myTextBls2)+\":\");",
-            "        System.out.println(myTextBlk1.intern() == myTextBls2.intern());",
-            "    }",
-            "    ",
-            "}"
+            "String myStr = \"Hello Java 17\";",
+            "String myTextBlk1 = \"\"\"",
+            "        Hello Java 17\"\"\";",
+            "String myTextBlk2 = \"\"\"",
+            "        Hello Java 17",
+            "        \"\"\";",
+            "System.out.print(myStr.equals(myTextBlk1)+\":\");",
+            "System.out.print(myStr.equals(myTextBlk2)+\":\");",
+            "System.out.print(myTextBlk1.equals(myTextBlk2)+\":\");",
+            "System.out.println(myTextBlk1.intern() == myTextBlk2.intern());"
           ],
           "options": [
             {
@@ -910,24 +805,19 @@
           ],
           "playground": {
             "code": [
-              "public class PreguntaDieciocho {",
-              "    public static void main(String[] args) {",
-              "        String myStr = \"Hello Java 17\";",
-              "        String myTextBlk1 = \"\"\"",
-              "                Hello Java 17\"\"\";",
-              "        String myTextBls2=\"\"\"",
-              "                Hello Java 17",
-              "                \"\"\";",
-              "        System.out.print(myStr.equals(myTextBlk1)+\":\");",
-              "        System.out.print(myStr.equals(myTextBls2)+\":\");",
-              "        System.out.print(myTextBlk1.equals(myTextBls2)+\":\");",
-              "        System.out.println(myTextBlk1.intern() == myTextBls2.intern());",
-              "    }",
-              "    ",
-              "}"
+              "String myStr = \"Hello Java 17\";",
+              "String myTextBlk1 = \"\"\"",
+              "        Hello Java 17\"\"\";",
+              "String myTextBlk2 = \"\"\"",
+              "        Hello Java 17",
+              "        \"\"\";",
+              "System.out.print(myStr.equals(myTextBlk1)+\":\");",
+              "System.out.print(myStr.equals(myTextBlk2)+\":\");",
+              "System.out.print(myTextBlk1.equals(myTextBlk2)+\":\");",
+              "System.out.println(myTextBlk1.intern() == myTextBlk2.intern());"
             ],
             "expectedOutput": "Ejecuta en el sandbox para comprobar el resultado real con javac 17.",
-            "hint": "Pregunta #18 de tu repositorio OCP17Study. Presiona Submit Answer para ver la explicación."
+            "hint": "Pregunta #18 de ExamTopics 1Z0-829. Presiona Submit Answer para ver la explicación paso a paso."
           },
           "compilerSteps": [
             {
@@ -937,7 +827,7 @@
               "explanation": "Esta pregunta explora los Text Blocks y String `equals`."
             },
             {
-              "line": 9,
+              "line": 6,
               "title": "Análisis del código",
               "javacStatus": "OK",
               "explanation": "1. `myStr`: `\"Hello Java 17\"`\n2. `myTextBlk1`: Text block sin salto de línea final. Es igual a `myStr`.\n3. `myTextBls2`: Text block con salto de línea final (`\\n`). No es igual a `myStr`.\n\nResultado: `true:false:false:false`.",
@@ -947,22 +837,18 @@
         },
         {
           "id": "ocp17-q19",
-          "title": "Examtopics #19",
+          "title": "ExamTopics #19",
           "difficulty": "medium",
           "multiSelect": false,
-          "source": "OCP17Study",
-          "questionEn": "Given the code fragment:\nwhat is the result?",
+          "source": "ExamTopics 1Z0-829",
+          "questionEn": "Given the code fragment:\n\nWhat is the result?",
           "code": [
-            "public class PreguntaDiecinueve {",
-            "    public static void main(String[] args) {",
-            "        String a = \"Hello! Java\";",
-            "        System.out.print(a.indexOf(\"Java\"));",
-            "        a.replace(\"Hello!\", \"Welcome!\");",
-            "        System.out.print(a.indexOf(\"Java\"));",
-            "        StringBuilder b = new StringBuilder(a);",
-            "        System.out.print(b.indexOf(\"Java\"));",
-            "    }",
-            "}"
+            "String a = \"Hello! Java\";",
+            "System.out.print(a.indexOf(\"Java\"));",
+            "a.replace(\"Hello!\", \"Welcome!\");",
+            "System.out.print(a.indexOf(\"Java\"));",
+            "StringBuilder b = new StringBuilder(a);",
+            "System.out.print(b.indexOf(\"Java\"));"
           ],
           "options": [
             {
@@ -995,19 +881,15 @@
           ],
           "playground": {
             "code": [
-              "public class PreguntaDiecinueve {",
-              "    public static void main(String[] args) {",
-              "        String a = \"Hello! Java\";",
-              "        System.out.print(a.indexOf(\"Java\"));",
-              "        a.replace(\"Hello!\", \"Welcome!\");",
-              "        System.out.print(a.indexOf(\"Java\"));",
-              "        StringBuilder b = new StringBuilder(a);",
-              "        System.out.print(b.indexOf(\"Java\"));",
-              "    }",
-              "}"
+              "String a = \"Hello! Java\";",
+              "System.out.print(a.indexOf(\"Java\"));",
+              "a.replace(\"Hello!\", \"Welcome!\");",
+              "System.out.print(a.indexOf(\"Java\"));",
+              "StringBuilder b = new StringBuilder(a);",
+              "System.out.print(b.indexOf(\"Java\"));"
             ],
             "expectedOutput": "Ejecuta en el sandbox para comprobar el resultado real con javac 17.",
-            "hint": "Pregunta #19 de tu repositorio OCP17Study. Presiona Submit Answer para ver la explicación."
+            "hint": "Pregunta #19 de ExamTopics 1Z0-829. Presiona Submit Answer para ver la explicación paso a paso."
           },
           "compilerSteps": [
             {
@@ -1017,7 +899,7 @@
               "explanation": "Esta pregunta evalúa la inmutabilidad de `String` y el uso de `indexOf`."
             },
             {
-              "line": 6,
+              "line": 4,
               "title": "Análisis del código",
               "javacStatus": "OK",
               "explanation": "1. `a.indexOf(\"Java\")` devuelve 7.\n2. `a.replace(...)` no modifica `a` (String es inmutable), devuelve un nuevo String.\n3. El segundo `a.indexOf(\"Java\")` sigue siendo 7 sobre el `a` original.\n4. `StringBuilder` creado desde `a` también devuelve 7.\n\nResultado: `777`.",

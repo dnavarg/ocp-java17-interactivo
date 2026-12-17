@@ -1486,6 +1486,7 @@ progress {
 .option-text {
   flex: 1;
   min-width: 0;
+  white-space: pre-wrap;
 }
 
 .option-result-tag {

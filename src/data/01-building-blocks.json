@@ -607,58 +607,42 @@
     },
     {
       "themeId": "ch01-building-blocks-examtopics",
-      "title": "Examtopics OCP17Study (5)",
+      "title": "ExamTopics 1Z0-829 (5)",
       "questions": [
         {
           "id": "ocp17-q09",
-          "title": "Examtopics #9",
+          "title": "ExamTopics #9",
           "difficulty": "medium",
           "multiSelect": false,
-          "source": "OCP17Study",
-          "questionEn": "Given:\nwhich statement is true while the program prints GC?",
+          "source": "ExamTopics 1Z0-829",
+          "questionEn": "Given:\n\nWhich statement is true while the program prints GC?",
           "code": [
-            "/**",
-            " * @author David Navarrete",
-            " * @version 1.0",
-            " * ",
-            " * Esta clase es la encargada de contener todas las preguntas que existian en el examtopics desde la vista de programador.",
-            " * No incluye las preguntas teoricas, solo las preguntas de codigo.",
-            " */",
-            "public class PreguntaNueve {",
+            "public class App{",
             "    String name;",
-            "    public PreguntaNueve(String name) {",
+            "    public App(String name){",
             "        this.name = name;",
             "    }",
-            "",
-            "    public static void main(String[] args) {",
-            "        ",
-            "        PreguntaNueve t1 = new PreguntaNueve(\"t1\");",
-            "        PreguntaNueve t2 = new PreguntaNueve(\"t2\");",
+            "    public static void main(String args[]) {",
+            "        App t1= new App(\"t1\");",
+            "        App t2= new App(\"t2\");",
             "        t1 = t2;",
             "        t1 = null;",
-            "        ",
-            "",
-            "        try {",
             "        System.out.println(\"GC\");",
-            "        System.out.println(t2.name + \" t1 es igual a t2 por ende ahora se la memoria aloja el valor de t2 en t1\");",
-            "        } catch (Exception e) {",
-            "            System.out.print(\"si llega aca es porque \" + t1.name + \"nunca murio por el GC\");",
-            "        }",
             "    }",
             "}"
           ],
           "options": [
             {
               "key": "A",
-              "text": "Both the objects previously referenced by t1 are eligible for garbage collection"
+              "text": "Both the objects previously referenced by t1 are eligible for garbage collection."
             },
             {
               "key": "B",
-              "text": "None of the objects are eligible for garbage collection"
+              "text": "None of the objects are eligible for garbage collection."
             },
             {
               "key": "C",
-              "text": "Only the object referenced by t2 is eligible for garbage collection"
+              "text": "Only the object referenced by t2 is eligible for garbage collection."
             },
             {
               "key": "D",
@@ -670,38 +654,22 @@
           ],
           "playground": {
             "code": [
-              "/**",
-              " * @author David Navarrete",
-              " * @version 1.0",
-              " * ",
-              " * Esta clase es la encargada de contener todas las preguntas que existian en el examtopics desde la vista de programador.",
-              " * No incluye las preguntas teoricas, solo las preguntas de codigo.",
-              " */",
-              "public class PreguntaNueve {",
+              "public class App{",
               "    String name;",
-              "    public PreguntaNueve(String name) {",
+              "    public App(String name){",
               "        this.name = name;",
               "    }",
-              "",
-              "    public static void main(String[] args) {",
-              "        ",
-              "        PreguntaNueve t1 = new PreguntaNueve(\"t1\");",
-              "        PreguntaNueve t2 = new PreguntaNueve(\"t2\");",
+              "    public static void main(String args[]) {",
+              "        App t1= new App(\"t1\");",
+              "        App t2= new App(\"t2\");",
               "        t1 = t2;",
               "        t1 = null;",
-              "        ",
-              "",
-              "        try {",
               "        System.out.println(\"GC\");",
-              "        System.out.println(t2.name + \" t1 es igual a t2 por ende ahora se la memoria aloja el valor de t2 en t1\");",
-              "        } catch (Exception e) {",
-              "            System.out.print(\"si llega aca es porque \" + t1.name + \"nunca murio por el GC\");",
-              "        }",
               "    }",
               "}"
             ],
             "expectedOutput": "Ejecuta en el sandbox para comprobar el resultado real con javac 17.",
-            "hint": "Pregunta #9 de tu repositorio OCP17Study. Presiona Submit Answer para ver la explicación."
+            "hint": "Pregunta #9 de ExamTopics 1Z0-829. Presiona Submit Answer para ver la explicación paso a paso."
           },
           "compilerSteps": [
             {
@@ -711,7 +679,7 @@
               "explanation": "Esta pregunta analiza la elegibilidad para la recolección de basura (Garbage Collection - GC)."
             },
             {
-              "line": 15,
+              "line": 7,
               "title": "Análisis del código",
               "javacStatus": "OK",
               "explanation": "1. `t1` apunta a objeto A.\n2. `t2` apunta a objeto B.\n3. `t1 = t2`: `t1` ahora apunta a objeto B. El objeto A pierde su única referencia y es elegible para GC.\n4. `t1 = null`: `t1` ya no apunta a nada, pero `t2` sigue apuntando al objeto B.\n\nSolo el objeto originalmente referenciado por `t1` (objeto A) es elegible para GC.",
@@ -721,43 +689,44 @@
         },
         {
           "id": "ocp17-q23",
-          "title": "Examtopics #23",
+          "title": "ExamTopics #23",
           "difficulty": "medium",
           "multiSelect": false,
-          "source": "OCP17Study",
-          "questionEn": "Given:\nwhat is the result?",
+          "source": "ExamTopics 1Z0-829",
+          "questionEn": "Given:\n\nWhat is the result?",
           "code": [
-            "public class PreguntaVeintitres {",
+            "public class App {",
             "    public int x = 100;",
+            "",
             "    public static void main(String[] args) {",
             "        int x = 1000;",
-            "        PreguntaVeintitres t = new PreguntaVeintitres();",
+            "        App t = new App();",
             "        t.myMethod(x);",
             "        System.out.println(x);",
             "    }",
-            "    public void myMethod(int x){",
+            "    public void myMethod(int x) {",
             "        x++;",
-            "        System.out.println(\"myMethod: \"+x);",
-            "        System.out.println(\"myMethod con this: \"+this.x);",
+            "        System.out.println(x);",
+            "        System.out.println(this.x);",
             "    }",
             "}"
           ],
           "options": [
             {
               "key": "A",
-              "text": "100\n 100\n 1000"
+              "text": "100\n100\n1000"
             },
             {
               "key": "B",
-              "text": "101\n 101\n 1000"
+              "text": "101\n101\n1000"
             },
             {
               "key": "C",
-              "text": "1001\n 100\n 1000"
+              "text": "1001\n100\n1000"
             },
             {
               "key": "D",
-              "text": "1001\n 1001\n 1000"
+              "text": "1001\n1001\n1000"
             }
           ],
           "correctAnswers": [
@@ -765,70 +734,47 @@
           ],
           "playground": {
             "code": [
-              "public class PreguntaVeintitres {",
+              "public class App {",
               "    public int x = 100;",
+              "",
               "    public static void main(String[] args) {",
               "        int x = 1000;",
-              "        PreguntaVeintitres t = new PreguntaVeintitres();",
+              "        App t = new App();",
               "        t.myMethod(x);",
               "        System.out.println(x);",
               "    }",
-              "    public void myMethod(int x){",
+              "    public void myMethod(int x) {",
               "        x++;",
-              "        System.out.println(\"myMethod: \"+x);",
-              "        System.out.println(\"myMethod con this: \"+this.x);",
+              "        System.out.println(x);",
+              "        System.out.println(this.x);",
               "    }",
               "}"
             ],
             "expectedOutput": "Ejecuta en el sandbox para comprobar el resultado real con javac 17.",
-            "hint": "Pregunta #23 de tu repositorio OCP17Study. Presiona Submit Answer para ver la explicación."
+            "hint": "Pregunta #23 de ExamTopics 1Z0-829. Presiona Submit Answer para ver la explicación paso a paso."
           },
           "compilerSteps": [
             {
               "line": 1,
-              "title": "Análisis — Pregunta #23",
+              "title": "Paso por valor y ocultamiento de variables (*shadowing*) en `App`",
               "javacStatus": "OK",
-              "explanation": "Esta pregunta trata sobre el alcance de las variables (scoping), el uso de `this` para variables de instancia frente a locales, y el concepto de paso por valor en Java."
-            },
-            {
-              "line": 8,
-              "title": "Análisis del código",
-              "javacStatus": "OK",
-              "explanation": "1. `t.myMethod(x)` pasa el valor de `x` (1000) al método.\n2. Dentro de `myMethod(int x)`:\n- El parámetro local `x` se incrementa con `x++` de 1000 a 1001. Se imprime `1001`.\n- `this.x` hace referencia a la variable de instancia de la clase `PreguntaVeintitres`, cuyo valor es `100`. Se imprime `100`.\n3. Al volver al `main`:\n- Java pasa los argumentos por valor, por lo que la modificación de `x` en `myMethod` no afecta a la variable local `x` del método `main`. Se imprime `1000`.\n\nResultado: `1001`, `100`, `1000`.",
+              "explanation": "1. En `main`, la variable local `int x = 1000` se pasa **por valor** a `t.myMethod(x)`.\n2. Dentro de `myMethod(int x)`:\n- El parámetro `x` oculta al atributo de instancia `this.x` (`100`).\n- `x++` incrementa solo la copia local del parámetro a `1001` y lo imprime (`1001`).\n- `System.out.println(this.x)` accede explícitamente al campo de la instancia `t`, que sigue siendo `100`.\n3. Al volver a `main`, la variable local `x` nunca fue modificada y sigue valiendo `1000`.",
               "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
             }
           ]
         },
         {
           "id": "ocp17-q25",
-          "title": "Examtopics #25",
+          "title": "ExamTopics #25",
           "difficulty": "medium",
           "multiSelect": true,
-          "source": "OCP17Study",
-          "questionEn": "Given the code fragment, which two statements at Line n1 independently enable you to print 1250? (Choose two.)",
+          "source": "ExamTopics 1Z0-829",
+          "questionEn": "Given the code fragment:\n\nWhich two statements at Line n1 independently enable you to print 1250? (Choose two.)",
           "code": [
-            "public class PreguntaVeinticinco {",
-            "    public static void main(String[] args) {",
-            "        String s = \"10_00\";",
-            "        Integer s2 = 10_00;",
-            "        Integer res = 250;",
-            "        res =+ s2;",
-            "        resUno(s2);",
-            "        System.out.println(res);// wtf porque este da 1000",
-            "        resDos(s2);",
-            "    }",
-            "",
-            "    public static void resUno(Integer s2){",
-            "        Integer res = 250+s2 ; //Line n1",
-            "        System.out.println(res);",
-            "    }",
-            "",
-            "    public static void resDos(Integer s2){",
-            "        Integer res = 250; //line 1",
-            "        res = res + s2; // line 1",
-            "        System.out.println(res);// y aca da 1250???",
-            "    }",
-            "}"
+            "String s = \"10_00\";",
+            "Integer s2 = 10_00;",
+            "// Line n1",
+            "System.out.println(res);"
           ],
           "options": [
             {
@@ -845,7 +791,7 @@
             },
             {
               "key": "D",
-              "text": "Integer res = 250; res = +s2;"
+              "text": "Integer res = 250;\nres =+ s2;"
             },
             {
               "key": "E",
@@ -857,59 +803,52 @@
             }
           ],
           "correctAnswers": [
-            "A",
-            "B"
+            "C",
+            "D"
           ],
           "playground": {
             "code": [
-              "public class PreguntaVeinticinco {",
-              "    public static void main(String[] args) {",
-              "        String s = \"10_00\";",
-              "        Integer s2 = 10_00;",
-              "        Integer res = 250;",
-              "        res =+ s2;",
-              "        resUno(s2);",
-              "        System.out.println(res);// wtf porque este da 1000",
-              "        resDos(s2);",
-              "    }",
+              "String s = \"10_00\";",
+              "Integer s2 = 10_00;",
               "",
-              "    public static void resUno(Integer s2){",
-              "        Integer res = 250+s2 ; //Line n1",
-              "        System.out.println(res);",
-              "    }",
+              "Integer res1 = 250 + s2;",
+              "System.out.println(\"250 + s2 = \" + res1);",
               "",
-              "    public static void resDos(Integer s2){",
-              "        Integer res = 250; //line 1",
-              "        res = res + s2; // line 1",
-              "        System.out.println(res);// y aca da 1250???",
-              "    }",
+              "Integer res2 = 250;",
+              "res2 += s2;",
+              "System.out.println(\"res2 += s2 = \" + res2);",
+              "",
+              "try {",
+              "    Integer.parseInt(s);",
+              "} catch (NumberFormatException e) {",
+              "    System.out.println(\"Integer.parseInt(s) lanza: \" + e);",
               "}"
             ],
             "expectedOutput": "Ejecuta en el sandbox para comprobar el resultado real con javac 17.",
-            "hint": "Pregunta #25 de tu repositorio OCP17Study. Presiona Submit Answer para ver la explicación."
+            "hint": "Pregunta #25 de ExamTopics 1Z0-829. Presiona Submit Answer para ver la explicación paso a paso."
           },
           "compilerSteps": [
             {
               "line": 1,
-              "title": "Análisis — Pregunta #25",
+              "title": "Guiones bajos en literales vs cadenas",
               "javacStatus": "OK",
-              "explanation": "Esta pregunta analiza el uso de operadores en Java, los tipos `Integer` y un error común de sintaxis (`=+` vs `+=`)."
+              "explanation": "- `Integer s2 = 10_00;` es un **literal numérico válido** en Java (`1000`).\n- En cambio, `String s = \"10_00\";` contiene un carácter `'_'` no numérico. Tanto `Integer.parseInt(s)` como `Integer.valueOf(s)` **lanzan `NumberFormatException`** en tiempo de ejecución."
             },
             {
-              "line": 12,
-              "title": "Análisis del código",
+              "line": 3,
+              "title": "Evaluación de las alternativas",
               "javacStatus": "OK",
-              "explanation": "1. El operador `=+` no es el operador de adición y asignación (`+=`). En su lugar, es una asignación seguida de un operador unario positivo: `res = (+s2)`. Por lo tanto, `res =+ s2` simplemente asigna el valor de `s2` (1000) a `res`, ignorando el valor anterior (250).\n2. Para que la suma funcione correctamente y devuelva `1250`, se debe realizar una adición normal. Las opciones válidas para `Line n1` incluyen:\n- `Integer res = 250 + s2;` (Donde `s2` es un `Integer` con valor 1000).",
-              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
+              "explanation": "- `Integer res = 250 + s2;` → **Correcta**: hace *unboxing* de `s2` (`1000`), suma `250 + 1000 = 1250` y aplica *autoboxing* a `Integer`.\n- `Integer res = 250; res += s2;` → **Correcta en el examen oficial** (equivalente a `res = res + s2`, da `1250`).\n- `250 + s` concatena un `String` (`\"25010_00\"`), incompatible con `Integer`.\n- `Integer(s2)` sin `new` ni siquiera compila.",
+              "examTrap": "En el PDF de ExamTopics aparece escrito `res =+ s2;` por un typo de transcripción (en Java real `=+` es asignación + operador unario `+` y daría `1000`), pero en la pregunta oficial es `res += s2;`."
             }
           ]
         },
         {
           "id": "ocp17-q40",
-          "title": "Examtopics #40",
+          "title": "ExamTopics #40",
           "difficulty": "medium",
           "multiSelect": true,
-          "source": "OCP17Study",
+          "source": "ExamTopics 1Z0-829",
           "questionEn": "Which two code fragments compile? (Choose two.)",
           "code": [
             "// Evaluate each option's use of var (local variable type inference)"
@@ -917,27 +856,27 @@
           "options": [
             {
               "key": "A",
-              "text": "class A{} class B extends A{}\nclass L4 { public static void main(String[] args) { var x = new A(); x = new B(); } }"
+              "text": "class A {}\nclass B extends A{}\nclass L4 {\n    public static void main(String[] args) {\n        var x = new A();\n        x = new B();\n    }\n}"
             },
             {
               "key": "B",
-              "text": "class L3 { public static void main(String[] args) { var a = 10; a = \"30\"; } }"
+              "text": "class L3 {\n    public static void main(String[] args) {\n        var a = 10;\n        a = \"30\";\n    }\n}"
             },
             {
               "key": "C",
-              "text": "class L5 { public void m() { var strVar = null; } }"
+              "text": "class L5 {\n    public void m() {\n        var strVar = null;\n    }\n}"
             },
             {
               "key": "D",
-              "text": "class L1 { var x = 100; }"
+              "text": "class L1 {\n    var x = 100;\n}"
             },
             {
               "key": "E",
-              "text": "class L6 { public static void main(String[] args) { var x = new ArrayList<>(); x.add(10); x.add(\"30\"); System.out.println(x); } }"
+              "text": "class L6 {\n    public static void main(String[] args) {\n        var x = new ArrayList<>();\n        x.add(10);\n        x.add(\"30\");\n        System.out.println(x);\n    }\n}"
             },
             {
               "key": "F",
-              "text": "class L2 { public void m(int x) { var x = 10; } }"
+              "text": "class L2 {\n    public void m(int x) {\n        var x = 10;\n    }\n}"
             }
           ],
           "correctAnswers": [
@@ -946,61 +885,64 @@
           ],
           "playground": {
             "code": [
-              "// Evaluate each option's use of var (local variable type inference)"
+              "class A {}",
+              "class B extends A {}",
+              "",
+              "var x = new A();",
+              "x = new B(); // Valido: B es subclase de A",
+              "",
+              "var list = new ArrayList<>(); // Infiere ArrayList<Object>",
+              "list.add(10);",
+              "list.add(\"30\");",
+              "System.out.println(list);",
+              "",
+              "// Errores tipicos de var:",
+              "// var a = 10; a = \"30\";     // NO compila: tipo inferido es int",
+              "// var strVar = null;        // NO compila: no puede inferir tipo desde null",
+              "// class L1 { var x = 100; } // NO compila: var no se permite en campos",
+              "// void m(int x) { var x = 10; } // NO compila: variable duplicada"
             ],
             "expectedOutput": "Ejecuta en el sandbox para comprobar el resultado real con javac 17.",
-            "hint": "Pregunta #40 de tu repositorio OCP17Study. Presiona Submit Answer para ver la explicación."
+            "hint": "Pregunta #40 de ExamTopics 1Z0-829. Presiona Submit Answer para ver la explicación paso a paso."
           },
           "compilerSteps": [
             {
               "line": 1,
-              "title": "Análisis — Pregunta #40",
+              "title": "Reglas de `var` (Local Variable Type Inference)",
               "javacStatus": "OK",
-              "explanation": "**1. El caso de las clases A, B y L4 (Polimorfismo)**\n\n```java\nvar x = new A();\nx = new B();\n\n```\n\n- **La inferencia:** En la primera línea, el compilador evalúa el lado derecho (`new A()`) e infiere que la variable `x` es estrictamente de tipo `A`.\n- **El polimorfismo:** En la segunda línea, reasignas `x` a `new B()`. Como la clase `B` hereda de `A` (`class B extends A`), el principio de sustitución de Liskov y el polimorfismo clásico de Java permiten que una referencia de la superclase (`A`) apunte a una instancia de la subclase (`B`).\n\n**2. El caso de la clase L6 (Genéricos y Operador Diamante)**\n\n```java\nvar x = new ArrayList<>();\nx.add(10);\nx.add(\"30\");\n\n```\n\n- **El tipo inferido:** Cuando combinas `var` con el operador diamante vacío `<>`, el compilador no tiene contexto a la izquierda para determinar el tipo de la lista. Por defecto, al no especificar nada, asume el tipo superior de la jerarquía: **`ArrayList<Object>`**.\n- **La asignación mixta:** Como `x` es una lista de objetos, el método `.add()` acepta cualquier cosa. Puedes añadir un `Integer` (10) debido al *autoboxing* y luego un `String` (\"30\"). Ambos son objetos válidos.\n\n---\n\n**¿Por qué fallan los demás? (Para cerrar el concepto)**\n\n- **L3:** Si infiere `int` en la primera línea, no puedes reasignarle un `String` después. Java sigue siendo fuertemente tipado estáticamente.\n- **L5:** `var strVar = null;` no compila. `var` necesita obligatoriamente un tipo explícito al lado derecho para poder inferir. `null` no es un tipo.\n- **L1:** `var` es **exclusivo para variables locales** dentro de métodos. No se puede usar para definir campos o atributos de instancia en una clase.\n- **L2:** Error de alcance (*scope*). La variable `x` ya existe como parámetro de entrada del método, por lo que no puedes volver a declararla localmente usando `var x`.",
+              "explanation": "**Los dos fragmentos que compilan:**\n- **`L4`:** `var x = new A();` infiere el tipo estático `A`. Como `B extends A`, reasignar `x = new B();` es polimorfismo válido.\n- **`L6`:** `var x = new ArrayList<>();` con operador diamante sin tipo explícito infiere `ArrayList<Object>`, por lo que acepta tanto `10` (`Integer`) como `\"30\"` (`String`).\n\n**Por qué fallan los demás:**\n- **`L3`:** `var a = 10` infiere `int`; no puede reasignarse un `String` (`\"30\"`).\n- **`L5`:** No se puede inicializar `var` con `null` sin casteo explícito.\n- **`L1`:** `var` solo está permitido en variables locales, nunca en atributos de instancia o clase.\n- **`L2`:** El parámetro `int x` y la variable local `var x` están en el mismo ámbito (redeclaración ilegal).",
               "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
             }
           ]
         },
         {
           "id": "ocp17-q50",
-          "title": "Examtopics #50",
+          "title": "ExamTopics #50",
           "difficulty": "medium",
           "multiSelect": false,
-          "source": "OCP17Study",
-          "questionEn": "Given the code fragment:\nwhat is the result?",
+          "source": "ExamTopics 1Z0-829",
+          "questionEn": "Given the code fragment:\n\nWhat is the result?",
           "code": [
-            "class Pet{",
-            "    String name;",
-            "",
-            "    public Pet(String namePet){",
-            "        this.name = namePet;",
-            "    }",
-            "}",
-            "",
-            "public class PreguntaCincuenta {",
-            "    public static void main(String[] args) {",
-            "        Pet p = new Pet(\"Dog\");",
-            "        Pet p1 = p;",
-            "        p1.name = \"Cat\";",
-            "        p = p1;",
-            "        System.out.println(p.name);",
-            "        p = null;",
-            "        System.out.println(p1.name);",
-            "    }",
-            "}"
+            "Pet p = new Pet(\"Dog\");",
+            "Pet p1 = p;",
+            "p1.name = \"Cat\";",
+            "p = p1;",
+            "System.out.println(p.name);",
+            "p = null;",
+            "System.out.println(p1.name);"
           ],
           "options": [
             {
               "key": "A",
-              "text": "Cat -\n\nDog"
+              "text": "Cat -\nDog"
             },
             {
               "key": "B",
-              "text": "Cat -\n\nCat"
+              "text": "Cat -\nCat"
             },
             {
               "key": "C",
-              "text": "Dog -\n\nDog"
+              "text": "Dog -\nDog"
             },
             {
               "key": "D",
@@ -1008,7 +950,7 @@
             },
             {
               "key": "E",
-              "text": "Cat -\n\nnull"
+              "text": "Cat -\nnull"
             }
           ],
           "correctAnswers": [
@@ -1016,28 +958,21 @@
           ],
           "playground": {
             "code": [
-              "class Pet{",
+              "class Pet {",
               "    String name;",
-              "",
-              "    public Pet(String namePet){",
-              "        this.name = namePet;",
-              "    }",
+              "    Pet(String name) { this.name = name; }",
               "}",
               "",
-              "public class PreguntaCincuenta {",
-              "    public static void main(String[] args) {",
-              "        Pet p = new Pet(\"Dog\");",
-              "        Pet p1 = p;",
-              "        p1.name = \"Cat\";",
-              "        p = p1;",
-              "        System.out.println(p.name);",
-              "        p = null;",
-              "        System.out.println(p1.name);",
-              "    }",
-              "}"
+              "Pet p = new Pet(\"Dog\");",
+              "Pet p1 = p;",
+              "p1.name = \"Cat\";",
+              "p = p1;",
+              "System.out.println(p.name);",
+              "p = null;",
+              "System.out.println(p1.name);"
             ],
             "expectedOutput": "Ejecuta en el sandbox para comprobar el resultado real con javac 17.",
-            "hint": "Pregunta #50 de tu repositorio OCP17Study. Presiona Submit Answer para ver la explicación."
+            "hint": "Pregunta #50 de ExamTopics 1Z0-829. Presiona Submit Answer para ver la explicación paso a paso."
           },
           "compilerSteps": [
             {
@@ -1047,13 +982,13 @@
               "explanation": "El código demuestra el comportamiento de las **referencias a objetos** en Java."
             },
             {
-              "line": 7,
+              "line": 3,
               "title": "Paso a paso",
               "javacStatus": "OK",
               "explanation": "1. `Pet p = new Pet(\"Dog\")` — se crea un objeto `Pet` con `name = \"Dog\"` y `p` apunta a él.\n2. `Pet p1 = p` — `p1` apunta al **mismo** objeto que `p`.\n3. `p1.name = \"Cat\"` — se modifica el atributo `name` del objeto compartido → ahora es `\"Cat\"`.\n4. `p = p1` — `p` sigue apuntando al mismo objeto (operación redundante).\n5. `System.out.println(p.name)` — imprime `\"Cat\"`.\n6. `p = null` — `p` ya no apunta al objeto, pero el objeto sigue existiendo (es referenciado por `p1`).\n7. `System.out.println(p1.name)` — imprime `\"Cat\"`."
             },
             {
-              "line": 14,
+              "line": 6,
               "title": "Resultado",
               "javacStatus": "OK",
               "explanation": "**Resultado**\n```java\nCat\nCat\n```\n\n**Concepto clave**\nEn Java, las variables de tipo objeto almacenan **referencias** (no el objeto en sí). Al asignar `p1 = p`, ambas variables apuntan al mismo objeto. Modificar el objeto a través de cualquiera de ellas afecta al objeto compartido. Asignar `null` a una referencia no afecta a las demás referencias al mismo objeto.",

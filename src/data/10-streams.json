@@ -168,35 +168,21 @@
     },
     {
       "themeId": "ch10-streams-examtopics",
-      "title": "Examtopics OCP17Study (7)",
+      "title": "ExamTopics 1Z0-829 (7)",
       "questions": [
         {
           "id": "ocp17-q08",
-          "title": "Examtopics #8",
+          "title": "ExamTopics #8",
           "difficulty": "medium",
           "multiSelect": false,
-          "source": "OCP17Study",
-          "questionEn": "Given the code fragment, what is the result?",
+          "source": "ExamTopics 1Z0-829",
+          "questionEn": "Given the code fragment:\n\nWhat is the result?",
           "code": [
-            "import java.util.List;",
-            "",
-            "/**",
-            " * @author David Navarrete",
-            " * @version 1.0",
-            " * ",
-            " * Esta clase es la encargada de contener todas las preguntas que existian en el examtopics desde la vista de programador.",
-            " * No incluye las preguntas teoricas, solo las preguntas de codigo.",
-            " */",
-            "public class PreguntaOcho {",
-            "",
-            "    public static void main(String[] args) {",
-            "       List<String> specialDays = List.of(\"NewYear\", \"Valentines\", \"Spring\",\"Labour\");",
-            "       System.out.print(\" \" + specialDays.stream().allMatch(s -> s.equals(\"Labour\")));",
-            "       System.out.print(\" \" + specialDays.stream().anyMatch(s -> s.equals(\"Labour\")));",
-            "       System.out.print(\" \" + specialDays.stream().noneMatch(s -> s.equals(\"Halloween\")));",
-            "       System.out.print(\" \"+ specialDays.stream().findFirst());",
-            "    }",
-            "}"
+            "List<String> specialDays = List.of(\"NewYear\",\"Valentines\",\"Spring\",\"Labour\");",
+            "System.out.print(specialDays.stream().allMatch(s ->s.equals(\"Labour\")));",
+            "System.out.print(\" \" + specialDays.stream().anyMatch(s ->s.equals(\"Labour\")));",
+            "System.out.print(\" \" + specialDays.stream().noneMatch(s -> s.equals(\"Halloween\")));",
+            "System.out.print(\" \" +specialDays.stream().findFirst());"
           ],
           "options": [
             {
@@ -221,28 +207,14 @@
           ],
           "playground": {
             "code": [
-              "import java.util.List;",
-              "",
-              "/**",
-              " * @author David Navarrete",
-              " * @version 1.0",
-              " * ",
-              " * Esta clase es la encargada de contener todas las preguntas que existian en el examtopics desde la vista de programador.",
-              " * No incluye las preguntas teoricas, solo las preguntas de codigo.",
-              " */",
-              "public class PreguntaOcho {",
-              "",
-              "    public static void main(String[] args) {",
-              "       List<String> specialDays = List.of(\"NewYear\", \"Valentines\", \"Spring\",\"Labour\");",
-              "       System.out.print(\" \" + specialDays.stream().allMatch(s -> s.equals(\"Labour\")));",
-              "       System.out.print(\" \" + specialDays.stream().anyMatch(s -> s.equals(\"Labour\")));",
-              "       System.out.print(\" \" + specialDays.stream().noneMatch(s -> s.equals(\"Halloween\")));",
-              "       System.out.print(\" \"+ specialDays.stream().findFirst());",
-              "    }",
-              "}"
+              "List<String> specialDays = List.of(\"NewYear\",\"Valentines\",\"Spring\",\"Labour\");",
+              "System.out.print(specialDays.stream().allMatch(s ->s.equals(\"Labour\")));",
+              "System.out.print(\" \" + specialDays.stream().anyMatch(s ->s.equals(\"Labour\")));",
+              "System.out.print(\" \" + specialDays.stream().noneMatch(s -> s.equals(\"Halloween\")));",
+              "System.out.print(\" \" +specialDays.stream().findFirst());"
             ],
             "expectedOutput": "Ejecuta en el sandbox para comprobar el resultado real con javac 17.",
-            "hint": "Pregunta #8 de tu repositorio OCP17Study. Presiona Submit Answer para ver la explicación."
+            "hint": "Pregunta #8 de ExamTopics 1Z0-829. Presiona Submit Answer para ver la explicación paso a paso."
           },
           "compilerSteps": [
             {
@@ -252,7 +224,7 @@
               "explanation": "Esta pregunta evalúa operaciones de terminal de Stream API."
             },
             {
-              "line": 11,
+              "line": 3,
               "title": "Análisis del código",
               "javacStatus": "OK",
               "explanation": "1. `allMatch(s -> s.equals(\"Labour\"))`: `false`, no todos los elementos son \"Labour\".\n2. `anyMatch(s -> s.equals(\"Labour\"))`: `true`, al menos uno lo es.\n3. `noneMatch(s -> s.equals(\"Halloween\"))`: `true`, ninguno es \"Halloween\".\n4. `findFirst()`: Devuelve `Optional[NewYear]`, el primer elemento.\n\nResultado: `false true true Optional[NewYear]`.",
@@ -262,25 +234,18 @@
         },
         {
           "id": "ocp17-q14",
-          "title": "Examtopics #14",
+          "title": "ExamTopics #14",
           "difficulty": "medium",
           "multiSelect": false,
-          "source": "OCP17Study",
-          "questionEn": "Given the code fragment, what is the result?",
+          "source": "ExamTopics 1Z0-829",
+          "questionEn": "Given:\n\nWhat is the result?",
           "code": [
-            "import java.util.Arrays;",
-            "import java.util.List;",
-            "import java.util.Map;",
-            "import java.util.function.Function;",
-            "import java.util.stream.Collectors;",
-            "",
-            "public class PreguntaCatorce {",
+            "public class Test {",
             "    public static void main(String[] args) {",
-            "        List<String> elements=",
-            "            Arrays.asList(\"car\",\"truck\",\"car\",",
-            "                    \"bicycle\",\"car\",\"truck\",\"motorcycle\");",
-            "        //primera pista aca, el Map contiene un String y un Long.",
-            "        Map<String, Long> outcome = ",
+            "        List<String> elements =",
+            "            Arrays.asList(\"car\", \"truck\", \"car\",",
+            "                          \"bicycle\", \"car\", \"truck\", \"motorcycle\");",
+            "        Map<String, Long> outcome =",
             "            elements.stream().collect(Collectors.groupingBy(Function.identity(), Collectors.counting()));",
             "        System.out.println(outcome);",
             "    }",
@@ -313,26 +278,19 @@
           ],
           "playground": {
             "code": [
-              "import java.util.Arrays;",
-              "import java.util.List;",
-              "import java.util.Map;",
-              "import java.util.function.Function;",
-              "import java.util.stream.Collectors;",
-              "",
-              "public class PreguntaCatorce {",
+              "public class Test {",
               "    public static void main(String[] args) {",
-              "        List<String> elements=",
-              "            Arrays.asList(\"car\",\"truck\",\"car\",",
-              "                    \"bicycle\",\"car\",\"truck\",\"motorcycle\");",
-              "        //primera pista aca, el Map contiene un String y un Long.",
-              "        Map<String, Long> outcome = ",
+              "        List<String> elements =",
+              "            Arrays.asList(\"car\", \"truck\", \"car\",",
+              "                          \"bicycle\", \"car\", \"truck\", \"motorcycle\");",
+              "        Map<String, Long> outcome =",
               "            elements.stream().collect(Collectors.groupingBy(Function.identity(), Collectors.counting()));",
               "        System.out.println(outcome);",
               "    }",
               "}"
             ],
             "expectedOutput": "Ejecuta en el sandbox para comprobar el resultado real con javac 17.",
-            "hint": "Pregunta #14 de tu repositorio OCP17Study. Presiona Submit Answer para ver la explicación."
+            "hint": "Pregunta #14 de ExamTopics 1Z0-829. Presiona Submit Answer para ver la explicación paso a paso."
           },
           "compilerSteps": [
             {
@@ -342,7 +300,7 @@
               "explanation": "Esta pregunta analiza la agrupación y conteo de elementos con `Stream` API."
             },
             {
-              "line": 9,
+              "line": 6,
               "title": "Análisis del código",
               "javacStatus": "OK",
               "explanation": "1. `groupingBy(Function.identity(), Collectors.counting())` agrupa por el valor del elemento y cuenta las apariciones de cada uno en la lista original:\n- \"car\": 3\n- \"truck\": 2\n- \"bicycle\": 1\n- \"motorcycle\": 1\n2. El resultado es un mapa con estas claves y frecuencias.",
@@ -352,51 +310,34 @@
         },
         {
           "id": "ocp17-q22",
-          "title": "Examtopics #22",
+          "title": "ExamTopics #22",
           "difficulty": "medium",
           "multiSelect": false,
-          "source": "OCP17Study",
-          "questionEn": "Given the code fragment:\nWhich code fragment returns different values?",
+          "source": "ExamTopics 1Z0-829",
+          "questionEn": "Given the code fragment:\n\nWhich code fragment returns different values?",
           "code": [
-            "import java.util.List;",
-            "",
-            "public class PreguntaVeintidos {",
-            "    ",
-            "    public static void main(String[] args) {",
-            "        List<Integer> listOfNumbers = List.of(1,2,3,4,5,6,7,8,9,10);",
-            "        int sumA = listOfNumbers.stream().reduce(0,Integer::sum) + 5;",
-            "        int sumB = listOfNumbers.parallelStream().reduce(0,Integer::sum) + 5;",
-            "        int sumC = listOfNumbers.parallelStream().reduce((m,n) ->m+n).orElse(5)+5;",
-            "        int sumD = listOfNumbers.parallelStream().reduce(5,Integer::sum);",
-            "        int sumE = listOfNumbers.stream().reduce(5,(a,b) -> a+b);",
-            "        System.out.println(\"A: \"+sumA);",
-            "        System.out.println(\"B: \"+sumB);",
-            "        System.out.println(\"C: \"+sumC);",
-            "        System.out.println(\"D: \"+sumD); //esta es",
-            "        System.out.println(\"E: \"+sumE);",
-            "    }",
-            "}"
+            "List<Integer> listOfNumbers = List.of(1, 2, 3, 4, 5, 6, 7, 8, 9, 10);"
           ],
           "options": [
             {
               "key": "A",
-              "text": "int sum = listOfNumber.stream().reduce(0,Integer::sum) +5;"
+              "text": "int sum = listOfNumbers.stream().reduce(0, Integer::sum) + 5;"
             },
             {
               "key": "B",
-              "text": "int sum = listOfNumber.parallelStream().reduce(0, Integer::sum)+5;"
+              "text": "int sum = listOfNumbers.parallelStream().reduce(0, Integer::sum) + 5 ;"
             },
             {
               "key": "C",
-              "text": "int sum = listOfNumber.parallelStream().reduce((m,n)->m+n).orElse(5)+5;"
+              "text": "int sum = listOfNumbers.parallelStream().reduce((m, n) -> m + n).orElse(5) + 5;"
             },
             {
               "key": "D",
-              "text": "int sum = listOfNumber.parallelStream().reduce(5,Integer::sum);"
+              "text": "int sum = listOfNumbers.parallelStream().reduce(5, Integer::sum);"
             },
             {
               "key": "E",
-              "text": "int sum = listOfNumber.stream().reduce(5,(a,b)->a+b);"
+              "text": "int sum = listOfNumbers.stream().reduce(5, (a, b) -> a+ b);"
             }
           ],
           "correctAnswers": [
@@ -404,27 +345,15 @@
           ],
           "playground": {
             "code": [
-              "import java.util.List;",
-              "",
-              "public class PreguntaVeintidos {",
-              "    ",
-              "    public static void main(String[] args) {",
-              "        List<Integer> listOfNumbers = List.of(1,2,3,4,5,6,7,8,9,10);",
-              "        int sumA = listOfNumbers.stream().reduce(0,Integer::sum) + 5;",
-              "        int sumB = listOfNumbers.parallelStream().reduce(0,Integer::sum) + 5;",
-              "        int sumC = listOfNumbers.parallelStream().reduce((m,n) ->m+n).orElse(5)+5;",
-              "        int sumD = listOfNumbers.parallelStream().reduce(5,Integer::sum);",
-              "        int sumE = listOfNumbers.stream().reduce(5,(a,b) -> a+b);",
-              "        System.out.println(\"A: \"+sumA);",
-              "        System.out.println(\"B: \"+sumB);",
-              "        System.out.println(\"C: \"+sumC);",
-              "        System.out.println(\"D: \"+sumD); //esta es",
-              "        System.out.println(\"E: \"+sumE);",
-              "    }",
-              "}"
+              "List<Integer> listOfNumbers = List.of(1, 2, 3, 4, 5, 6, 7, 8, 9, 10);",
+              "System.out.println(\"stream +5: \" + (listOfNumbers.stream().reduce(0, Integer::sum) + 5));",
+              "System.out.println(\"parallel +5: \" + (listOfNumbers.parallelStream().reduce(0, Integer::sum) + 5));",
+              "System.out.println(\"parallel orElse +5: \" + (listOfNumbers.parallelStream().reduce((m, n) -> m + n).orElse(5) + 5));",
+              "System.out.println(\"parallel identity=5: \" + listOfNumbers.parallelStream().reduce(5, Integer::sum));",
+              "System.out.println(\"sequential identity=5: \" + listOfNumbers.stream().reduce(5, (a, b) -> a + b));"
             ],
             "expectedOutput": "Ejecuta en el sandbox para comprobar el resultado real con javac 17.",
-            "hint": "Pregunta #22 de tu repositorio OCP17Study. Presiona Submit Answer para ver la explicación."
+            "hint": "Pregunta #22 de ExamTopics 1Z0-829. Presiona Submit Answer para ver la explicación paso a paso."
           },
           "compilerSteps": [
             {
@@ -434,7 +363,7 @@
               "explanation": "Esta pregunta analiza la operación `reduce` en streams paralelos y secuenciales, enfocándose en la importancia de usar un elemento identidad neutro."
             },
             {
-              "line": 10,
+              "line": 1,
               "title": "Análisis del código",
               "javacStatus": "OK",
               "explanation": "La suma de los números del 1 al 10 es 55.\n\n- `sumA`, `sumB`, `sumC` y `sumE` producen 60 (55 + 5).\n- En `sumD`: `listOfNumbers.parallelStream().reduce(5, Integer::sum);`\n- En un stream paralelo, la operación se divide en múltiples hilos. El elemento de identidad (`5`) se aplica a **cada sub-tarea** (hilo) que procesa una parte de la lista y luego se vuelve a aplicar al combinar los resultados parciales.\n- Como `5` no es el elemento identidad neutro para la suma (que debería ser `0`), el resultado se desvía drásticamente y produce un valor incorrecto (mucho mayor de 60).\n\nPor ende, `sumD` devuelve un valor diferente.",
@@ -444,35 +373,27 @@
         },
         {
           "id": "ocp17-q33",
-          "title": "Examtopics #33",
+          "title": "ExamTopics #33",
           "difficulty": "medium",
           "multiSelect": false,
-          "source": "OCP17Study",
-          "questionEn": "Given the enum Desig and the code fragment, what is the result?",
+          "source": "ExamTopics 1Z0-829",
+          "questionEn": "Given:\n\nand the code fragment:\n\nWhat is the result?",
           "code": [
-            "import java.util.Arrays;",
+            "public enum Desig {",
+            "    CEO('A'), CMO('B'), CTO('C'), CFO('D');",
+            "    char c;",
+            "    private Desig(char c) {",
+            "        this.c = c;",
+            "    }",
+            "}",
             "",
-            "public class PreguntaTreintaitres {",
-            "    public static enum Desig{",
-            "        CEO('A'),CMO('B'),CTO('C'),CFO('D');",
-            "        char c;",
-            "        private Desig(char c){",
-            "            this.c = c;",
-            "        }",
-            "    }",
-            "    public static void pregunta(){",
-            "        Arrays.stream(Desig.values()).dropWhile(s ->s.equals(Desig.CMO));",
-            "        switch(Desig.valueOf(\"CMO\")){",
-            "            case CEO -> System.out.println(\"Executive\");",
-            "            case CMO -> System.out.println(\"Marketing\");",
-            "            case CFO -> System.out.println(\"Finance\");",
-            "            case CTO -> System.out.println(\"Technical\");",
-            "            default -> System.out.println(\"UnDefined\");",
-            "        }",
-            "    }",
-            "    public static void main(String[] args) {",
-            "        pregunta();",
-            "    }",
+            "Arrays.stream(Desig.values()).dropWhile(s -> s.equals(Desig.CMO));",
+            "switch (Desig.valueOf(\"CMO\")) {",
+            "    case CEO -> System.out.println(\"Executive\");",
+            "    case CMO -> System.out.println(\"Marketing\");",
+            "    case CFO -> System.out.println(\"Finance\");",
+            "    case CTO -> System.out.println(\"Technical\");",
+            "    default -> System.out.println(\"UnDefined\");",
             "}"
           ],
           "options": [
@@ -482,11 +403,11 @@
             },
             {
               "key": "B",
-              "text": "Marketing -\n\nFinance-\nTechnical"
+              "text": "Marketing -\nFinance -\nTechnical"
             },
             {
               "key": "C",
-              "text": "Marketing-\nUndefined"
+              "text": "Marketing -\nUnDefined"
             },
             {
               "key": "D",
@@ -498,33 +419,25 @@
           ],
           "playground": {
             "code": [
-              "import java.util.Arrays;",
+              "public enum Desig {",
+              "    CEO('A'), CMO('B'), CTO('C'), CFO('D');",
+              "    char c;",
+              "    private Desig(char c) {",
+              "        this.c = c;",
+              "    }",
+              "}",
               "",
-              "public class PreguntaTreintaitres {",
-              "    public static enum Desig{",
-              "        CEO('A'),CMO('B'),CTO('C'),CFO('D');",
-              "        char c;",
-              "        private Desig(char c){",
-              "            this.c = c;",
-              "        }",
-              "    }",
-              "    public static void pregunta(){",
-              "        Arrays.stream(Desig.values()).dropWhile(s ->s.equals(Desig.CMO));",
-              "        switch(Desig.valueOf(\"CMO\")){",
-              "            case CEO -> System.out.println(\"Executive\");",
-              "            case CMO -> System.out.println(\"Marketing\");",
-              "            case CFO -> System.out.println(\"Finance\");",
-              "            case CTO -> System.out.println(\"Technical\");",
-              "            default -> System.out.println(\"UnDefined\");",
-              "        }",
-              "    }",
-              "    public static void main(String[] args) {",
-              "        pregunta();",
-              "    }",
+              "Arrays.stream(Desig.values()).dropWhile(s -> s.equals(Desig.CMO));",
+              "switch (Desig.valueOf(\"CMO\")) {",
+              "    case CEO -> System.out.println(\"Executive\");",
+              "    case CMO -> System.out.println(\"Marketing\");",
+              "    case CFO -> System.out.println(\"Finance\");",
+              "    case CTO -> System.out.println(\"Technical\");",
+              "    default -> System.out.println(\"UnDefined\");",
               "}"
             ],
             "expectedOutput": "Ejecuta en el sandbox para comprobar el resultado real con javac 17.",
-            "hint": "Pregunta #33 de tu repositorio OCP17Study. Presiona Submit Answer para ver la explicación."
+            "hint": "Pregunta #33 de ExamTopics 1Z0-829. Presiona Submit Answer para ver la explicación paso a paso."
           },
           "compilerSteps": [
             {
@@ -534,7 +447,7 @@
               "explanation": "Esta pregunta evalúa los enums, el uso del switch moderno y la falta de operaciones terminales en streams."
             },
             {
-              "line": 13,
+              "line": 9,
               "title": "Análisis del código",
               "javacStatus": "OK",
               "explanation": "1. La línea `Arrays.stream(Desig.values()).dropWhile(s -> s.equals(Desig.CMO));` crea un stream intermedio. Sin embargo, **no tiene una operación terminal** (como `collect()`, `forEach()`, etc.), por lo que el stream nunca se ejecuta ni tiene efecto colateral alguno.\n2. `switch(Desig.valueOf(\"CMO\"))` evalúa el valor enum correspondiente a la cadena \"CMO\", que es la constante `CMO`.\n3. Al coincidir con `case CMO`, se ejecuta e imprime \"Marketing\".",
@@ -544,31 +457,26 @@
         },
         {
           "id": "ocp17-q38",
-          "title": "Examtopics #38",
+          "title": "ExamTopics #38",
           "difficulty": "medium",
           "multiSelect": false,
-          "source": "OCP17Study",
-          "questionEn": "Given:\nwhat is the result?",
+          "source": "ExamTopics 1Z0-829",
+          "questionEn": "Given:\n\nWhat is the result?",
           "code": [
-            "import java.util.List;",
-            "",
-            "public class PreguntaTreintaiOcho {",
-            "",
+            "public class Test {",
             "    public String attach1(List<String> data) {",
-            "        return data.parallelStream().reduce(\"w\", (n, m) -> n + m, String::concat);",
+            "        return data.parallelStream().reduce(\"w\", (n,m) -> n+m, String::concat);",
             "    }",
-            "",
             "    public String attach2(List<String> data) {",
-            "        //return data.parallelStream().reduce((1, p)-> 1+p).get(); //esta linea de error de compilacion.",
-            "        return data.parallelStream().reduce((s1,s2)->s1+s2).get();",
+            "        return data.parallelStream().reduce((l, p)-> l+p).get();",
             "    }",
             "",
             "    public static void main(String[] args) {",
-            "        PreguntaTreintaiOcho t = new PreguntaTreintaiOcho();",
-            "        var list = List.of(\"Table\",\"Chair\");",
+            "        Test t = new Test();",
+            "        var list = List.of(\"Table\", \"Chair\");",
             "        String x= t.attach1(list);",
             "        String y= t.attach2(list);",
-            "        System.out.print(x+\" \"+y);",
+            "        System.out.print(x+ \" \"+y);",
             "    }",
             "}"
           ],
@@ -595,109 +503,91 @@
             }
           ],
           "correctAnswers": [
-            "A"
+            "B"
           ],
           "playground": {
             "code": [
-              "import java.util.List;",
-              "",
-              "public class PreguntaTreintaiOcho {",
-              "",
+              "public class Test {",
               "    public String attach1(List<String> data) {",
-              "        return data.parallelStream().reduce(\"w\", (n, m) -> n + m, String::concat);",
+              "        return data.parallelStream().reduce(\"w\", (n,m) -> n+m, String::concat);",
               "    }",
-              "",
               "    public String attach2(List<String> data) {",
-              "        //return data.parallelStream().reduce((1, p)-> 1+p).get(); //esta linea de error de compilacion.",
-              "        return data.parallelStream().reduce((s1,s2)->s1+s2).get();",
+              "        return data.parallelStream().reduce((l, p)-> l+p).get();",
               "    }",
               "",
               "    public static void main(String[] args) {",
-              "        PreguntaTreintaiOcho t = new PreguntaTreintaiOcho();",
-              "        var list = List.of(\"Table\",\"Chair\");",
+              "        Test t = new Test();",
+              "        var list = List.of(\"Table\", \"Chair\");",
               "        String x= t.attach1(list);",
               "        String y= t.attach2(list);",
-              "        System.out.print(x+\" \"+y);",
+              "        System.out.print(x+ \" \"+y);",
               "    }",
               "}"
             ],
             "expectedOutput": "Ejecuta en el sandbox para comprobar el resultado real con javac 17.",
-            "hint": "Pregunta #38 de tu repositorio OCP17Study. Presiona Submit Answer para ver la explicación."
+            "hint": "Pregunta #38 de ExamTopics 1Z0-829. Presiona Submit Answer para ver la explicación paso a paso."
           },
           "compilerSteps": [
             {
               "line": 1,
-              "title": "Análisis — Pregunta #38",
-              "javacStatus": "ERROR",
-              "explanation": "**Mini Resumen**\n\nPara el código original y exacto que me mostraste al principio, la respuesta correcta es la **A (Compilation fails)**. La opción D es incorrecta porque el código nunca logra construirse para llegar a ejecutarse.\n\nAquí te explico la trampa del examen y por qué la imagen marca otra opción.\n\n**¿Por qué la A y no la D?**\n\nComo descubrimos en el paso anterior, intentar usar un número como nombre de parámetro en la Lambda `(1, p) -> 1+p` viola las reglas básicas de sintaxis de Java. El compilador detecta esto de inmediato y detiene el proceso.\n\nPara que la respuesta fuera la **D (RuntimeException)**, el código tendría que compilar perfectamente pero fallar mientras está funcionando (por ejemplo, intentando hacer un `.get()` a un `Optional` vacío).\n\n**El misterio de la opción B (Most Voted)**\n\nEn los simuladores de la OCP, es muy común encontrar preguntas mal transcritas o con \"typos\" involuntarios. La comunidad suele votar asumiendo que el error de sintaxis fue una equivocación de quien escribió la pregunta y se enfocan en evaluar la lógica real: los *streams*.\n\nSi evaluamos el código **corregido** (donde `attach2` sí compila), el comportamiento es exactamente el de la opción **B**:\n\n- **El cálculo de `x` (`attach1`):** La regla de oro del `parallelStream()` con un valor de identidad (`\"w\"`) es que la identidad se aplica a *cada* hilo de trabajo de forma independiente. Un hilo toma `\"Table\"` y le antepone la `\"w\"` (`\"wTable\"`). Otro hilo toma `\"Chair\"` y hace lo mismo (`\"wChair\"`). Finalmente, el combinador los une resultando en **`\"wTablewChair\"`**.\n- **El cálculo de `y` (`attach2`):** Como no hay valor de identidad, el método `reduce` simplemente concatena los elementos tal cual vienen, resultando en **`\"TableChair\"`**.\n\nAl imprimir `x + \" \" + y`, el resultado exacto es `wTablewChair TableChair`.\n\n**Conclusión para tu estudio:** Si en el examen oficial ves un error de sintaxis descarado como el de la variable `1`, marca \"Compilation fails\" con confianza. Si ves que compila, ten mucho cuidado con cómo se comporta la identidad en los *streams* paralelos.",
+              "title": "Comportamiento de `reduce` en `parallelStream()`",
+              "javacStatus": "OK",
+              "explanation": "El código compila y ejecuta correctamente:\n\n1. **`attach1(list)`:**\n`data.parallelStream().reduce(\"w\", (n, m) -> n + m, String::concat)`\n- El primer parámetro `\"w\"` actúa como valor identidad para **cada subtarea** del stream paralelo (aunque matemáticamente `\"w\"` no sea una identidad neutra para concatenación).\n- La subtarea de `\"Table\"` produce `\"w\" + \"Table\" = \"wTable\"` y la de `\"Chair\"` produce `\"w\" + \"Chair\" = \"wChair\"`.\n- El *combiner* `String::concat` une los resultados parciales en orden → **`wTablewChair`**.\n2. **`attach2(list)`:**\n`data.parallelStream().reduce((l, p) -> l + p).get()`\n- Esta sobrecarga de `reduce` no usa identidad; combina `\"Table\"` y `\"Chair\"` y devuelve `Optional.of(\"TableChair\")`. `.get()` extrae **`TableChair`**.\n\nResultado final impreso: **`wTablewChair TableChair`**.",
               "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
             }
           ]
         },
         {
           "id": "ocp17-q47",
-          "title": "Examtopics #47",
+          "title": "ExamTopics #47",
           "difficulty": "medium",
           "multiSelect": false,
-          "source": "OCP17Study",
-          "questionEn": "Given:\nwhats is the result?",
+          "source": "ExamTopics 1Z0-829",
+          "questionEn": "Given:\n\nand the code fragment:\n\nWhat is the result?",
           "code": [
-            "import java.util.DoubleSummaryStatistics;",
-            "import java.util.List;",
-            "import java.util.stream.Collectors;",
-            "",
             "class Product {",
-            "",
-            "    String name;",
-            "    double price;",
-            "",
+            "    String name; double price;",
             "    Product(String s, double d) {",
             "        this.name = s;",
             "        this.price = d;",
             "    }",
             "}",
-            "",
             "class ElectricProduct extends Product {",
-            "",
             "    ElectricProduct(String name, double price) {",
             "        super(name, price);",
             "    }",
             "}",
             "",
-            "public class PreguntaCuarentaySiete {",
+            "List<Product> p = List.of(",
+            "    new ElectricProduct(\"CellPhone\",100),",
+            "    new ElectricProduct(\"ToyCar\",90),",
+            "    new ElectricProduct(\"Motor\",200),",
+            "    new ElectricProduct(\"Fan\",300)",
+            ");",
             "",
-            "    public static void main(String[] args) {",
-            "        List<Product> p = List.of(",
-            "                new ElectricProduct(\"CellPhone\", 100),",
-            "                new ElectricProduct(\"Toycar\", 90),",
-            "                new ElectricProduct(\"Motor\", 200),",
-            "                new ElectricProduct(\"Fan\", 300)",
-            "        );",
-            "",
-            "        DoubleSummaryStatistics sts = p.stream().filter(a -> a instanceof ElectricProduct).collect(Collectors.summarizingDouble(a -> a.price));",
-            "        String s1 = p.stream().filter(a -> a instanceof Product).collect(Collectors.mapping(p2 -> p2.name, Collectors.joining(\",\")));",
-            "",
-            "        System.out.println(sts.getMax());",
-            "        System.out.println(s1);",
-            "    }",
-            "}"
+            "DoubleSummaryStatistics sts = p.stream().filter(a -> a instanceof ElectricProduct)",
+            "                                        .collect(Collectors.summarizingDouble(a -> a.price));",
+            "String s1 = p.stream().filter(a -> a instanceof Product)",
+            "                      .collect(Collectors.mapping(p2 -> p2.name, Collectors.joining(\",\")));",
+            "System.out.println(sts.getMax());",
+            "System.out.println(s1);"
           ],
           "options": [
             {
               "key": "A",
-              "text": "100.00\n\nCellPhone,ToyCar,Motor,Fan"
+              "text": "100.00\nCellPhone,ToyCar,Motor,Fan"
             },
             {
               "key": "B",
-              "text": "100.00\n\nCellPhone,Toycar"
+              "text": "100.00\nCellPhone,ToyCar"
             },
             {
               "key": "C",
-              "text": "300.00\n\nCellPhone,ToyCar"
+              "text": "300.00\nCellPhone,ToyCar"
             },
             {
               "key": "D",
-              "text": "300.00\n\nCellPhone,ToyCar,Motor,Fan"
+              "text": "300.00\nCellPhone,ToyCar,Motor,Fan"
             }
           ],
           "correctAnswers": [
@@ -705,48 +595,35 @@
           ],
           "playground": {
             "code": [
-              "import java.util.DoubleSummaryStatistics;",
-              "import java.util.List;",
-              "import java.util.stream.Collectors;",
-              "",
               "class Product {",
-              "",
-              "    String name;",
-              "    double price;",
-              "",
+              "    String name; double price;",
               "    Product(String s, double d) {",
               "        this.name = s;",
               "        this.price = d;",
               "    }",
               "}",
-              "",
               "class ElectricProduct extends Product {",
-              "",
               "    ElectricProduct(String name, double price) {",
               "        super(name, price);",
               "    }",
               "}",
               "",
-              "public class PreguntaCuarentaySiete {",
+              "List<Product> p = List.of(",
+              "    new ElectricProduct(\"CellPhone\",100),",
+              "    new ElectricProduct(\"ToyCar\",90),",
+              "    new ElectricProduct(\"Motor\",200),",
+              "    new ElectricProduct(\"Fan\",300)",
+              ");",
               "",
-              "    public static void main(String[] args) {",
-              "        List<Product> p = List.of(",
-              "                new ElectricProduct(\"CellPhone\", 100),",
-              "                new ElectricProduct(\"Toycar\", 90),",
-              "                new ElectricProduct(\"Motor\", 200),",
-              "                new ElectricProduct(\"Fan\", 300)",
-              "        );",
-              "",
-              "        DoubleSummaryStatistics sts = p.stream().filter(a -> a instanceof ElectricProduct).collect(Collectors.summarizingDouble(a -> a.price));",
-              "        String s1 = p.stream().filter(a -> a instanceof Product).collect(Collectors.mapping(p2 -> p2.name, Collectors.joining(\",\")));",
-              "",
-              "        System.out.println(sts.getMax());",
-              "        System.out.println(s1);",
-              "    }",
-              "}"
+              "DoubleSummaryStatistics sts = p.stream().filter(a -> a instanceof ElectricProduct)",
+              "                                        .collect(Collectors.summarizingDouble(a -> a.price));",
+              "String s1 = p.stream().filter(a -> a instanceof Product)",
+              "                      .collect(Collectors.mapping(p2 -> p2.name, Collectors.joining(\",\")));",
+              "System.out.println(sts.getMax());",
+              "System.out.println(s1);"
             ],
             "expectedOutput": "Ejecuta en el sandbox para comprobar el resultado real con javac 17.",
-            "hint": "Pregunta #47 de tu repositorio OCP17Study. Presiona Submit Answer para ver la explicación."
+            "hint": "Pregunta #47 de ExamTopics 1Z0-829. Presiona Submit Answer para ver la explicación paso a paso."
           },
           "compilerSteps": [
             {
@@ -756,13 +633,13 @@
               "explanation": "Se tiene una lista de `Product` (cuyas instancias son todas `ElectricProduct`)."
             },
             {
-              "line": 14,
+              "line": 10,
               "title": "Primer stream",
               "javacStatus": "OK",
               "explanation": "```java\np.stream()\n    .filter(a -> a instanceof ElectricProduct)\n    .collect(Collectors.summarizingDouble(a -> a.price));\n```\n- Todos los elementos son `ElectricProduct`, así que todos pasan el filtro.\n- `Collectors.summarizingDouble` calcula estadísticas sobre los precios: {100, 90, 200, 300}.\n- `sts.getMax()` devuelve el valor máximo: `300.0`."
             },
             {
-              "line": 27,
+              "line": 18,
               "title": "Segundo stream",
               "javacStatus": "OK",
               "explanation": "**Segundo stream**\n```java\np.stream()\n    .filter(a -> a instanceof Product)\n    .collect(Collectors.mapping(p2 -> p2.name, Collectors.joining(\",\")));\n```\n- Todos los elementos son `Product` (o subclase), así que todos pasan el filtro.\n- `Collectors.mapping` extrae el nombre de cada producto y `Collectors.joining(\",\")` los concatena separados por coma.\n- Resultado: `\"CellPhone,Toycar,Motor,Fan\"`.\n\n**Resultado final**\nSe imprime:\n```java\n300.0\nCellPhone,Toycar,Motor,Fan\n```",
@@ -772,37 +649,25 @@
         },
         {
           "id": "ocp17-q48",
-          "title": "Examtopics #48",
+          "title": "ExamTopics #48",
           "difficulty": "medium",
           "multiSelect": false,
-          "source": "OCP17Study",
-          "questionEn": "Given the code fragment:\nwhich action sorts the book list?",
+          "source": "ExamTopics 1Z0-829",
+          "questionEn": "Given the code fragment:\n\nWhich action sorts the book list?",
           "code": [
-            "import java.util.ArrayList;",
-            "import java.util.List;",
-            "",
-            "class Book{",
+            "class Book {",
             "    String author;",
             "    String title;",
-            "    Book(String authorName, String title){",
+            "    Book(String authorName, String title) {",
             "        this.author = authorName;",
             "        this.title = title;",
             "    }",
-            "",
-            "    @Override",
-            "    public String toString() {",
-            "        return \"{author='\"+author+\"',title='\"+title+\"'}\";",
-            "    }",
-            "    ",
             "}",
-            "public class PreguntaCuarentayOcho {",
-            "    @SuppressWarnings(\"unchecked\")",
+            "",
+            "class SortBook {",
             "    public static void main(String[] args) {",
-            "        List<Book> books = new ArrayList<>(List.of(",
-            "            new Book(\"A1\",\"T1\"),",
-            "            new Book(\"A2\",\"T2\"),",
-            "            new Book(\"A1\",\"T2\")));//line n1",
-            "        books.sort((Book a, Book b) -> a.title.compareTo((String) b.title)); //line n2",
+            "        List books = List.of(new Book(\"A1\",\"T1\"), new Book(\"A2\", \"T2\"), new Book(\"A1\",\"T2\")); // Line n1",
+            "        books.sort((Book a, Book b) -> a.title.compareTo(b.title));         // Line n2",
             "        System.out.println(books);",
             "    }",
             "}"
@@ -810,11 +675,11 @@
           "options": [
             {
               "key": "A",
-              "text": "At line n2 , replace books.sort() with books.stream().sort()."
+              "text": "At Line n2, replace books.sort() with books.stream().sort()."
             },
             {
               "key": "B",
-              "text": "At line n1, convert books type to mutable ArrayList type."
+              "text": "At Line n1, convert books type to mutable ArrayList type."
             },
             {
               "key": "C",
@@ -822,7 +687,7 @@
             },
             {
               "key": "D",
-              "text": "at Line n1, convert books type to mutable array type."
+              "text": "At Line n1, convert books type to mutable array type."
             }
           ],
           "correctAnswers": [
@@ -830,56 +695,32 @@
           ],
           "playground": {
             "code": [
-              "import java.util.ArrayList;",
-              "import java.util.List;",
-              "",
-              "class Book{",
+              "class Book {",
               "    String author;",
               "    String title;",
-              "    Book(String authorName, String title){",
+              "    Book(String authorName, String title) {",
               "        this.author = authorName;",
               "        this.title = title;",
               "    }",
-              "",
-              "    @Override",
-              "    public String toString() {",
-              "        return \"{author='\"+author+\"',title='\"+title+\"'}\";",
-              "    }",
-              "    ",
               "}",
-              "public class PreguntaCuarentayOcho {",
-              "    @SuppressWarnings(\"unchecked\")",
+              "",
+              "class SortBook {",
               "    public static void main(String[] args) {",
-              "        List<Book> books = new ArrayList<>(List.of(",
-              "            new Book(\"A1\",\"T1\"),",
-              "            new Book(\"A2\",\"T2\"),",
-              "            new Book(\"A1\",\"T2\")));//line n1",
-              "        books.sort((Book a, Book b) -> a.title.compareTo((String) b.title)); //line n2",
+              "        List books = List.of(new Book(\"A1\",\"T1\"), new Book(\"A2\", \"T2\"), new Book(\"A1\",\"T2\")); // Line n1",
+              "        books.sort((Book a, Book b) -> a.title.compareTo(b.title));         // Line n2",
               "        System.out.println(books);",
               "    }",
               "}"
             ],
             "expectedOutput": "Ejecuta en el sandbox para comprobar el resultado real con javac 17.",
-            "hint": "Pregunta #48 de tu repositorio OCP17Study. Presiona Submit Answer para ver la explicación."
+            "hint": "Pregunta #48 de ExamTopics 1Z0-829. Presiona Submit Answer para ver la explicación paso a paso."
           },
           "compilerSteps": [
             {
               "line": 1,
-              "title": "Análisis del código",
+              "title": "Por qué falla el código original y cómo se corrige",
               "javacStatus": "OK",
-              "explanation": "Se crea una lista mutable de libros a partir de `List.of(...)` (que devuelve una lista inmutable) envuelta en un `new ArrayList<>(...)`."
-            },
-            {
-              "line": 10,
-              "title": "Ordenamiento",
-              "javacStatus": "OK",
-              "explanation": "```java\nbooks.sort((Book a, Book b) -> a.title.compareTo((String) b.title));\n```\n- El comparador ordena los libros por `title` (de tipo `String`).\n- El casteo `(String) b.title` es redundante ya que `title` ya es `String`, pero es válido.\n- `String.compareTo()` ordena alfabéticamente.\n- `\"T1\"` es menor que `\"T2\"`.\n- Los dos libros con título `\"T2\"` mantienen su orden relativo (el método `sort` es estable)."
-            },
-            {
-              "line": 20,
-              "title": "Resultado",
-              "javacStatus": "OK",
-              "explanation": "Lista ordenada por título:\n```java\n[{author='A1',title='T1'}, {author='A2',title='T2'}, {author='A1',title='T2'}]\n```",
+              "explanation": "1. **En Line n1:** `List books = List.of(...)` declara un `List` **raw** (sin genérico `<Book>`) y además crea una **lista inmutable**.\n2. **En Line n2:** Al ser `books` un tipo *raw*, `books.sort((Book a, Book b) -> ...)` ni siquiera compila (`incompatible parameter types in lambda expression`, porque `List.sort` espera `Object`). Incluso si fuera `List<Book>`, `List.of(...)` lanzaría `UnsupportedOperationException` en tiempo de ejecución al intentar ordenarla *in-place*.\n3. **Descartando las otras opciones:** `Stream` no tiene método `sort()` (se llama `sorted()`), `String` usa `compareTo()` (no `compare()`), y un array nativo no tiene método `.sort(...)`.\n4. **Solución:** Convertir `books` en **Line n1** a un `ArrayList` mutable (por ejemplo, `List<Book> books = new ArrayList<>(List.of(...));`).",
               "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
             }
           ]

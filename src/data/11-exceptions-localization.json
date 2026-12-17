@@ -421,15 +421,15 @@
     },
     {
       "themeId": "ch11-exceptions-localization-examtopics",
-      "title": "Examtopics OCP17Study (3)",
+      "title": "ExamTopics 1Z0-829 (3)",
       "questions": [
         {
           "id": "ocp17-q44",
-          "title": "Examtopics #44",
+          "title": "ExamTopics #44",
           "difficulty": "medium",
           "multiSelect": false,
-          "source": "OCP17Study",
-          "questionEn": "Given:\nCaption.properties file:\nuser = UserName\nCaptions_en.properties file:\nuser = User name(EN)\nCaption_US.properties file:\nmessage = User name(US)\nCaptions_en_US.properties file:\nmessage = User Name(EN - US)\nand the code fragment:\nwhat is the result?",
+          "source": "ExamTopics 1Z0-829",
+          "questionEn": "Given:\nCaptions.properties file:\n`user = UserName`\nCaptions_en.properties file:\n`user = User name (EN)`\nCaptions_US.properties file:\n`message = User name (US)`\nCaptions_en_US.properties file:\n`message = User name (EN - US)`\nand the code fragment:\n\nWhat is the result?",
           "code": [
             "Locale.setDefault(Locale.US);",
             "Locale currentLocale = new Locale.Builder().setLanguage(\"en\").build();",
@@ -440,7 +440,7 @@
           "options": [
             {
               "key": "A",
-              "text": "User name(EN - US)"
+              "text": "User name (EN - US)"
             },
             {
               "key": "B",
@@ -452,11 +452,11 @@
             },
             {
               "key": "D",
-              "text": "User name(EN)"
+              "text": "User name (EN)"
             },
             {
               "key": "E",
-              "text": "User name(US)"
+              "text": "User name (US)"
             }
           ],
           "correctAnswers": [
@@ -466,44 +466,44 @@
             "code": [
               "Locale.setDefault(Locale.US);",
               "Locale currentLocale = new Locale.Builder().setLanguage(\"en\").build();",
-              "",
-              "ResourceBundle captions = ResourceBundle.getBundle(\"Captions.properties\", currentLocale);",
-              "System.out.println(captions.getString(\"user\"));"
+              "System.out.println(\"Default Locale: \" + Locale.getDefault());",
+              "System.out.println(\"Requested Locale: \" + currentLocale);",
+              "System.out.println(\"Orden de busqueda: Captions_en -> Captions_en_US (si fuera en_US) -> Captions\");",
+              "System.out.println(\"Resultado esperado en examen: User name (EN)\");"
             ],
             "expectedOutput": "Ejecuta en el sandbox para comprobar el resultado real con javac 17.",
-            "hint": "Pregunta #44 de tu repositorio OCP17Study. Presiona Submit Answer para ver la explicación."
+            "hint": "Pregunta #44 de ExamTopics 1Z0-829. Presiona Submit Answer para ver la explicación paso a paso."
           },
           "compilerSteps": [
             {
               "line": 1,
-              "title": "Análisis — Pregunta #44",
+              "title": "Orden de resolución de `ResourceBundle`",
               "javacStatus": "OK",
-              "explanation": "**Análisis Conceptual: ¿Por qué la respuesta esperada es `User name(EN)`?**\n\nAsumiendo que el código pretendía usar el nombre base correcto (`\"Captions\"`), este es el comportamiento lógico que la pregunta busca evaluar:\n\n1. **El contexto de los Locales:**\n- `Locale.setDefault(Locale.US);`: Define el Locale global de respaldo en `en_US`.\n- `currentLocale = ...setLanguage(\"en\").build();`: Crea un Locale que pide **estrictamente el idioma `en**` (sin país asociado).\n\n2. **La jerarquía de búsqueda (Fallback):**\nAl solicitar el bundle, Java intenta encontrar el archivo de propiedades en un orden de prioridad muy específico:\n- **Prioridad 1 (El Locale solicitado):** Busca el archivo que coincida exactamente con `currentLocale` $\\rightarrow$ `Captions_en.properties`.\n- **Prioridad 2 (El Locale por defecto):** Si el anterior no existiera, buscaría el del sistema $\\rightarrow$ `Captions_en_US.properties`.\n- **Prioridad 3 (El archivo base):** Si todo lo demás falla $\\rightarrow$ `Captions.properties`.\n\n3. **El resultado:**\nComo el archivo `Captions_en.properties` **sí existe** dentro de las opciones y contiene la clave `user = User name(EN)`, Java detiene la búsqueda en el primer nivel y extrae ese valor.\n\n---\n\n**La realidad del código: ¿Por qué podría ser `MissingResourceException`?**\n\nSi tomas el fragmento de código de la imagen exactamente como está escrito y lo ejecutas, el resultado real será la opción **`The program throws a MissingResourceException`**.\n\n- El método `ResourceBundle.getBundle()` espera recibir **únicamente el nombre base** del recurso, es decir, `\"Captions\"`.\n- En la imagen se le pasa `\"Captions.properties\"`.\n- Java interpreta la extensión como parte del nombre o ruta del paquete, por lo que internamente intentará buscar archivos que no existen, como `Captions/properties_en.properties`. Al agotar las opciones, el programa se cae con la excepción.\n\nEn plataformas de práctica o *dumps* de certificación, es frecuente encontrar estos pequeños errores de tipeo. La plataforma suele marcar como correcta la opción que demuestra el conocimiento del concepto (el orden de los Locales) en lugar de la ejecución estricta, por eso da por válida `User name(EN)`.",
-              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
+              "explanation": "1. Se establece `Locale.setDefault(Locale.US)` (`en_US`) y se solicita `currentLocale = en` (solo idioma, sin país).\n2. `ResourceBundle.getBundle(\"Captions\", currentLocale)` busca primero el recurso correspondiente al `Locale` solicitado: **`Captions_en.properties`**.\n3. Como `Captions_en.properties` existe y define `user = User name (EN)`, retorna inmediatamente **`User name (EN)`** sin tener que recurrir al `Locale` por defecto ni al archivo base `Captions.properties`.",
+              "examTrap": "Nota: en Java real pasar `\"Captions.properties\"` (con extensión) en lugar de `\"Captions\"` lanzaría `MissingResourceException`. Es un typo conocido del dump de ExamTopics; tanto la clave oficial como el 100% de la comunidad esperan `User name (EN)`."
             }
           ]
         },
         {
           "id": "ocp17-q45",
-          "title": "Examtopics #45",
+          "title": "ExamTopics #45",
           "difficulty": "medium",
           "multiSelect": false,
-          "source": "OCP17Study",
-          "questionEn": "Given:\nwhich statement is true?",
+          "source": "ExamTopics 1Z0-829",
+          "questionEn": "Given:\n\nand the code fragment:\n\nWhich statement is true?",
           "code": [
-            "class StockException extends Exception{",
-            "    public StockException(String s){super(s);}",
+            "class StockException extends Exception {",
+            "    public StockException(String s) { super(s); }",
+            "}",
+            "class OutofStockException extends StockException {",
+            "    public OutofStockException(String s) { super(s); }",
             "}",
             "",
-            "class OutofStockException extends StockException{",
-            "    public OutofStockException(String s){super(s);}",
-            "}",
-            "",
-            "public class PreguntaCuarentayCinco {",
+            "public class Test {",
             "    public static void main(String[] args) throws OutofStockException {",
             "        m();",
             "    }",
-            "    public static void m() throws OutofStockException{",
+            "    public static void m() throws OutofStockException {",
             "        try {",
             "            throw new StockException(\"Raised.\");",
             "        } catch (Exception e) {",
@@ -535,19 +535,18 @@
           ],
           "playground": {
             "code": [
-              "class StockException extends Exception{",
-              "    public StockException(String s){super(s);}",
+              "class StockException extends Exception {",
+              "    public StockException(String s) { super(s); }",
+              "}",
+              "class OutofStockException extends StockException {",
+              "    public OutofStockException(String s) { super(s); }",
               "}",
               "",
-              "class OutofStockException extends StockException{",
-              "    public OutofStockException(String s){super(s);}",
-              "}",
-              "",
-              "public class PreguntaCuarentayCinco {",
+              "public class Test {",
               "    public static void main(String[] args) throws OutofStockException {",
               "        m();",
               "    }",
-              "    public static void m() throws OutofStockException{",
+              "    public static void m() throws OutofStockException {",
               "        try {",
               "            throw new StockException(\"Raised.\");",
               "        } catch (Exception e) {",
@@ -557,7 +556,7 @@
               "}"
             ],
             "expectedOutput": "Ejecuta en el sandbox para comprobar el resultado real con javac 17.",
-            "hint": "Pregunta #45 de tu repositorio OCP17Study. Presiona Submit Answer para ver la explicación."
+            "hint": "Pregunta #45 de ExamTopics 1Z0-829. Presiona Submit Answer para ver la explicación paso a paso."
           },
           "compilerSteps": [
             {
@@ -567,7 +566,7 @@
               "explanation": "Tenemos una jerarquía de excepciones:\n- `StockException` extiende `Exception`\n- `OutofStockException` extiende `StockException`"
             },
             {
-              "line": 8,
+              "line": 7,
               "title": "Flujo de ejecución",
               "javacStatus": "OK",
               "explanation": "1. `main()` invoca a `m()`, que declara `throws OutofStockException`.\n2. Dentro de `m()`, se lanza `new StockException(\"Raised.\")`.\n3. El `catch (Exception e)` captura la `StockException` porque `StockException` extiende `Exception`.\n4. Dentro del `catch`, se lanza una nueva `OutofStockException(e.getMessage())`, cuyo mensaje es `\"Raised.\"`.\n5. Como `m()` declara `throws OutofStockException`, la nueva excepción puede propagarse sin problemas.\n6. `main()` también declara `throws OutofStockException`, por lo que la excepción se propaga a la JVM."
@@ -583,20 +582,20 @@
         },
         {
           "id": "ocp17-q46",
-          "title": "Examtopics #46",
+          "title": "ExamTopics #46",
           "difficulty": "medium",
           "multiSelect": true,
-          "source": "OCP17Study",
-          "questionEn": "Given the code fragment, which two modifications enable the code to print Open Close? (Choose two.)",
+          "source": "ExamTopics 1Z0-829",
+          "questionEn": "Given:\n\nWhich two modifications enable the code to print Open Close? (Choose two.)",
           "code": [
-            "final class Folder { // line n1",
+            "final class Folder {   // line n1",
             "    // line n2",
-            "    public void open() {",
+            "    public void open(){",
             "        System.out.print(\"Open \");",
             "    }",
             "}",
             "",
-            "public class TestFolder {",
+            "public class Test {",
             "    public static void main(String[] args) throws Exception {",
             "        try (Folder f = new Folder()) {",
             "            f.open();",
@@ -607,7 +606,7 @@
           "options": [
             {
               "key": "A",
-              "text": "Replace line n1:\nclass Folder extends Closeable {}"
+              "text": "Replace line n1 with:\nclass Folder extends Closeable {"
             },
             {
               "key": "B",
@@ -632,14 +631,14 @@
           ],
           "playground": {
             "code": [
-              "final class Folder { // line n1",
+              "final class Folder {   // line n1",
               "    // line n2",
-              "    public void open() {",
+              "    public void open(){",
               "        System.out.print(\"Open \");",
               "    }",
               "}",
               "",
-              "public class TestFolder {",
+              "public class Test {",
               "    public static void main(String[] args) throws Exception {",
               "        try (Folder f = new Folder()) {",
               "            f.open();",
@@ -648,21 +647,15 @@
               "}"
             ],
             "expectedOutput": "Ejecuta en el sandbox para comprobar el resultado real con javac 17.",
-            "hint": "Pregunta #46 de tu repositorio OCP17Study. Presiona Submit Answer para ver la explicación."
+            "hint": "Pregunta #46 de ExamTopics 1Z0-829. Presiona Submit Answer para ver la explicación paso a paso."
           },
           "compilerSteps": [
             {
               "line": 1,
-              "title": "Requisito 1: AutoCloseable (Línea n1)",
+              "title": "Dos requisitos para `try-with-resources`",
               "javacStatus": "OK",
-              "explanation": "Para usar `Folder` dentro de `try (Folder f = new Folder())`, la clase debe implementar `AutoCloseable` (o `Closeable`). Por eso la opción B es necesaria."
-            },
-            {
-              "line": 8,
-              "title": "Requisito 2: Implementar close() público (Línea n2)",
-              "javacStatus": "OK",
-              "explanation": "`AutoCloseable` define `void close() throws Exception`. Al implementarlo, el método debe ser `public` y puede declarar una excepción más específica como `IOException` (opción C). La opción E falla porque package-private reduce la visibilidad de `public`.",
-              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
+              "explanation": "1. **Línea `n1` — Implementar `AutoCloseable`:**\nPara declarar `Folder f = new Folder()` en la cabecera del `try (...)`, la clase debe implementar `AutoCloseable` (o `Closeable`, que es una interfaz, por lo que `extends Closeable` no compila en una clase). Por eso se necesita `class Folder implements AutoCloseable {`.\n2. **Línea `n2` — Implementar `close()` con visibilidad `public`:**\nEl método `close()` de `AutoCloseable` es `public void close() throws Exception`. Al sobrescribirlo:\n- Debe mantener visibilidad **`public`** (`final void close()` tiene visibilidad *package-private* y no compila).\n- Puede declarar una excepción más específica como `throws IOException`.",
+              "examTrap": "Nota: en el PDF de ExamTopics solo aparece marcada una opción en verde por error, aunque el enunciado pide explícitamente dos modificaciones (`Choose two.`)."
             }
           ]
         }

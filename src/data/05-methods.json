@@ -443,43 +443,33 @@
     },
     {
       "themeId": "ch05-methods-examtopics",
-      "title": "Examtopics OCP17Study (3)",
+      "title": "ExamTopics 1Z0-829 (3)",
       "questions": [
         {
           "id": "ocp17-q10",
-          "title": "Examtopics #10",
+          "title": "ExamTopics #10",
           "difficulty": "medium",
           "multiSelect": false,
-          "source": "OCP17Study",
-          "questionEn": "Given:\nWhat is the result?",
+          "source": "ExamTopics 1Z0-829",
+          "questionEn": "Given:\n\nWhat is the result?",
           "code": [
-            "/**",
-            " * @author David Navarrete",
-            " * @version 1.0",
-            " * ",
-            " * Esta clase es la encargada de contener todas las preguntas que existian en el examtopics desde la vista de programador.",
-            " * No incluye las preguntas teoricas, solo las preguntas de codigo.",
-            " */",
-            "",
-            "public class PreguntaDiez {",
+            "public class Main {",
             "    void print(int i){",
             "        System.out.println(\"hello\");",
-            "",
             "    }",
-            "    void print(long j){ //aca la primera pista que este valor nunca se usa.",
+            "    void print(long j){",
             "        System.out.println(\"there\");",
-            "        ",
             "    }",
+            "",
             "    public static void main(String[] args) {",
-            "        new PreguntaDiez().print(0b1101_1010); // da hello porque es interpretado automáticamente por Java como un literal de tipo int",
-            "        //Si se quisiera usar long el valor debería ser 0b1101_1010L o 0b1101_1010l, indicando que es un literal de tipo long.",
+            "        new Main().print(0b1101_1010);",
             "    }",
             "}"
           ],
           "options": [
             {
               "key": "A",
-              "text": "Compilation fails"
+              "text": "Compilation fails."
             },
             {
               "key": "B",
@@ -487,11 +477,11 @@
             },
             {
               "key": "C",
-              "text": "Hello"
+              "text": "hello"
             },
             {
               "key": "D",
-              "text": "a NumberFormatException is thrown."
+              "text": "A NumberFormatException is thrown."
             }
           ],
           "correctAnswers": [
@@ -499,31 +489,21 @@
           ],
           "playground": {
             "code": [
-              "/**",
-              " * @author David Navarrete",
-              " * @version 1.0",
-              " * ",
-              " * Esta clase es la encargada de contener todas las preguntas que existian en el examtopics desde la vista de programador.",
-              " * No incluye las preguntas teoricas, solo las preguntas de codigo.",
-              " */",
-              "",
-              "public class PreguntaDiez {",
+              "public class Main {",
               "    void print(int i){",
               "        System.out.println(\"hello\");",
-              "",
               "    }",
-              "    void print(long j){ //aca la primera pista que este valor nunca se usa.",
+              "    void print(long j){",
               "        System.out.println(\"there\");",
-              "        ",
               "    }",
+              "",
               "    public static void main(String[] args) {",
-              "        new PreguntaDiez().print(0b1101_1010); // da hello porque es interpretado automáticamente por Java como un literal de tipo int",
-              "        //Si se quisiera usar long el valor debería ser 0b1101_1010L o 0b1101_1010l, indicando que es un literal de tipo long.",
+              "        new Main().print(0b1101_1010);",
               "    }",
               "}"
             ],
             "expectedOutput": "Ejecuta en el sandbox para comprobar el resultado real con javac 17.",
-            "hint": "Pregunta #10 de tu repositorio OCP17Study. Presiona Submit Answer para ver la explicación."
+            "hint": "Pregunta #10 de ExamTopics 1Z0-829. Presiona Submit Answer para ver la explicación paso a paso."
           },
           "compilerSteps": [
             {
@@ -533,7 +513,7 @@
               "explanation": "Esta pregunta explora el overloading de métodos y los literales numéricos."
             },
             {
-              "line": 12,
+              "line": 7,
               "title": "Análisis del código",
               "javacStatus": "OK",
               "explanation": "1. `0b1101_1010` es un literal binario. En Java, los literales enteros se tratan como `int` por defecto a menos que se les añada `L` (para `long`).\n2. El compilador busca el método más específico que coincida con el argumento, que en este caso es `print(int i)`.\n3. El resultado es \"Hello\".",
@@ -543,28 +523,27 @@
         },
         {
           "id": "ocp17-q32",
-          "title": "Examtopics #32",
+          "title": "ExamTopics #32",
           "difficulty": "medium",
           "multiSelect": false,
-          "source": "OCP17Study",
-          "questionEn": "Given:\nwhich action enables the code to compile?",
+          "source": "ExamTopics 1Z0-829",
+          "questionEn": "Given:\n\nWhich action enables the code to compile?",
           "code": [
-            "class Item{",
-            "    static String name;//aca se agrega static para que funcione, debido a que display() es static",
-            "    public static void display(){",
+            "class Item {",
+            "    String name;",
+            "    public static void display() {",
             "        name = \"Vase\";",
             "        System.out.println(name);",
             "    }",
-            "    public void display(String desing){",
-            "    this.name += name;",
-            "    System.out.println(name); ",
+            "    public void display(String design) {",
+            "        this.name += name;",
+            "        System.out.println(name);",
             "    }",
             "}",
-            "",
-            "public class PreguntaTreintaidos {",
+            "public class App {",
             "    public static void main(String[] args) {",
-            "        Item il = new Item();",
-            "        il.display(\"Flower\");",
+            "        Item i1 = new Item();",
+            "        i1.display(\"Flower\");",
             "    }",
             "}"
           ],
@@ -575,11 +554,11 @@
             },
             {
               "key": "B",
-              "text": "Replace 7 with public static void display (String desing){}"
+              "text": "Replace 7 with public static void display(String design) {"
             },
             {
               "key": "C",
-              "text": "Replace 3 with private static void display(){}"
+              "text": "Replace 3 with private static void display() {"
             },
             {
               "key": "D",
@@ -591,27 +570,26 @@
           ],
           "playground": {
             "code": [
-              "class Item{",
-              "    static String name;//aca se agrega static para que funcione, debido a que display() es static",
-              "    public static void display(){",
+              "class Item {",
+              "    String name;",
+              "    public static void display() {",
               "        name = \"Vase\";",
               "        System.out.println(name);",
               "    }",
-              "    public void display(String desing){",
-              "    this.name += name;",
-              "    System.out.println(name); ",
+              "    public void display(String design) {",
+              "        this.name += name;",
+              "        System.out.println(name);",
               "    }",
               "}",
-              "",
-              "public class PreguntaTreintaidos {",
+              "public class App {",
               "    public static void main(String[] args) {",
-              "        Item il = new Item();",
-              "        il.display(\"Flower\");",
+              "        Item i1 = new Item();",
+              "        i1.display(\"Flower\");",
               "    }",
               "}"
             ],
             "expectedOutput": "Ejecuta en el sandbox para comprobar el resultado real con javac 17.",
-            "hint": "Pregunta #32 de tu repositorio OCP17Study. Presiona Submit Answer para ver la explicación."
+            "hint": "Pregunta #32 de ExamTopics 1Z0-829. Presiona Submit Answer para ver la explicación paso a paso."
           },
           "compilerSteps": [
             {
@@ -621,7 +599,7 @@
               "explanation": "Esta pregunta aborda las restricciones de acceso en contextos estáticos."
             },
             {
-              "line": 10,
+              "line": 9,
               "title": "Análisis del código",
               "javacStatus": "OK",
               "explanation": "En la clase `Item`, el método `display()` es estático:\n```java\npublic static void display(){\n    name = \"Vase\"; // Error si name no es estático\n    System.out.println(name);\n}\n```\n\nUn método estático (`static`) pertenece a la clase en sí, no a una instancia específica, por lo que **no puede acceder a variables de instancia no estáticas** de la misma clase.\n\nPara solucionar el error de compilación que ocurre en la línea `name = \"Vase\";`, la variable `name` debe declararse como estática:\n```java\nstatic String name;\n```",
@@ -631,32 +609,30 @@
         },
         {
           "id": "ocp17-q34",
-          "title": "Examtopics #34",
+          "title": "ExamTopics #34",
           "difficulty": "medium",
           "multiSelect": false,
-          "source": "OCP17Study",
-          "questionEn": "Given:\nwhat is the result?",
+          "source": "ExamTopics 1Z0-829",
+          "questionEn": "Given:\n\nWhat is the result?",
           "code": [
-            "import java.util.ArrayList;",
-            "import java.util.Collections;",
-            "import java.util.List;",
-            "",
-            "public class PreguntaVeinticuatro {",
+            "public class Test {",
+            "    public void sum(int a, int b) {",
+            "        System.out.print(\" A\");",
+            "    }",
+            "    public void sum(int a, float b) {",
+            "        System.out.print(\" B\");",
+            "    }",
+            "    public void sum(float a, float b) {",
+            "        System.out.print(\" C\");",
+            "    }",
+            "    public void sum(double... a) {",
+            "        System.out.print(\" D\");",
+            "    }",
             "    public static void main(String[] args) {",
-            "        List lst = new ArrayList();",
-            "        lst.add(\"e1\");",
-            "        lst.add(\"e3\");",
-            "        lst.add(\"e2\");",
-            "",
-            "        int x1 = Collections.binarySearch(lst, \"e3\");",
-            "        System.out.println(x1);",
-            "        Collections.sort(lst);",
-            "        int x2 = Collections.binarySearch(lst, \"e3\");",
-            "        System.out.println(x2);",
-            "",
-            "        Collections.reverse(lst);",
-            "        int x3 = Collections.binarySearch(lst,\"e3\");",
-            "        System.out.println(x3);",
+            "        Test t = new Test();",
+            "        t.sum(10,15.25);",
+            "        t.sum(10, 24);",
+            "        t.sum(10.25,10.25);",
             "    }",
             "}"
           ],
@@ -683,31 +659,29 @@
           ],
           "playground": {
             "code": [
-              "import java.util.ArrayList;",
-              "import java.util.Collections;",
-              "import java.util.List;",
-              "",
-              "public class PreguntaVeinticuatro {",
+              "public class Test {",
+              "    public void sum(int a, int b) {",
+              "        System.out.print(\" A\");",
+              "    }",
+              "    public void sum(int a, float b) {",
+              "        System.out.print(\" B\");",
+              "    }",
+              "    public void sum(float a, float b) {",
+              "        System.out.print(\" C\");",
+              "    }",
+              "    public void sum(double... a) {",
+              "        System.out.print(\" D\");",
+              "    }",
               "    public static void main(String[] args) {",
-              "        List lst = new ArrayList();",
-              "        lst.add(\"e1\");",
-              "        lst.add(\"e3\");",
-              "        lst.add(\"e2\");",
-              "",
-              "        int x1 = Collections.binarySearch(lst, \"e3\");",
-              "        System.out.println(x1);",
-              "        Collections.sort(lst);",
-              "        int x2 = Collections.binarySearch(lst, \"e3\");",
-              "        System.out.println(x2);",
-              "",
-              "        Collections.reverse(lst);",
-              "        int x3 = Collections.binarySearch(lst,\"e3\");",
-              "        System.out.println(x3);",
+              "        Test t = new Test();",
+              "        t.sum(10,15.25);",
+              "        t.sum(10, 24);",
+              "        t.sum(10.25,10.25);",
               "    }",
               "}"
             ],
             "expectedOutput": "Ejecuta en el sandbox para comprobar el resultado real con javac 17.",
-            "hint": "Pregunta #34 de tu repositorio OCP17Study. Presiona Submit Answer para ver la explicación."
+            "hint": "Pregunta #34 de ExamTopics 1Z0-829. Presiona Submit Answer para ver la explicación paso a paso."
           },
           "compilerSteps": [
             {
@@ -717,7 +691,7 @@
               "explanation": "Esta pregunta evalúa las reglas de resolución de sobrecarga de métodos (overloading) en Java, específicamente con respecto a la conversión de primitivos y varargs."
             },
             {
-              "line": 12,
+              "line": 11,
               "title": "Análisis del código",
               "javacStatus": "OK",
               "explanation": "Tenemos los siguientes métodos `sum`:\n- `sum(int, int)` -> A\n- `sum(int, float)` -> B\n- `sum(float, float)` -> C\n- `sum(double...)` -> D\n\nAnalicemos las llamadas en el `main`:\n1. `t.sum(10, 15.25)`:\n- `10` es `int` y `15.25` es `double` (los literales decimales por defecto son `double`).\n- Ningún método de dos parámetros acepta un `double` directamente (no se realiza conversión implícita de reducción de `double` a `float` o `int`).\n- El compilador recurre al método de varargs `sum(double...)`, donde el `int` se promueve a `double` y el `double` se pasa tal cual. Imprime `D`.\n2. `t.sum(10, 24)`:\n- Ambos argumentos son `int`.\n- Coincide exactamente con el método `sum(int, int)`. Imprime `A`.\n3. `t.sum(10.25, 10.25)`:\n- Ambos argumentos son `double`.\n- Coincide con `sum(double...)`. Imprime `D`.\n\nResultado: `D A D`.",

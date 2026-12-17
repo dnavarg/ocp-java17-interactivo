@@ -503,44 +503,40 @@
     },
     {
       "themeId": "ch02-operators-examtopics",
-      "title": "Examtopics OCP17Study (1)",
+      "title": "ExamTopics 1Z0-829 (1)",
       "questions": [
         {
           "id": "ocp17-q26",
-          "title": "Examtopics #26",
+          "title": "ExamTopics #26",
           "difficulty": "medium",
           "multiSelect": false,
-          "source": "OCP17Study",
-          "questionEn": "Given the code fragment:\nwhat is the result?",
+          "source": "ExamTopics 1Z0-829",
+          "questionEn": "Given the code fragment:\n\nWhat is the result?",
           "code": [
-            "public class PreguntaVeintiseis {",
-            "    public static void main(String[] args) {",
-            "        int a = 2;",
-            "        int b = ~a;",
-            "        int c = a^b;",
-            "        boolean d = a < b & a >c++;",
-            "        System.out.println(d + \" \" + c);",
-            "        boolean e = a > b && a >c++;",
-            "        System.out.println(e+\" \"+c);",
-            "    }",
-            "}"
+            "int a = 2;",
+            "int b = ~a;",
+            "int c = a^b;",
+            "boolean d = a < b & a > c++;",
+            "System.out.println(d + \" \" + c);",
+            "boolean e = a > b && a > c++;",
+            "System.out.println(e + \" \" + c);"
           ],
           "options": [
             {
               "key": "A",
-              "text": "false 0\n true 1"
+              "text": "false 0\ntrue 1"
             },
             {
               "key": "B",
-              "text": "false 1\n false 2"
+              "text": "false 1\nfalse 2"
             },
             {
               "key": "C",
-              "text": "true 1\n false 2"
+              "text": "true 1\nfalse 2"
             },
             {
               "key": "D",
-              "text": "false 1\n true 2"
+              "text": "false 1\ntrue 2"
             }
           ],
           "correctAnswers": [
@@ -548,20 +544,16 @@
           ],
           "playground": {
             "code": [
-              "public class PreguntaVeintiseis {",
-              "    public static void main(String[] args) {",
-              "        int a = 2;",
-              "        int b = ~a;",
-              "        int c = a^b;",
-              "        boolean d = a < b & a >c++;",
-              "        System.out.println(d + \" \" + c);",
-              "        boolean e = a > b && a >c++;",
-              "        System.out.println(e+\" \"+c);",
-              "    }",
-              "}"
+              "int a = 2;",
+              "int b = ~a;",
+              "int c = a^b;",
+              "boolean d = a < b & a > c++;",
+              "System.out.println(d + \" \" + c);",
+              "boolean e = a > b && a > c++;",
+              "System.out.println(e + \" \" + c);"
             ],
             "expectedOutput": "Ejecuta en el sandbox para comprobar el resultado real con javac 17.",
-            "hint": "Pregunta #26 de tu repositorio OCP17Study. Presiona Submit Answer para ver la explicación."
+            "hint": "Pregunta #26 de ExamTopics 1Z0-829. Presiona Submit Answer para ver la explicación paso a paso."
           },
           "compilerSteps": [
             {
@@ -571,7 +563,7 @@
               "explanation": "Esta pregunta evalúa el uso de operadores a nivel de bits (`~`, `^`), evaluación de cortocircuito (`&&`) frente a evaluación completa (`&`), y operadores de incremento posterior (`c++`)."
             },
             {
-              "line": 7,
+              "line": 5,
               "title": "Análisis del código",
               "javacStatus": "OK",
               "explanation": "1. `int a = 2;` (En binario: `0000...0010`).\n2. `int b = ~a;`\n- `~` es el operador de complemento a uno (invierte todos los bits).\n- El complemento a uno de 2 es `~2 = -3` (representación en complemento a dos).\n3. `int c = a ^ b;`\n- `^` es el operador XOR a nivel de bits.\n- `2 ^ -3` resulta en `-1`. (Los bits opuestos de 2 y -3 sumados dan como resultado todos los bits en 1, que representa -1).\n4. `boolean d = a < b & a > c++;`\n- El operador `&` realiza una evaluación **completa** (no cortocircuita). Se evalúan ambos lados.\n- `a < b` (`2 < -3`) es `false`.\n- `a > c++` (`2 > -1`) es `true`. Tras la evaluación, `c` se incrementa a `0`.\n- `d` toma el valor de `false & true` = `false`.\n- Se imprime: `false 0`.\n5. `boolean e = a > b && a > c++;`\n- El operador `&&` es de **cortocircuito**. Como el primer operando `a > b` (`2 > -3`) es `true`, se evalúa obligatoriamente el segundo operando.\n- `a > c++` (`2 > 0`) es `true`. Tras la evaluación, `c` se incrementa de `0` a `1`.\n- `e` toma el valor de `true`.\n- Se imprime: `true 1`.\n\nResultado:\n```java\nfalse 0\ntrue 1\n```",

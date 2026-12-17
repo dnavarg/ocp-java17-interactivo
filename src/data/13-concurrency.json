@@ -278,71 +278,55 @@
     },
     {
       "themeId": "ch13-concurrency-examtopics",
-      "title": "Examtopics OCP17Study (5)",
+      "title": "ExamTopics 1Z0-829 (5)",
       "questions": [
         {
           "id": "ocp17-q01",
-          "title": "Examtopics #1",
+          "title": "ExamTopics #1",
           "difficulty": "medium",
           "multiSelect": false,
-          "source": "OCP17Study",
-          "questionEn": "Given the code fragment:\nWhich is true?",
+          "source": "ExamTopics 1Z0-829",
+          "questionEn": "Given the code fragment:\n\nWhich is true?",
           "code": [
-            "import java.util.concurrent.atomic.AtomicInteger;",
+            "class Test {",
+            "    volatile int x = 1;",
+            "    AtomicInteger xObj = new AtomicInteger(1);",
+            "}",
             "",
-            "/**",
-            " * @author David Navarrete",
-            " * @version 1.0",
-            " * ",
-            " * Esta clase es la encargada de contener todas las preguntas que existian en el examtopics desde la vista de programador.",
-            " * No incluye las preguntas teoricas, solo las preguntas de codigo.",
-            " */",
-            "class TestVolatile{",
-            "            volatile int x = 1;",
-            "            AtomicInteger xObj = new AtomicInteger(1);",
+            "public static void main(String[] args) {",
+            "    Test t = new Test();",
+            "    Runnable r1 = () -> {",
+            "        Thread trd = Thread.currentThread();",
+            "        while (t.x < 3 ) {",
+            "            System.out.print(trd.getName()+\" : \"+t.x+\" : \");",
+            "            t.x++;",
             "        }",
-            "",
-            "public class PreguntaUno{",
-            "    public void preguntaUno(){",
-            "        TestVolatile t = new TestVolatile();",
-            "        Runnable r1 = () -> {",
-            "            Thread trd = Thread.currentThread();",
-            "            while(t.x <3){",
-            "                System.out.println(trd.getName()+\" : \"+t.x+\" : \");",
-            "                t.x++;",
-            "            }",
-            "        };",
-            "        Runnable r2 = () -> {",
-            "            Thread trd = Thread.currentThread();",
-            "            while(t.xObj.get() <3){",
-            "                System.out.println(trd.getName()+\" : \"+t.xObj.get()+\" : \");",
-            "                t.xObj.incrementAndGet();",
-            "            }",
-            "        };",
-            "        Thread t1 = new Thread(r1,\"t1\");",
-            "        Thread t2 = new Thread(r2,\"t2\");",
-            "        t1.start();",
-            "        t2.start();",
-            "    }",
-            "",
-            "    public static void main(String[] args) {",
-            "        PreguntaUno p = new PreguntaUno();",
-            "        p.preguntaUno();",
-            "    }",
+            "    };",
+            "    Runnable r2 = () -> {",
+            "        Thread trd = Thread.currentThread();",
+            "        while (t.xObj.get() < 3) {",
+            "            System.out.print(trd.getName()+\" : \"+t.xObj.get()+\" : \");",
+            "            t.xObj.getAndIncrement();",
+            "        }",
+            "    };",
+            "    Thread t1 = new Thread(r1,\"t1\");",
+            "    Thread t2 = new Thread(r2,\"t2\");",
+            "    t1.start();",
+            "    t2.start();",
             "}"
           ],
           "options": [
             {
               "key": "A",
-              "text": "The program prints t1 : 1 t2 :1:t1 :2 t2 : 2 : in random order."
+              "text": "The program prints t1 : 1 : t2 : 1: t1 : 2 : t2 : 2 : in random order."
             },
             {
               "key": "B",
-              "text": "The program prints t1 : 1 t2 :1:t1 :2 t2 : 2 :"
+              "text": "The program prints t1 : 1 : t2 : 1: t1 : 2 : t2 : 2 :"
             },
             {
               "key": "C",
-              "text": "The program prints t1 : 1 t2 :1:t1 :1 t2 : 1 : indefinitely"
+              "text": "The program prints t1 : 1 : t2 : 1: t1 : 1 : t2 : 1 : indefinitely."
             },
             {
               "key": "D",
@@ -354,82 +338,66 @@
           ],
           "playground": {
             "code": [
-              "import java.util.concurrent.atomic.AtomicInteger;",
+              "class Test {",
+              "    volatile int x = 1;",
+              "    AtomicInteger xObj = new AtomicInteger(1);",
+              "}",
               "",
-              "/**",
-              " * @author David Navarrete",
-              " * @version 1.0",
-              " * ",
-              " * Esta clase es la encargada de contener todas las preguntas que existian en el examtopics desde la vista de programador.",
-              " * No incluye las preguntas teoricas, solo las preguntas de codigo.",
-              " */",
-              "class TestVolatile{",
-              "            volatile int x = 1;",
-              "            AtomicInteger xObj = new AtomicInteger(1);",
+              "public static void main(String[] args) {",
+              "    Test t = new Test();",
+              "    Runnable r1 = () -> {",
+              "        Thread trd = Thread.currentThread();",
+              "        while (t.x < 3 ) {",
+              "            System.out.print(trd.getName()+\" : \"+t.x+\" : \");",
+              "            t.x++;",
               "        }",
-              "",
-              "public class PreguntaUno{",
-              "    public void preguntaUno(){",
-              "        TestVolatile t = new TestVolatile();",
-              "        Runnable r1 = () -> {",
-              "            Thread trd = Thread.currentThread();",
-              "            while(t.x <3){",
-              "                System.out.println(trd.getName()+\" : \"+t.x+\" : \");",
-              "                t.x++;",
-              "            }",
-              "        };",
-              "        Runnable r2 = () -> {",
-              "            Thread trd = Thread.currentThread();",
-              "            while(t.xObj.get() <3){",
-              "                System.out.println(trd.getName()+\" : \"+t.xObj.get()+\" : \");",
-              "                t.xObj.incrementAndGet();",
-              "            }",
-              "        };",
-              "        Thread t1 = new Thread(r1,\"t1\");",
-              "        Thread t2 = new Thread(r2,\"t2\");",
-              "        t1.start();",
-              "        t2.start();",
-              "    }",
-              "",
-              "    public static void main(String[] args) {",
-              "        PreguntaUno p = new PreguntaUno();",
-              "        p.preguntaUno();",
-              "    }",
+              "    };",
+              "    Runnable r2 = () -> {",
+              "        Thread trd = Thread.currentThread();",
+              "        while (t.xObj.get() < 3) {",
+              "            System.out.print(trd.getName()+\" : \"+t.xObj.get()+\" : \");",
+              "            t.xObj.getAndIncrement();",
+              "        }",
+              "    };",
+              "    Thread t1 = new Thread(r1,\"t1\");",
+              "    Thread t2 = new Thread(r2,\"t2\");",
+              "    t1.start();",
+              "    t2.start();",
               "}"
             ],
             "expectedOutput": "Ejecuta en el sandbox para comprobar el resultado real con javac 17.",
-            "hint": "Pregunta #1 de tu repositorio OCP17Study. Presiona Submit Answer para ver la explicación."
+            "hint": "Pregunta #1 de ExamTopics 1Z0-829. Presiona Submit Answer para ver la explicación paso a paso."
           },
           "compilerSteps": [
             {
               "line": 1,
-              "title": "Análisis del código",
+              "title": "Análisis de concurrencia en `Test`",
               "javacStatus": "OK",
-              "explanation": "El código presenta dos hilos (`t1` y `t2`) que operan sobre recursos compartidos:\n1. `TestVolatile.x`: Un entero `volatile`. `volatile` garantiza visibilidad, pero **no garantiza atomicidad** para operaciones de lectura-modificación-escritura como `t.x++`.\n2. `TestVolatile.xObj`: Un `AtomicInteger`. Proporciona operaciones atómicas y garantiza visibilidad.\n\nAmbos hilos se ejecutan concurrentemente, lo que significa que el orden en que se intercalan sus operaciones de impresión (`System.out.println`) y actualización no está garantizado por la JVM."
+              "explanation": "1. **Hilo `t1` (`Runnable r1`):** Lee y modifica el campo `volatile int x` de la instancia `t` (inicialmente `1`). Mientras `t.x < 3`, imprime `t1 : <valor> : ` e incrementa `t.x++`. Ejecuta exactamente 2 iteraciones (`1` y `2`).\n2. **Hilo `t2` (`Runnable r2`):** Lee y modifica `AtomicInteger xObj` (inicialmente `1`) usando `get()` y `getAndIncrement()`. También ejecuta exactamente 2 iteraciones (`1` y `2`)."
             },
             {
-              "line": 22,
-              "title": "¿Por qué es la respuesta correcta?",
+              "line": 14,
+              "title": "Por qué el orden es impredecible",
               "javacStatus": "OK",
-              "explanation": "La respuesta correcta es que la salida es en **orden aleatorio**.\n\nDado que ambos hilos se inician con `t1.start()` y `t2.start()` y se ejecutan de manera concurrente, el planificador de hilos (thread scheduler) decide cuándo se ejecuta cada hilo.\n\n- En el caso de `t1`, la operación `t.x++` no es atómica, lo que puede llevar a comportamientos impredecibles bajo alta contención, aunque en este ejemplo simple la variabilidad principal viene del orden de ejecución de los hilos.\n- En el caso de `t2`, `AtomicInteger` asegura que las actualizaciones sean atómicas, pero no controla el orden entre hilos.\n\nPor lo tanto, la intercalación de las impresiones de `t1` y `t2` dependerá de la ejecución en tiempo real, resultando en una salida aleatoria.",
+              "explanation": "- Aunque `volatile` garantiza visibilidad entre hilos y `AtomicInteger` garantiza operaciones atómicas individuales, **ambos hilos corren en paralelo sin sincronización entre sí**.\n- El planificador de hilos del sistema operativo decide en qué momento se intercalan `t1` y `t2`, por lo que la salida siempre contiene `t1 : 1`, `t1 : 2`, `t2 : 1` y `t2 : 2`, pero **en orden aleatorio**.",
               "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
             }
           ]
         },
         {
           "id": "ocp17-q02",
-          "title": "Examtopics #2",
+          "title": "ExamTopics #2",
           "difficulty": "medium",
           "multiSelect": false,
-          "source": "OCP17Study",
-          "questionEn": "which Statement is true?",
+          "source": "ExamTopics 1Z0-829",
+          "questionEn": "Which statement is true?",
           "code": [
-            "// Conceptual Java 17 OCP question — see prompt and options"
+            "// Conceptual question: Java Thread lifecycle & WAITING state"
           ],
           "options": [
             {
               "key": "A",
-              "text": "illegalStateException is thrown if a thread in waiting state is moved back to runnable."
+              "text": "IllegalStateException is thrown if a thread in waiting state is moved back to runnable."
             },
             {
               "key": "B",
@@ -449,10 +417,10 @@
           ],
           "playground": {
             "code": [
-              "// Conceptual Java 17 OCP question — see prompt and options"
+              "// Conceptual question: Java Thread lifecycle & WAITING state"
             ],
             "expectedOutput": "Ejecuta en el sandbox para comprobar el resultado real con javac 17.",
-            "hint": "Pregunta #2 de tu repositorio OCP17Study. Presiona Submit Answer para ver la explicación."
+            "hint": "Pregunta #2 de ExamTopics 1Z0-829. Presiona Submit Answer para ver la explicación paso a paso."
           },
           "compilerSteps": [
             {
@@ -472,26 +440,20 @@
         },
         {
           "id": "ocp17-q13",
-          "title": "Examtopics #13",
+          "title": "ExamTopics #13",
           "difficulty": "medium",
           "multiSelect": false,
-          "source": "OCP17Study",
-          "questionEn": "Given the code fragment:\nwhat is the result?",
+          "source": "ExamTopics 1Z0-829",
+          "questionEn": "Given the code fragment:\n\nWhat is the result?",
           "code": [
-            "import java.util.stream.Stream;",
-            "",
-            "public class PreguntaTrece {",
-            "    public static void main(String[] args) {",
-            "        Stream<String> s1 = Stream.of(\"A\",\"B\",\"C\",\"B\");",
-            "        Stream<String> s2 = Stream.of(\"A\",\"D\",\"E\");",
-            "        Stream.concat(s1,s2).parallel().distinct().forEach(element -> System.out.print(element));",
-            "    }",
-            "}"
+            "Stream<String> s1 = Stream.of(\"A\", \"B\", \"C\", \"B\");",
+            "Stream<String> s2 = Stream.of(\"A\", \"D\", \"E\");",
+            "Stream.concat(s1, s2).parallel().distinct().forEach(element -> System.out.print(element));"
           ],
           "options": [
             {
               "key": "A",
-              "text": "ABBCDE //the order of elements is unpredictable"
+              "text": "ABBCDE // the order of elements is unpredictable"
             },
             {
               "key": "B",
@@ -499,7 +461,7 @@
             },
             {
               "key": "C",
-              "text": "ABCDE //the order of elements is unpredictable"
+              "text": "ABCDE // the order of elements is unpredictable"
             },
             {
               "key": "D",
@@ -511,18 +473,12 @@
           ],
           "playground": {
             "code": [
-              "import java.util.stream.Stream;",
-              "",
-              "public class PreguntaTrece {",
-              "    public static void main(String[] args) {",
-              "        Stream<String> s1 = Stream.of(\"A\",\"B\",\"C\",\"B\");",
-              "        Stream<String> s2 = Stream.of(\"A\",\"D\",\"E\");",
-              "        Stream.concat(s1,s2).parallel().distinct().forEach(element -> System.out.print(element));",
-              "    }",
-              "}"
+              "Stream<String> s1 = Stream.of(\"A\", \"B\", \"C\", \"B\");",
+              "Stream<String> s2 = Stream.of(\"A\", \"D\", \"E\");",
+              "Stream.concat(s1, s2).parallel().distinct().forEach(element -> System.out.print(element));"
             ],
             "expectedOutput": "Ejecuta en el sandbox para comprobar el resultado real con javac 17.",
-            "hint": "Pregunta #13 de tu repositorio OCP17Study. Presiona Submit Answer para ver la explicación."
+            "hint": "Pregunta #13 de ExamTopics 1Z0-829. Presiona Submit Answer para ver la explicación paso a paso."
           },
           "compilerSteps": [
             {
@@ -532,7 +488,7 @@
               "explanation": "Esta pregunta evalúa el comportamiento de Streams paralelos y operaciones no deterministas."
             },
             {
-              "line": 5,
+              "line": 3,
               "title": "Análisis del código",
               "javacStatus": "OK",
               "explanation": "1. `Stream.concat(s1, s2)` combina los streams.\n2. `distinct()` elimina duplicados (\"A\", \"B\", \"C\", \"D\", \"E\").\n3. `parallel()` indica que el procesamiento puede ser paralelo.\n4. `forEach` en un stream paralelo no garantiza un orden específico de ejecución, por lo que el resultado (aunque contendrá todos los elementos únicos) es impredecible en orden.",
@@ -542,30 +498,31 @@
         },
         {
           "id": "ocp17-q29",
-          "title": "Examtopics #29",
+          "title": "ExamTopics #29",
           "difficulty": "medium",
           "multiSelect": false,
-          "source": "OCP17Study",
-          "questionEn": "which statement is true?",
+          "source": "ExamTopics 1Z0-829",
+          "questionEn": "Which statement is true?",
           "code": [
-            "// Conceptual Java 17 OCP question — see prompt and options"
+            "// Conceptual java.util.concurrent.locks.Lock question:",
+            "// void lock() vs boolean tryLock()"
           ],
           "options": [
             {
               "key": "A",
-              "text": "the lock() method returns a boolean indicator immediately regardless if it has or has not managet to acquire the lock."
+              "text": "The lock() method returns a boolean indicator immediately regardless if it has or has not managed to acquire the lock."
             },
             {
               "key": "B",
-              "text": "the lock() method return a boolean indicator immediately if it has managed to acquire the lock, otherwise it waits for the lock acquisition."
+              "text": "The lock() method returns a boolean indicator immediately if it has managed to acquire the lock, otherwise it waits for the lock acquisition."
             },
             {
               "key": "C",
-              "text": "the trylock() method returns a boolean indicator immediately if it has managed to acquire the lock, otherwise it waits for the lock acquisition."
+              "text": "The tryLock() method returns a boolean indicator immediately if it has managed to acquire the lock, otherwise it waits for the lock acquisition."
             },
             {
               "key": "D",
-              "text": "The trylock() method return a boolean indicator immediately regardless if it has or has not managet ot acquire the lock."
+              "text": "The tryLock() method returns a boolean indicator immediately regardless if it has or has not managed to acquire the lock."
             }
           ],
           "correctAnswers": [
@@ -573,10 +530,11 @@
           ],
           "playground": {
             "code": [
-              "// Conceptual Java 17 OCP question — see prompt and options"
+              "// Conceptual java.util.concurrent.locks.Lock question:",
+              "// void lock() vs boolean tryLock()"
             ],
             "expectedOutput": "Ejecuta en el sandbox para comprobar el resultado real con javac 17.",
-            "hint": "Pregunta #29 de tu repositorio OCP17Study. Presiona Submit Answer para ver la explicación."
+            "hint": "Pregunta #29 de ExamTopics 1Z0-829. Presiona Submit Answer para ver la explicación paso a paso."
           },
           "compilerSteps": [
             {
@@ -586,7 +544,7 @@
               "explanation": "Esta pregunta compara los métodos de adquisición de bloqueos en la API de concurrencia de Java (`java.util.concurrent.locks`)."
             },
             {
-              "line": 1,
+              "line": 2,
               "title": "Análisis",
               "javacStatus": "OK",
               "explanation": "- El método `lock()` de la interfaz `Lock` adquiere el bloqueo de forma síncrona. Si el bloqueo no está disponible, el hilo actual se suspende (se bloquea) hasta que pueda adquirirlo. No devuelve ningún valor.\n- El método `tryLock()` intenta adquirir el bloqueo de forma no bloqueante. Devuelve un valor booleano **inmediatamente**: `true` si el bloqueo fue adquirido con éxito, o `false` si el bloqueo ya está en uso por otro hilo, sin suspender el hilo actual.",
@@ -596,57 +554,34 @@
         },
         {
           "id": "ocp17-q30",
-          "title": "Examtopics #30",
+          "title": "ExamTopics #30",
           "difficulty": "medium",
           "multiSelect": false,
-          "source": "OCP17Study",
-          "questionEn": "Given the code fragment, which code fragment invokes all Callable objects in the workers set?",
+          "source": "ExamTopics 1Z0-829",
+          "questionEn": "Given the code fragment:\n\nWhich code fragment invokes all callable objects in the workers set?",
           "code": [
-            "import java.util.Set;",
-            "import java.util.concurrent.Callable;",
-            "import java.util.concurrent.ExecutorService;",
-            "import java.util.HashSet;",
-            "import java.util.concurrent.Executors;",
-            "import java.util.List;",
-            "import java.util.concurrent.ExecutionException;",
-            "import java.util.concurrent.Future;",
-            "",
-            "public class PreguntaTreinta {",
-            "    public static void main(String[] args) throws InterruptedException, ExecutionException {",
-            "        ExecutorService executorService = Executors.newSingleThreadExecutor();",
-            "        Set<Callable<String>> workers = new HashSet<Callable<String>>();",
-            "        workers.add(new Callable<String>(){",
-            "            public String call() throws Exception{",
-            "                return \"1\";",
-            "            }",
-            "        });",
-            "        workers.add(new Callable<String>(){",
-            "            public String call() throws Exception{",
-            "                return \"2\";",
-            "            }",
-            "        });",
-            "        workers.add(new Callable<String>(){",
-            "            public String call() throws Exception{",
-            "                return \"3\";",
-            "            }",
-            "        });",
-            "        //respuesta",
-            "        List<Future<String>> futures = executorService.invokeAll(workers);",
-            "        for(Future<String> future : futures){",
-            "            System.out.println(future.get());",
-            "        }",
+            "ExecutorService executorService = Executors.newSingleThreadExecutor();",
+            "Set<Callable<String>> workers = new HashSet<Callable<String>>();",
+            "workers.add(new Callable<String>() {",
+            "    public String call() throws Exception {",
+            "        return \"1\";",
             "    }",
-            "}",
-            "",
-            "for(int i=0; i<3; i++){",
-            "    String result = executorService.invokeAny(cThreads);",
-            "    System.out.println(result);",
-            "}"
+            "});",
+            "workers.add(new Callable<String>() {",
+            "    public String call() throws Exception {",
+            "        return \"2\";",
+            "    }",
+            "});",
+            "workers.add(new Callable<String>() {",
+            "    public String call() throws Exception {",
+            "        return \"3\";",
+            "    }",
+            "});"
           ],
           "options": [
             {
               "key": "A",
-              "text": "for(int i=0; i<3; i++){\n    String r = executorService.invokeAny(cThreads);\n    System.out.println(r);\n}"
+              "text": "for (int i=0; i<3;i++) {\n    String result = executorService.invokeAny(cThreads);\n    System.out.println(result);\n}"
             },
             {
               "key": "B",
@@ -654,11 +589,11 @@
             },
             {
               "key": "C",
-              "text": "List<Future<String>> futures = executorService.invokeAny(workers);"
+              "text": "List<Future<String>> futures = executorService.invokeAny(workers);\nfor (Future<String> future : futures) {\n    System.out.println(future.get());\n}"
             },
             {
               "key": "D",
-              "text": "List<Future<String>> futures = executorService.invokeAll(workers);\nfor(Future<String> f : futures) System.out.println(f.get());"
+              "text": "List<Future<String>> futures = executorService.invokeAll(workers);\nfor (Future<String> future : futures) {\n    System.out.println(future.get());\n}"
             }
           ],
           "correctAnswers": [
@@ -666,49 +601,26 @@
           ],
           "playground": {
             "code": [
-              "import java.util.Set;",
-              "import java.util.concurrent.Callable;",
-              "import java.util.concurrent.ExecutorService;",
-              "import java.util.HashSet;",
-              "import java.util.concurrent.Executors;",
-              "import java.util.List;",
-              "import java.util.concurrent.ExecutionException;",
-              "import java.util.concurrent.Future;",
+              "ExecutorService executorService = Executors.newSingleThreadExecutor();",
+              "Set<Callable<String>> workers = new HashSet<Callable<String>>();",
+              "workers.add(new Callable<String>() {",
+              "    public String call() throws Exception { return \"1\"; }",
+              "});",
+              "workers.add(new Callable<String>() {",
+              "    public String call() throws Exception { return \"2\"; }",
+              "});",
+              "workers.add(new Callable<String>() {",
+              "    public String call() throws Exception { return \"3\"; }",
+              "});",
               "",
-              "public class PreguntaTreinta {",
-              "    public static void main(String[] args) throws InterruptedException, ExecutionException {",
-              "        ExecutorService executorService = Executors.newSingleThreadExecutor();",
-              "        Set<Callable<String>> workers = new HashSet<Callable<String>>();",
-              "        workers.add(new Callable<String>(){",
-              "            public String call() throws Exception{",
-              "                return \"1\";",
-              "            }",
-              "        });",
-              "        workers.add(new Callable<String>(){",
-              "            public String call() throws Exception{",
-              "                return \"2\";",
-              "            }",
-              "        });",
-              "        workers.add(new Callable<String>(){",
-              "            public String call() throws Exception{",
-              "                return \"3\";",
-              "            }",
-              "        });",
-              "        //respuesta",
-              "        List<Future<String>> futures = executorService.invokeAll(workers);",
-              "        for(Future<String> future : futures){",
-              "            System.out.println(future.get());",
-              "        }",
-              "    }",
+              "List<Future<String>> futures = executorService.invokeAll(workers);",
+              "for (Future<String> future : futures) {",
+              "    System.out.println(future.get());",
               "}",
-              "",
-              "for(int i=0; i<3; i++){",
-              "    String result = executorService.invokeAny(cThreads);",
-              "    System.out.println(result);",
-              "}"
+              "executorService.shutdown();"
             ],
             "expectedOutput": "Ejecuta en el sandbox para comprobar el resultado real con javac 17.",
-            "hint": "Pregunta #30 de tu repositorio OCP17Study. Presiona Submit Answer para ver la explicación."
+            "hint": "Pregunta #30 de ExamTopics 1Z0-829. Presiona Submit Answer para ver la explicación paso a paso."
           },
           "compilerSteps": [
             {
@@ -718,7 +630,7 @@
               "explanation": "Esta pregunta analiza la diferencia de uso entre `invokeAll` e `invokeAny` dentro de un `ExecutorService`."
             },
             {
-              "line": 21,
+              "line": 9,
               "title": "Análisis del código",
               "javacStatus": "OK",
               "explanation": "Se requiere ejecutar y obtener el resultado de **todas** las tareas de tipo `Callable` que están almacenadas en el conjunto `workers`.\n\n- El método `invokeAll(workers)` ejecuta todas las tareas suministradas y devuelve una lista de objetos `Future` que contienen los resultados cuando se completan todas las tareas.\n- El método `invokeAny(workers)` solo ejecuta las tareas hasta que una de ellas se completa con éxito, devolviendo el resultado de esa única tarea y cancelando las demás.\n\nPor lo tanto, la opción correcta para invocar y recuperar los resultados de todas las tareas es usando `invokeAll()`.",

@@ -475,26 +475,27 @@
     },
     {
       "themeId": "ch15-jdbc-examtopics",
-      "title": "Examtopics OCP17Study (1)",
+      "title": "ExamTopics 1Z0-829 (1)",
       "questions": [
         {
           "id": "ocp17-q49",
-          "title": "Examtopics #49",
+          "title": "ExamTopics #49",
           "difficulty": "medium",
           "multiSelect": false,
-          "source": "OCP17Study",
-          "questionEn": "Given the course table:\n|COURSE_ID|COURSE_NAME|COURSE_FEE|COURSE_LEVEL|\n|---|---|---|---|\n|1021|Java Programmer|400.00|1|\n|1022|Java Architect|600.00|2|\n|1023|Java Master|600.00|2|\n\nGiven qry = \"UPDATE course SET COURSE_FEE = ? WHERE COURSE_LEVEL = ?\", what is the result?",
+          "source": "ExamTopics 1Z0-829",
+          "questionEn": "Given the course table:\n| COURSE_ID | COURSE_NAME | COURSE_FEE | COURSE_LEVEL |\n| --- | --- | --- | --- |\n| 1021 | Java Programmer | 400.00 | 1 |\n| 1022 | Java Architect | 600.00 | 2 |\n| 1023 | Java Master | 600.00 | 2 |\n\nGiven the code fragment:\n\nWhat is the result?",
           "code": [
-            "try(Connection con = DriverManager.getConnection(connectionString)){",
-            "        Statement statement = con.createStatement(TYPE_SCROLL_INSENSITIVE, ResultSet.CONCUR_UPDATABLE);",
-            "        PreparedStatement prStmt = con.prepareStatement(qry, TYPE_SCROLL_INSENSITIVE);",
-            "        prStmt.setDouble(1,600.00);",
-            "        prStmt.setInt(2,2);",
-            "        System.out.println(prStmt.executeUpdate());",
-            "    }",
-            "    catch(SQLException sqlException){",
-            "        System.out.println(sqlException);",
-            "    }"
+            "try (Connection con = DriverManager.getConnection(connectionString)) {",
+            "    Statement statement = con.createStatement(TYPE_SCROLL_INSENSITIVE,ResultSet.CONCUR_UPDATABLE);",
+            "    String qry = \"UPDATE course SET course_fee = ? where COURSE_LEVEL = ?\";",
+            "    PreparedStatement prStmt = con.prepareStatement(qry, TYPE_SCROLL_INSENSITIVE);",
+            "    prStmt.setDouble(1,600.00);",
+            "    prStmt.setInt(2,2);",
+            "    System.out.println(prStmt.executeUpdate());",
+            "}",
+            "catch(SQLException sqlException) {",
+            "    System.out.println(sqlException);",
+            "}"
           ],
           "options": [
             {
@@ -522,10 +523,10 @@
               "Connection conn = null;",
               "String sql = \"INSERT INTO zoo VALUES (?, ?)\";",
               "System.out.println(\"En JDBC, executeUpdate() retorna int (filas afectadas) para INSERT/UPDATE/DELETE.\");",
-              "System.out.println(\"Tipo Connection cargado: \" + Connection.class.getName());"
+              "System.out.println(\"En la tabla course, hay 2 filas con COURSE_LEVEL = 2 -> retorna 2.\");"
             ],
             "expectedOutput": "Ejecuta en el sandbox para comprobar el resultado real con javac 17.",
-            "hint": "Pregunta #49 de tu repositorio OCP17Study. Presiona Submit Answer para ver la explicación."
+            "hint": "Pregunta #49 de ExamTopics 1Z0-829. Presiona Submit Answer para ver la explicación paso a paso."
           },
           "compilerSteps": [
             {

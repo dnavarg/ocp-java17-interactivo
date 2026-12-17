@@ -171,6 +171,20 @@ function analyzeJavaStructure(source) {
   };
 }
 
+function hasTopLevelMethodDecl(masked) {
+  let depth = 0;
+  for (const ln of masked.split('\n')) {
+    if (depth === 0 && METHOD_DECL_RE.test(ln.trim())) {
+      return true;
+    }
+    for (const ch of ln) {
+      if (ch === '{') depth++;
+      else if (ch === '}') depth = Math.max(0, depth - 1);
+    }
+  }
+  return false;
+}
+
 function stripTopLevelPublicModifiers(code, topTypes) {
   let out = '';
   let cursor = 0;
@@ -215,9 +229,7 @@ export function prepareJavaSource(rawCode) {
 
   // Case 1: No top-level type declarations -> bare methods or bare statements
   if (topTypes.length === 0) {
-    const looksLikeMethod = body
-      .split('\n')
-      .some((ln) => METHOD_DECL_RE.test(ln.trim()));
+    const looksLikeMethod = hasTopLevelMethodDecl(masked);
 
     if (looksLikeMethod) {
       const hasMain = MAIN_SIG_RE.test(masked);
@@ -257,6 +269,28 @@ export function prepareJavaSource(rawCode) {
   const typesCode = stripTopLevelPublicModifiers(body.slice(0, lastTypeEnd), topTypes);
 
   if (trailing.length > 0 && !MAIN_SIG_RE.test(masked.slice(0, lastTypeEnd))) {
+    const trailingMasked = masked.slice(lastTypeEnd);
+    const trailingHasMain = MAIN_SIG_RE.test(trailingMasked);
+    const trailingIsMethod =
+      trailingHasMain ||
+      trailing.split('\n').some((ln) => METHOD_DECL_RE.test(ln.trim()));
+
+    if (trailingIsMethod) {
+      const indentedTrailing = trailing
+        .split('\n')
+        .map((l) => `    ${l}`)
+        .join('\n');
+      const mainStub = trailingHasMain
+        ? ''
+        : '\n    public static void main(String[] args) {\n        System.out.println("Compiled successfully (Java 17)");\n    }';
+      const progWrapper = `class prog {\n${indentedTrailing}${mainStub}\n}`;
+      const wrapperLineCount = progWrapper.split('\n').length;
+      return {
+        fullSource: `${importHeader}\n${progWrapper}\n\n${typesCode}`,
+        lineOffset: importSet.size + wrapperLineCount + 1,
+      };
+    }
+
     const indentedTrailing = trailing
       .split('\n')
       .map((l) => `        ${l}`)
