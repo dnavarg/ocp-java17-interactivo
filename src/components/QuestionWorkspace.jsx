@@ -40,6 +40,7 @@ export default function QuestionWorkspace({
   );
   const [selected, setSelected] = useState(savedResult?.selected ?? []);
   const [submitted, setSubmitted] = useState(Boolean(savedResult));
+  const [sandboxUnlocked, setSandboxUnlocked] = useState(false);
   const [playgroundCode, setPlaygroundCode] = useState(question.playground.code.join('\n'));
   const [runResult, setRunResult] = useState(null);
   const [isCompiling, setIsCompiling] = useState(false);
@@ -55,6 +56,7 @@ export default function QuestionWorkspace({
     setDisplayedOptions(shuffleOptions(question.options));
     setSelected(savedResult?.selected ?? []);
     setSubmitted(Boolean(savedResult));
+    setSandboxUnlocked(false);
     setPlaygroundCode(question.playground.code.join('\n'));
     setRunResult(null);
     setRunError('');
@@ -99,6 +101,11 @@ export default function QuestionWorkspace({
     );
     setSelected([]);
     setSubmitted(false);
+    setSandboxUnlocked(false);
+    setPlaygroundCode(question.playground.code.join('\n'));
+    setRunResult(null);
+    setRunError('');
+    setShowHint(false);
   };
 
   const handleRunPlayground = async () => {
@@ -144,6 +151,7 @@ export default function QuestionWorkspace({
   };
 
   const correct = submitted && isSelectionCorrect();
+  const isSandboxOpen = submitted || sandboxUnlocked;
   const showAllApplyHint =
     question.multiSelect && !/\(choose\s/i.test(question.questionEn);
 
@@ -278,101 +286,127 @@ export default function QuestionWorkspace({
           )}
         </form>
 
-        <div className="playground-panel">
-          <div className="card-header-row">
-            <label htmlFor={playgroundId} className="panel-label">
-              Live Java 17 Sandbox
-            </label>
-            <div className="toolbar-mini">
-              <button
-                type="button"
-                className="btn-ghost btn-sm"
-                onClick={handleCopyQuestionCode}
-              >
-                Copiar pregunta
-              </button>
-              <button
-                type="button"
-                className="btn-ghost btn-sm"
-                onClick={handleResetPlayground}
-              >
-                Restaurar
-              </button>
-            </div>
-          </div>
-          <textarea
-            id={playgroundId}
-            className="playground-editor"
-            value={playgroundCode}
-            onChange={(e) => setPlaygroundCode(e.target.value)}
-            spellCheck={false}
-            rows={8}
-          />
-          <div className="playground-actions">
-            <button
-              type="button"
-              className="btn-secondary"
-              disabled={isCompiling}
-              onClick={handleRunPlayground}
-            >
-              {isCompiling ? '⏳ Compilando con javac 17...' : '▶ Compilar y ejecutar'}
-            </button>
-            <button
-              type="button"
-              className="btn-ghost btn-sm"
-              onClick={() => setShowHint((h) => !h)}
-            >
-              {showHint ? 'Ocultar pista' : 'Ver pista'}
-            </button>
-          </div>
-
-          {showHint && (
-            <div className="playground-hint-box">
-              <strong>Pista:</strong> {question.playground.hint}
-            </div>
-          )}
-
-          {runError && (
-            <div className="playground-output is-err" role="alert">
-              {runError}
-            </div>
-          )}
-
-          {runResult && (
-            <div className="playground-output" aria-live="polite">
-              <div className="output-status-row">
-                {runResult.ok ? (
-                  <span className="status-badge status-ok">
-                    ✓ Compiló y ejecutó ({runResult.durationMs} ms)
-                  </span>
-                ) : !runResult.compiled ? (
-                  <span className="status-badge status-err">
-                    ✗ Error de compilación (javac 17)
-                  </span>
-                ) : (
-                  <span className="status-badge diff-medium">
-                    ⚠ Error en ejecución (exit {runResult.exitCode})
-                  </span>
-                )}
-                <span className="output-engine">{runResult.engine}</span>
+        <div className={`playground-panel ${!isSandboxOpen ? 'is-locked' : ''}`}>
+          {!isSandboxOpen ? (
+            <>
+              <div className="card-header-row">
+                <span className="panel-label">Live Java 17 Sandbox</span>
+                <span className="pill">Bloqueado</span>
+              </div>
+              <div className="sandbox-locked-body">
+                <p className="sandbox-locked-msg">
+                  El sandbox está bloqueado para no adelantar la respuesta ni la salida del compilador.
+                  Responde y presiona <strong>Submit Answer</strong> para habilitarlo automáticamente, o
+                  desbloquéalo ahora si necesitas probar el código como pista.
+                </p>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => setSandboxUnlocked(true)}
+                >
+                  Desbloquear sandbox (pista)
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="card-header-row">
+                <label htmlFor={playgroundId} className="panel-label">
+                  Live Java 17 Sandbox
+                </label>
+                <div className="toolbar-mini">
+                  {sandboxUnlocked && !submitted && <span className="pill">Modo pista</span>}
+                  <button
+                    type="button"
+                    className="btn-ghost btn-sm"
+                    onClick={handleCopyQuestionCode}
+                  >
+                    Copiar pregunta
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-ghost btn-sm"
+                    onClick={handleResetPlayground}
+                  >
+                    Restaurar
+                  </button>
+                </div>
+              </div>
+              <textarea
+                id={playgroundId}
+                className="playground-editor"
+                value={playgroundCode}
+                onChange={(e) => setPlaygroundCode(e.target.value)}
+                spellCheck={false}
+                rows={8}
+              />
+              <div className="playground-actions">
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  disabled={isCompiling}
+                  onClick={handleRunPlayground}
+                >
+                  {isCompiling ? '⏳ Compilando con javac 17...' : '▶ Compilar y ejecutar'}
+                </button>
+                <button
+                  type="button"
+                  className="btn-ghost btn-sm"
+                  onClick={() => setShowHint((h) => !h)}
+                >
+                  {showHint ? 'Ocultar pista' : 'Ver pista'}
+                </button>
               </div>
 
-              {runResult.compilerError && (
-                <pre className="output-pre is-err">{runResult.compilerError}</pre>
+              {showHint && (
+                <div className="playground-hint-box">
+                  <strong>Pista:</strong> {question.playground.hint}
+                </div>
               )}
-              {runResult.compilerWarning && (
-                <pre className="output-pre is-warn">{runResult.compilerWarning}</pre>
+
+              {runError && (
+                <div className="playground-output is-err" role="alert">
+                  {runError}
+                </div>
               )}
-              {runResult.stdout && (
-                <pre className="output-pre">{runResult.stdout}</pre>
+
+              {runResult && (
+                <div className="playground-output" aria-live="polite">
+                  <div className="output-status-row">
+                    {runResult.ok ? (
+                      <span className="status-badge status-ok">
+                        ✓ Compiló y ejecutó ({runResult.durationMs} ms)
+                      </span>
+                    ) : !runResult.compiled ? (
+                      <span className="status-badge status-err">
+                        ✗ Error de compilación (javac 17)
+                      </span>
+                    ) : (
+                      <span className="status-badge diff-medium">
+                        ⚠ Error en ejecución (exit {runResult.exitCode})
+                      </span>
+                    )}
+                    <span className="output-engine">{runResult.engine}</span>
+                  </div>
+
+                  {runResult.compilerError && (
+                    <pre className="output-pre is-err">{runResult.compilerError}</pre>
+                  )}
+                  {runResult.compilerWarning && (
+                    <pre className="output-pre is-warn">{runResult.compilerWarning}</pre>
+                  )}
+                  {runResult.stdout && (
+                    <pre className="output-pre">{runResult.stdout}</pre>
+                  )}
+                  {runResult.stderr && (
+                    <pre className="output-pre is-err">{runResult.stderr}</pre>
+                  )}
+                  {runResult.ok && !runResult.stdout && !runResult.stderr && (
+                    <p className="output-note">(Ejecutado sin salida por consola)</p>
+                  )}
+                </div>
               )}
-              {runResult.stderr && (
-                <pre className="output-pre is-err">{runResult.stderr}</pre>
-              )}
-              {runResult.ok && !runResult.stdout && !runResult.stderr && (
-                <p className="output-note">(Ejecutado sin salida por consola)</p>
-              )}
-            </div>
+            </>
           )}
         </div>
       </div>
