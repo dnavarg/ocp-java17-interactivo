@@ -1,3 +1,5 @@
+import { highlightJavaLines } from '../utils/javaHighlight';
+
 const INLINE_RE = /(`[^`]+`|\*\*[^*]+\*\*)/g;
 
 function renderInline(text) {
@@ -33,53 +35,135 @@ function isSeparatorRow(line) {
   return cells.length > 0 && cells.every((c) => /^:?-{3,}:?$/.test(c));
 }
 
+const UL_RE = /^[-*•]\s+(.*)$/;
+const OL_RE = /^\d+[.)]\s+(.*)$/;
+
 /**
- * Safe React-only formatter for inline `code`, **bold**, line breaks, and Markdown tables.
+ * Safe React-only formatter for inline `code`, **bold**, line breaks,
+ * fenced code blocks, lists, paragraphs, and Markdown tables.
  */
-export default function RichText({ text, className = '' }) {
+export default function RichText({ text, className = '', inline = false }) {
   if (!text) return null;
-  const lines = String(text).split('\n');
+  const rawLines = String(text).split('\n');
+
+  if (inline) {
+    return (
+      <span className={className ? `rich-text ${className}` : 'rich-text'}>
+        {rawLines.map((ln, lIdx) => (
+          <span key={lIdx}>
+            {lIdx > 0 && <br />}
+            {renderInline(ln)}
+          </span>
+        ))}
+      </span>
+    );
+  }
+
   const blocks = [];
   let i = 0;
 
-  while (i < lines.length) {
-    const cur = lines[i].trim();
-    const next = i + 1 < lines.length ? lines[i + 1].trim() : '';
+  while (i < rawLines.length) {
+    const trimmed = rawLines[i].trim();
 
-    if (cur.startsWith('|') && next.startsWith('|') && isSeparatorRow(next)) {
-      const headers = parseTableRow(cur);
+    if (!trimmed) {
+      i++;
+      continue;
+    }
+
+    // Fenced code block
+    if (trimmed.startsWith('```')) {
+      const codeLines = [];
+      i++;
+      while (i < rawLines.length && !rawLines[i].trim().startsWith('```')) {
+        codeLines.push(rawLines[i]);
+        i++;
+      }
+      if (i < rawLines.length) i++;
+      blocks.push({ type: 'code', lines: codeLines });
+      continue;
+    }
+
+    // Markdown table
+    const next = i + 1 < rawLines.length ? rawLines[i + 1].trim() : '';
+    if (trimmed.startsWith('|') && next.startsWith('|') && isSeparatorRow(next)) {
+      const headers = parseTableRow(trimmed);
       const rows = [];
       i += 2;
-      while (i < lines.length && lines[i].trim().startsWith('|')) {
-        rows.push(parseTableRow(lines[i]));
+      while (i < rawLines.length && rawLines[i].trim().startsWith('|')) {
+        rows.push(parseTableRow(rawLines[i]));
         i++;
       }
       blocks.push({ type: 'table', headers, rows });
       continue;
     }
 
-    const textLines = [];
-    while (
-      i < lines.length &&
-      !(
-        lines[i].trim().startsWith('|') &&
-        i + 1 < lines.length &&
-        lines[i + 1].trim().startsWith('|') &&
-        isSeparatorRow(lines[i + 1].trim())
-      )
-    ) {
-      textLines.push(lines[i]);
+    // Unordered list
+    if (UL_RE.test(trimmed)) {
+      const items = [];
+      while (i < rawLines.length) {
+        const m = rawLines[i].trim().match(UL_RE);
+        if (!m) break;
+        items.push(m[1]);
+        i++;
+      }
+      blocks.push({ type: 'ul', items });
+      continue;
+    }
+
+    // Ordered list
+    if (OL_RE.test(trimmed)) {
+      const items = [];
+      while (i < rawLines.length) {
+        const m = rawLines[i].trim().match(OL_RE);
+        if (!m) break;
+        items.push(m[1]);
+        i++;
+      }
+      blocks.push({ type: 'ol', items });
+      continue;
+    }
+
+    // Paragraph (stop at blank line, fence, table, or list)
+    const paraLines = [];
+    while (i < rawLines.length) {
+      const cur = rawLines[i].trim();
+      const nxt = i + 1 < rawLines.length ? rawLines[i + 1].trim() : '';
+      if (
+        !cur ||
+        cur.startsWith('```') ||
+        (cur.startsWith('|') && nxt.startsWith('|') && isSeparatorRow(nxt)) ||
+        UL_RE.test(cur) ||
+        OL_RE.test(cur)
+      ) {
+        break;
+      }
+      paraLines.push(rawLines[i]);
       i++;
     }
-    blocks.push({ type: 'text', lines: textLines });
+    if (paraLines.length > 0) {
+      blocks.push({ type: 'p', lines: paraLines });
+    }
   }
 
   return (
-    <span className={className ? `rich-text ${className}` : 'rich-text'}>
+    <div className={className ? `rich-content ${className}` : 'rich-content'}>
       {blocks.map((block, bIdx) => {
+        if (block.type === 'code') {
+          const highlighted = highlightJavaLines(block.lines);
+          return (
+            <div key={bIdx} className="code-frame rich-code-block">
+              {highlighted.map((tokens, idx) => (
+                <div key={idx} className="code-line">
+                  <code className="line-text">{tokens}</code>
+                </div>
+              ))}
+            </div>
+          );
+        }
+
         if (block.type === 'table') {
           return (
-            <span key={bIdx} className="rich-table-wrap">
+            <div key={bIdx} className="rich-table-wrap">
               <table className="rich-table">
                 <thead>
                   <tr>
@@ -100,21 +184,41 @@ export default function RichText({ text, className = '' }) {
                   ))}
                 </tbody>
               </table>
-            </span>
+            </div>
+          );
+        }
+
+        if (block.type === 'ul') {
+          return (
+            <ul key={bIdx} className="rich-list">
+              {block.items.map((item, idx) => (
+                <li key={idx}>{renderInline(item)}</li>
+              ))}
+            </ul>
+          );
+        }
+
+        if (block.type === 'ol') {
+          return (
+            <ol key={bIdx} className="rich-list rich-olist">
+              {block.items.map((item, idx) => (
+                <li key={idx}>{renderInline(item)}</li>
+              ))}
+            </ol>
           );
         }
 
         return (
-          <span key={bIdx} className="rich-text-block">
+          <p key={bIdx} className="rich-p">
             {block.lines.map((ln, lIdx) => (
               <span key={lIdx}>
                 {lIdx > 0 && <br />}
                 {renderInline(ln)}
               </span>
             ))}
-          </span>
+          </p>
         );
       })}
-    </span>
+    </div>
   );
 }

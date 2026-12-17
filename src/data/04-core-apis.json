@@ -648,8 +648,8 @@
               "line": 14,
               "title": "Análisis del código",
               "javacStatus": "OK",
-              "explanation": "El código crea un `ZonedDateTime` a la 1:30 AM del 7 de noviembre de 2021 en Chicago (`America/Chicago`). En esa fecha, el DST termina a las 2:00 AM, momento en el cual el reloj retrocede una hora (a la 1:00 AM). 1. `zdt` representa 1:30 AM. 2. `anHourLater` suma 1 hora a `zdt`. `ZonedDateTime` es consciente de la zona horaria y el cambio de DST. 3. El resultado es `true` para la comparación de horas y `false` para la comparación de los offsets (el offset cambió debido al fin del DST).",
-              "examTrap": "Respuesta correcta: C. Copia el código al sandbox si quieres experimentar con variantes."
+              "explanation": "El código crea un `ZonedDateTime` a la 1:30 AM del 7 de noviembre de 2021 en Chicago (`America/Chicago`). En esa fecha, el DST termina a las 2:00 AM, momento en el cual el reloj retrocede una hora (a la 1:00 AM).\n\n1. `zdt` representa 1:30 AM.\n2. `anHourLater` suma 1 hora a `zdt`. `ZonedDateTime` es consciente de la zona horaria y el cambio de DST.\n3. El resultado es `true` para la comparación de horas y `false` para la comparación de los offsets (el offset cambió debido al fin del DST).",
+              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
             }
           ]
         },
@@ -760,8 +760,8 @@
               "line": 16,
               "title": "Análisis del código",
               "javacStatus": "OK",
-              "explanation": "El código obtiene dos `Instant` separados por 1 segundo (`Thread.sleep(1000)`). 1. Se truncan ambos tiempos a la unidad de `MINUTES`. 2. Como la diferencia es solo de 1 segundo, si ambos ocurren dentro del mismo minuto, `loginTime` y `logoutTime` truncados serán iguales. 3. Al comparar `logoutTime.isAfter(loginTime)`, el resultado es `false`, imprimiéndose \"Can't logout\".",
-              "examTrap": "Respuesta correcta: A. Copia el código al sandbox si quieres experimentar con variantes."
+              "explanation": "El código obtiene dos `Instant` separados por 1 segundo (`Thread.sleep(1000)`).\n\n1. Se truncan ambos tiempos a la unidad de `MINUTES`.\n2. Como la diferencia es solo de 1 segundo, si ambos ocurren dentro del mismo minuto, `loginTime` y `logoutTime` truncados serán iguales.\n3. Al comparar `logoutTime.isAfter(loginTime)`, el resultado es `false`, imprimiéndose \"Can't logout\".",
+              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
             }
           ]
         },
@@ -858,8 +858,8 @@
               "line": 13,
               "title": "Análisis del código",
               "javacStatus": "OK",
-              "explanation": "1. `Duration.ofMillis(5000)` se convierte a 5 segundos: `PT5S`. 2. `Duration.ofSeconds(60)` se convierte a 1 minuto: `PT1M`. 3. `Period.ofDays(6)` se convierte a 6 días: `P6D`. La concatenación de estas representaciones da como resultado: `PT5SPT1MP6D`.",
-              "examTrap": "Respuesta correcta: B. Copia el código al sandbox si quieres experimentar con variantes."
+              "explanation": "1. `Duration.ofMillis(5000)` se convierte a 5 segundos: `PT5S`.\n2. `Duration.ofSeconds(60)` se convierte a 1 minuto: `PT1M`.\n3. `Period.ofDays(6)` se convierte a 6 días: `P6D`.\n\nLa concatenación de estas representaciones da como resultado: `PT5SPT1MP6D`.",
+              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
             }
           ]
         },
@@ -940,8 +940,8 @@
               "line": 9,
               "title": "Análisis del código",
               "javacStatus": "OK",
-              "explanation": "1. `myStr`: `\"Hello Java 17\"` 2. `myTextBlk1`: Text block sin salto de línea final. Es igual a `myStr`. 3. `myTextBls2`: Text block con salto de línea final (`\\n`). No es igual a `myStr`. Resultado: `true:false:false:false`.",
-              "examTrap": "Respuesta correcta: D. Copia el código al sandbox si quieres experimentar con variantes."
+              "explanation": "1. `myStr`: `\"Hello Java 17\"`\n2. `myTextBlk1`: Text block sin salto de línea final. Es igual a `myStr`.\n3. `myTextBls2`: Text block con salto de línea final (`\\n`). No es igual a `myStr`.\n\nResultado: `true:false:false:false`.",
+              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
             }
           ]
         },
@@ -1020,8 +1020,8 @@
               "line": 6,
               "title": "Análisis del código",
               "javacStatus": "OK",
-              "explanation": "1. `a.indexOf(\"Java\")` devuelve 7. 2. `a.replace(...)` no modifica `a` (String es inmutable), devuelve un nuevo String. 3. El segundo `a.indexOf(\"Java\")` sigue siendo 7 sobre el `a` original. 4. `StringBuilder` creado desde `a` también devuelve 7. Resultado: `777`.",
-              "examTrap": "Respuesta correcta: D. Copia el código al sandbox si quieres experimentar con variantes."
+              "explanation": "1. `a.indexOf(\"Java\")` devuelve 7.\n2. `a.replace(...)` no modifica `a` (String es inmutable), devuelve un nuevo String.\n3. El segundo `a.indexOf(\"Java\")` sigue siendo 7 sobre el `a` original.\n4. `StringBuilder` creado desde `a` también devuelve 7.\n\nResultado: `777`.",
+              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
             }
           ]
         }

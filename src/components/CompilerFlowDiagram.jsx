@@ -154,9 +154,9 @@ export default function CompilerFlowDiagram({ diagram }) {
         </svg>
       </div>
 
-      <p className="diagram-note" aria-live="polite">
-        <strong>Qué hace javac:</strong> <RichText text={scenario.note} />
-      </p>
+      <div className="diagram-note" aria-live="polite">
+        <strong>Qué hace javac:</strong> <RichText text={scenario.note} inline />
+      </div>
     </div>
   );
 }

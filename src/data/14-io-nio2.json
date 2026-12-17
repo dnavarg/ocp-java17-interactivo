@@ -303,7 +303,7 @@
               "title": "Análisis",
               "javacStatus": "OK",
               "explanation": "En Java, la única forma estandarizada de obtener el objeto `Console` asociado a la consola del sistema (si existe) es a través del método estático `System.console()`. No se puede instanciar directamente usando `new`.",
-              "examTrap": "Respuesta correcta: B. Copia el código al sandbox si quieres experimentar con variantes."
+              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
             }
           ]
         },
@@ -396,8 +396,8 @@
               "line": 9,
               "title": "Análisis del código",
               "javacStatus": "OK",
-              "explanation": "1. El buffer es de tamaño 8. El archivo tiene 10 caracteres (`0123456789`). 2. **Iteración 1:** Se leen 8 caracteres (`01234567`). Se escriben estos 8 al archivo de salida. 3. **Iteración 2:** Se leen los 2 caracteres restantes (`89`). El buffer ahora contiene `89` seguido de los antiguos `234567` (que no fueron sobrescritos). Se escriben estos 8 caracteres (`89234567`). 4. Resultado total: `0123456789234567`.",
-              "examTrap": "Respuesta correcta: F. Copia el código al sandbox si quieres experimentar con variantes."
+              "explanation": "1. El buffer es de tamaño 8. El archivo tiene 10 caracteres (`0123456789`).\n2. **Iteración 1:** Se leen 8 caracteres (`01234567`). Se escriben estos 8 al archivo de salida.\n3. **Iteración 2:** Se leen los 2 caracteres restantes (`89`). El buffer ahora contiene `89` seguido de los antiguos `234567` (que no fueron sobrescritos). Se escriben estos 8 caracteres (`89234567`).\n4. Resultado total: `0123456789234567`.",
+              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
             }
           ]
         },
@@ -496,8 +496,8 @@
               "line": 13,
               "title": "Análisis del código",
               "javacStatus": "OK",
-              "explanation": "1. El archivo `data.txt` tiene 3 líneas con el contenido `text1`, `text2`, y `text3`. 2. `Files.lines(p)` obtiene un flujo (`Stream`) de las líneas del archivo. `lines.collect(Collectors.joining(\"-\"))` une estas 3 líneas usando un guion como delimitador, produciendo: `text1-text2-text3`. Esto se imprime correctamente. 3. Luego, `Files.readAllLines(p).get(3)` lee todas las líneas en una lista e intenta obtener el elemento en el índice `3` (es decir, la cuarta línea). 4. Como el archivo de texto solo tiene 3 líneas (índices 0, 1 y 2), el intento de acceder al índice `3` lanza una excepción de tipo `IndexOutOfBoundsException`. Resultado: Se impr",
-              "examTrap": "Respuesta correcta: B. Copia el código al sandbox si quieres experimentar con variantes."
+              "explanation": "1. El archivo `data.txt` tiene 3 líneas con el contenido `text1`, `text2`, y `text3`.\n2. `Files.lines(p)` obtiene un flujo (`Stream`) de las líneas del archivo. `lines.collect(Collectors.joining(\"-\"))` une estas 3 líneas usando un guion como delimitador, produciendo: `text1-text2-text3`. Esto se imprime correctamente.\n3. Luego, `Files.readAllLines(p).get(3)` lee todas las líneas en una lista e intenta obtener el elemento en el índice `3` (es decir, la cuarta línea).\n4. Como el archivo de texto solo tiene 3 líneas (índices 0, 1 y 2), el intento de acceder al índice `3` lanza una excepción de tipo `IndexOutOfBoundsException`.\n\nResultado: Se imprime `text1-text2-text3` seguido de un `java.lang.IndexOutOfBoundsException`.",
+              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
             }
           ]
         },
@@ -634,7 +634,7 @@
               "line": 1,
               "title": "Análisis del código",
               "javacStatus": "OK",
-              "explanation": "`Product` implementa `Serializable` y tiene: • `averagePrice` — campo `static`, no se serializa • `description` — campo de instancia, se serializa • `price` — campo `transient`, no se serializa (su valor tras la deserialización será `0.0f` para `float`) El método `readObject` está declarado como `public` (no como `private`)."
+              "explanation": "`Product` implementa `Serializable` y tiene:\n- `averagePrice` — campo `static`, no se serializa\n- `description` — campo de instancia, se serializa\n- `price` — campo `transient`, no se serializa (su valor tras la deserialización será `0.0f` para `float`)\n\nEl método `readObject` está declarado como `public` (no como `private`)."
             },
             {
               "line": 15,
@@ -646,8 +646,8 @@
               "line": 29,
               "title": "Consecuencia",
               "javacStatus": "OK",
-              "explanation": "• `description` se restaura correctamente desde el stream → `\"Cookie\"` • `price` es `transient`, por lo que queda en `0.0f` (valor por defecto de `float`) • `averagePrice` es `static` y vale `2.99f` Resultado de `toString()`: `Cookie 0.0 2.99`",
-              "examTrap": "Respuesta correcta: B. Copia el código al sandbox si quieres experimentar con variantes."
+              "explanation": "- `description` se restaura correctamente desde el stream → `\"Cookie\"`\n- `price` es `transient`, por lo que queda en `0.0f` (valor por defecto de `float`)\n- `averagePrice` es `static` y vale `2.99f`\n\nResultado de `toString()`: `Cookie 0.0 2.99`",
+              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
             }
           ]
         },
@@ -776,14 +776,14 @@
               "line": 13,
               "title": "¿Qué ocurre durante la serialización/deserialización?",
               "javacStatus": "OK",
-              "explanation": "1. Al serializar un `LuxuryCar`, tanto los campos de `Car` (`name`) como los de `LuxuryCar` (`flag_HHC`) se escriben en el stream. 2. Durante la deserialización, como `Car` es `Serializable`, el primer constructor no-serializable invocado es el de `Object` (sin argumentos). 3. Los campos se restauran desde el stream: `name = \"Wagon\"`, `flag_HHC = 200`."
+              "explanation": "1. Al serializar un `LuxuryCar`, tanto los campos de `Car` (`name`) como los de `LuxuryCar` (`flag_HHC`) se escriben en el stream.\n2. Durante la deserialización, como `Car` es `Serializable`, el primer constructor no-serializable invocado es el de `Object` (sin argumentos).\n3. Los campos se restauran desde el stream: `name = \"Wagon\"`, `flag_HHC = 200`."
             },
             {
               "line": 24,
               "title": "Sobre try-with-resources y el flujo",
               "javacStatus": "OK",
-              "explanation": "Ambos streams (`ObjectOutputStream` y `ObjectInputStream`) se abren al mismo archivo en el mismo bloque `try`. El `ObjectOutputStream` escribe el objeto y, aunque ambos streams están abiertos simultáneamente, el `writeObject` precede al `readObject`, por lo que la lectura puede recuperar el dato correctamente. Resultado: `Wagon:200`",
-              "examTrap": "Respuesta correcta: E. Copia el código al sandbox si quieres experimentar con variantes."
+              "explanation": "Ambos streams (`ObjectOutputStream` y `ObjectInputStream`) se abren al mismo archivo en el mismo bloque `try`. El `ObjectOutputStream` escribe el objeto y, aunque ambos streams están abiertos simultáneamente, el `writeObject` precede al `readObject`, por lo que la lectura puede recuperar el dato correctamente.\n\nResultado: `Wagon:200`",
+              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
             }
           ]
         },
@@ -916,14 +916,14 @@
               "line": 1,
               "title": "Análisis del código",
               "javacStatus": "OK",
-              "explanation": "• `Software` implementa `Serializable` y su constructor imprime `\"Software \"`. • `Game` extiende `Software` (hereda la serialización) y su constructor imprime `\"Game \"`."
+              "explanation": "- `Software` implementa `Serializable` y su constructor imprime `\"Software \"`.\n- `Game` extiende `Software` (hereda la serialización) y su constructor imprime `\"Game \"`."
             },
             {
               "line": 21,
               "title": "Ejecución paso a paso",
               "javacStatus": "OK",
-              "explanation": "1. `new Game(\"Chess\", 2)` invoca al constructor de `Software` (que imprime `\"Software \"`) y luego al de `Game` (que imprime `\"Game \"`). 2. La serialización del objeto `Game` es exitosa porque `Game` hereda la interfaz `Serializable` de `Software`. 3. Durante la deserialización: • El primer constructor de clase no serializable en la jerarquía es el de `Object`, que se invoca sin argumentos. • Los constructores de `Software` y `Game` **no se invocan** durante la deserialización. • Los campos `title` y `players` se restauran mediante reflexión desde el stream. 4. `s.toString()` ejecuta el `toString()` de `Game`, que llama a `super.toString()` (e",
-              "examTrap": "Respuesta correcta: D. Copia el código al sandbox si quieres experimentar con variantes."
+              "explanation": "1. `new Game(\"Chess\", 2)` invoca al constructor de `Software` (que imprime `\"Software \"`) y luego al de `Game` (que imprime `\"Game \"`).\n2. La serialización del objeto `Game` es exitosa porque `Game` hereda la interfaz `Serializable` de `Software`.\n3. Durante la deserialización:\n- El primer constructor de clase no serializable en la jerarquía es el de `Object`, que se invoca sin argumentos.\n- Los constructores de `Software` y `Game` **no se invocan** durante la deserialización.\n- Los campos `title` y `players` se restauran mediante reflexión desde el stream.\n4. `s.toString()` ejecuta el `toString()` de `Game`, que llama a `super.toString()` (el de `Object`, que devuelve algo como `Game@hash`) y concatena `\" \" + players`.\n\nResultado: Se imprime `\"Software \"` (con salto de línea), `\"Game \"` (sin salto), y luego la representación del objeto deserializado.",
+              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
             }
           ]
         }

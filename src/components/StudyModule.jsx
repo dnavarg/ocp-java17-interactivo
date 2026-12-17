@@ -95,9 +95,9 @@ export default function StudyModule({
   return (
     <div className="study-module">
       <div className="study-intro-bar">
-        <p className="study-intro-text">
+        <div className="study-intro-text">
           <RichText text={studyGuide.intro} />
-        </p>
+        </div>
         <div className="lesson-pills" role="navigation" aria-label="Lecciones del capítulo">
           {studyGuide.lessons.map((l, idx) => (
             <button
@@ -124,9 +124,9 @@ export default function StudyModule({
         {/* Kid-friendly analogy */}
         <div className="analogy-card">
           <div className="analogy-badge">💡 Piénsalo así — {lesson.analogyTitle}</div>
-          <p className="analogy-text">
+          <div className="analogy-text">
             <RichText text={lesson.analogy} />
-          </p>
+          </div>
         </div>
 
         {/* Core rules & table */}
@@ -152,7 +152,7 @@ export default function StudyModule({
             <ul className="study-trap-list">
               {lesson.traps.map((t, idx) => (
                 <li key={idx}>
-                  <RichText text={t} />
+                  <RichText text={t} inline />
                 </li>
               ))}
             </ul>

@@ -405,14 +405,14 @@
               "line": 1,
               "title": "Análisis del código",
               "javacStatus": "OK",
-              "explanation": "El código presenta dos hilos (`t1` y `t2`) que operan sobre recursos compartidos: 1. `TestVolatile.x`: Un entero `volatile`. `volatile` garantiza visibilidad, pero **no garantiza atomicidad** para operaciones de lectura-modificación-escritura como `t.x++`. 2. `TestVolatile.xObj`: Un `AtomicInteger`. Proporciona operaciones atómicas y garantiza visibilidad. Ambos hilos se ejecutan concurrentemente, lo que significa que el orden en que se intercalan sus operaciones de impresión (`System.out.println`) y actualización no está garantizado por la JVM."
+              "explanation": "El código presenta dos hilos (`t1` y `t2`) que operan sobre recursos compartidos:\n1. `TestVolatile.x`: Un entero `volatile`. `volatile` garantiza visibilidad, pero **no garantiza atomicidad** para operaciones de lectura-modificación-escritura como `t.x++`.\n2. `TestVolatile.xObj`: Un `AtomicInteger`. Proporciona operaciones atómicas y garantiza visibilidad.\n\nAmbos hilos se ejecutan concurrentemente, lo que significa que el orden en que se intercalan sus operaciones de impresión (`System.out.println`) y actualización no está garantizado por la JVM."
             },
             {
               "line": 22,
               "title": "¿Por qué es la respuesta correcta?",
               "javacStatus": "OK",
-              "explanation": "La respuesta correcta es que la salida es en **orden aleatorio**. Dado que ambos hilos se inician con `t1.start()` y `t2.start()` y se ejecutan de manera concurrente, el planificador de hilos (thread scheduler) decide cuándo se ejecuta cada hilo. • En el caso de `t1`, la operación `t.x++` no es atómica, lo que puede llevar a comportamientos impredecibles bajo alta contención, aunque en este ejemplo simple la variabilidad principal viene del orden de ejecución de los hilos. • En el caso de `t2`, `AtomicInteger` asegura que las actualizaciones sean atómicas, pero no controla el orden entre hilos. Por lo tanto, la intercalación de las impresione",
-              "examTrap": "Respuesta correcta: A. Copia el código al sandbox si quieres experimentar con variantes."
+              "explanation": "La respuesta correcta es que la salida es en **orden aleatorio**.\n\nDado que ambos hilos se inician con `t1.start()` y `t2.start()` y se ejecutan de manera concurrente, el planificador de hilos (thread scheduler) decide cuándo se ejecuta cada hilo.\n\n- En el caso de `t1`, la operación `t.x++` no es atómica, lo que puede llevar a comportamientos impredecibles bajo alta contención, aunque en este ejemplo simple la variabilidad principal viene del orden de ejecución de los hilos.\n- En el caso de `t2`, `AtomicInteger` asegura que las actualizaciones sean atómicas, pero no controla el orden entre hilos.\n\nPor lo tanto, la intercalación de las impresiones de `t1` y `t2` dependerá de la ejecución en tiempo real, resultando en una salida aleatoria.",
+              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
             }
           ]
         },
@@ -465,8 +465,8 @@
               "line": 1,
               "title": "Análisis de las opciones",
               "javacStatus": "OK",
-              "explanation": "• **A. Incorrecto:** Si un hilo en estado `WAITING` (por ejemplo, después de llamar a `object.wait()`) es notificado, pasa a estado `BLOCKED` si necesita adquirir el monitor del objeto, o `RUNNABLE` si no. No se lanza una `IllegalStateException` al moverse a `RUNNABLE`. • **B. Incorrecto:** Un hilo en estado `WAITING` o `TIMED_WAITING` no consume ciclos de CPU; está suspendido por la JVM. • **C. Incorrecto:** Al expirar un tiempo de espera (`TIMED_WAITING`), el hilo vuelve a ser `RUNNABLE` (o `BLOCKED` si debe adquirir un monitor), no `TERMINATED`. • **D. Correcto:** Los métodos que ponen a un hilo en estado de espera, como `Object.wait()`, `",
-              "examTrap": "Respuesta correcta: D. Copia el código al sandbox si quieres experimentar con variantes."
+              "explanation": "- **A. Incorrecto:** Si un hilo en estado `WAITING` (por ejemplo, después de llamar a `object.wait()`) es notificado, pasa a estado `BLOCKED` si necesita adquirir el monitor del objeto, o `RUNNABLE` si no. No se lanza una `IllegalStateException` al moverse a `RUNNABLE`.\n- **B. Incorrecto:** Un hilo en estado `WAITING` o `TIMED_WAITING` no consume ciclos de CPU; está suspendido por la JVM.\n- **C. Incorrecto:** Al expirar un tiempo de espera (`TIMED_WAITING`), el hilo vuelve a ser `RUNNABLE` (o `BLOCKED` si debe adquirir un monitor), no `TERMINATED`.\n- **D. Correcto:** Los métodos que ponen a un hilo en estado de espera, como `Object.wait()`, `Thread.sleep()` o `Thread.join()`, declaran explícitamente que pueden lanzar `InterruptedException`, por lo que el programador está obligado a manejarla (mediante `try-catch` o `throws`).",
+              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
             }
           ]
         },
@@ -535,8 +535,8 @@
               "line": 5,
               "title": "Análisis del código",
               "javacStatus": "OK",
-              "explanation": "1. `Stream.concat(s1, s2)` combina los streams. 2. `distinct()` elimina duplicados (\"A\", \"B\", \"C\", \"D\", \"E\"). 3. `parallel()` indica que el procesamiento puede ser paralelo. 4. `forEach` en un stream paralelo no garantiza un orden específico de ejecución, por lo que el resultado (aunque contendrá todos los elementos únicos) es impredecible en orden.",
-              "examTrap": "Respuesta correcta: C. Copia el código al sandbox si quieres experimentar con variantes."
+              "explanation": "1. `Stream.concat(s1, s2)` combina los streams.\n2. `distinct()` elimina duplicados (\"A\", \"B\", \"C\", \"D\", \"E\").\n3. `parallel()` indica que el procesamiento puede ser paralelo.\n4. `forEach` en un stream paralelo no garantiza un orden específico de ejecución, por lo que el resultado (aunque contendrá todos los elementos únicos) es impredecible en orden.",
+              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
             }
           ]
         },
@@ -589,8 +589,8 @@
               "line": 1,
               "title": "Análisis",
               "javacStatus": "OK",
-              "explanation": "• El método `lock()` de la interfaz `Lock` adquiere el bloqueo de forma síncrona. Si el bloqueo no está disponible, el hilo actual se suspende (se bloquea) hasta que pueda adquirirlo. No devuelve ningún valor. • El método `tryLock()` intenta adquirir el bloqueo de forma no bloqueante. Devuelve un valor booleano **inmediatamente**: `true` si el bloqueo fue adquirido con éxito, o `false` si el bloqueo ya está en uso por otro hilo, sin suspender el hilo actual.",
-              "examTrap": "Respuesta correcta: D. Copia el código al sandbox si quieres experimentar con variantes."
+              "explanation": "- El método `lock()` de la interfaz `Lock` adquiere el bloqueo de forma síncrona. Si el bloqueo no está disponible, el hilo actual se suspende (se bloquea) hasta que pueda adquirirlo. No devuelve ningún valor.\n- El método `tryLock()` intenta adquirir el bloqueo de forma no bloqueante. Devuelve un valor booleano **inmediatamente**: `true` si el bloqueo fue adquirido con éxito, o `false` si el bloqueo ya está en uso por otro hilo, sin suspender el hilo actual.",
+              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
             }
           ]
         },
@@ -721,8 +721,8 @@
               "line": 21,
               "title": "Análisis del código",
               "javacStatus": "OK",
-              "explanation": "Se requiere ejecutar y obtener el resultado de **todas** las tareas de tipo `Callable` que están almacenadas en el conjunto `workers`. • El método `invokeAll(workers)` ejecuta todas las tareas suministradas y devuelve una lista de objetos `Future` que contienen los resultados cuando se completan todas las tareas. • El método `invokeAny(workers)` solo ejecuta las tareas hasta que una de ellas se completa con éxito, devolviendo el resultado de esa única tarea y cancelando las demás. Por lo tanto, la opción correcta para invocar y recuperar los resultados de todas las tareas es usando `invokeAll()`.",
-              "examTrap": "Respuesta correcta: D. Copia el código al sandbox si quieres experimentar con variantes."
+              "explanation": "Se requiere ejecutar y obtener el resultado de **todas** las tareas de tipo `Callable` que están almacenadas en el conjunto `workers`.\n\n- El método `invokeAll(workers)` ejecuta todas las tareas suministradas y devuelve una lista de objetos `Future` que contienen los resultados cuando se completan todas las tareas.\n- El método `invokeAny(workers)` solo ejecuta las tareas hasta que una de ellas se completa con éxito, devolviendo el resultado de esa única tarea y cancelando las demás.\n\nPor lo tanto, la opción correcta para invocar y recuperar los resultados de todas las tareas es usando `invokeAll()`.",
+              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
             }
           ]
         }

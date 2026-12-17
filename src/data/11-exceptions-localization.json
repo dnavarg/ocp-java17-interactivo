@@ -478,8 +478,8 @@
               "line": 1,
               "title": "Análisis — Pregunta #44",
               "javacStatus": "OK",
-              "explanation": "### Análisis Conceptual: ¿Por qué la respuesta esperada es `User name(EN)`? Asumiendo que el código pretendía usar el nombre base correcto (`\"Captions\"`), este es el comportamiento lógico que la pregunta busca evaluar: 1. **El contexto de los Locales:** • `Locale.setDefault(Locale.US);`: Define el Locale global de respaldo en `en_US`. • `currentLocale = ...setLanguage(\"en\").build();`: Crea un Locale que pide **estrictamente el idioma `en**` (sin país asociado). 2. **La jerarquía de búsqueda (Fallback):** Al solicitar el bundle, Java intenta encontrar el archivo de propiedades en un orden de prioridad muy específico: • **Prioridad 1 (El Locale",
-              "examTrap": "Respuesta correcta: D. Copia el código al sandbox si quieres experimentar con variantes."
+              "explanation": "**Análisis Conceptual: ¿Por qué la respuesta esperada es `User name(EN)`?**\n\nAsumiendo que el código pretendía usar el nombre base correcto (`\"Captions\"`), este es el comportamiento lógico que la pregunta busca evaluar:\n\n1. **El contexto de los Locales:**\n- `Locale.setDefault(Locale.US);`: Define el Locale global de respaldo en `en_US`.\n- `currentLocale = ...setLanguage(\"en\").build();`: Crea un Locale que pide **estrictamente el idioma `en**` (sin país asociado).\n\n2. **La jerarquía de búsqueda (Fallback):**\nAl solicitar el bundle, Java intenta encontrar el archivo de propiedades en un orden de prioridad muy específico:\n- **Prioridad 1 (El Locale solicitado):** Busca el archivo que coincida exactamente con `currentLocale` $\\rightarrow$ `Captions_en.properties`.\n- **Prioridad 2 (El Locale por defecto):** Si el anterior no existiera, buscaría el del sistema $\\rightarrow$ `Captions_en_US.properties`.\n- **Prioridad 3 (El archivo base):** Si todo lo demás falla $\\rightarrow$ `Captions.properties`.\n\n3. **El resultado:**\nComo el archivo `Captions_en.properties` **sí existe** dentro de las opciones y contiene la clave `user = User name(EN)`, Java detiene la búsqueda en el primer nivel y extrae ese valor.\n\n---\n\n**La realidad del código: ¿Por qué podría ser `MissingResourceException`?**\n\nSi tomas el fragmento de código de la imagen exactamente como está escrito y lo ejecutas, el resultado real será la opción **`The program throws a MissingResourceException`**.\n\n- El método `ResourceBundle.getBundle()` espera recibir **únicamente el nombre base** del recurso, es decir, `\"Captions\"`.\n- En la imagen se le pasa `\"Captions.properties\"`.\n- Java interpreta la extensión como parte del nombre o ruta del paquete, por lo que internamente intentará buscar archivos que no existen, como `Captions/properties_en.properties`. Al agotar las opciones, el programa se cae con la excepción.\n\nEn plataformas de práctica o *dumps* de certificación, es frecuente encontrar estos pequeños errores de tipeo. La plataforma suele marcar como correcta la opción que demuestra el conocimiento del concepto (el orden de los Locales) en lugar de la ejecución estricta, por eso da por válida `User name(EN)`.",
+              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
             }
           ]
         },
@@ -564,20 +564,20 @@
               "line": 1,
               "title": "Análisis del código",
               "javacStatus": "OK",
-              "explanation": "Tenemos una jerarquía de excepciones: • `StockException` extiende `Exception` • `OutofStockException` extiende `StockException`"
+              "explanation": "Tenemos una jerarquía de excepciones:\n- `StockException` extiende `Exception`\n- `OutofStockException` extiende `StockException`"
             },
             {
               "line": 8,
               "title": "Flujo de ejecución",
               "javacStatus": "OK",
-              "explanation": "1. `main()` invoca a `m()`, que declara `throws OutofStockException`. 2. Dentro de `m()`, se lanza `new StockException(\"Raised.\")`. 3. El `catch (Exception e)` captura la `StockException` porque `StockException` extiende `Exception`. 4. Dentro del `catch`, se lanza una nueva `OutofStockException(e.getMessage())`, cuyo mensaje es `\"Raised.\"`. 5. Como `m()` declara `throws OutofStockException`, la nueva excepción puede propagarse sin problemas. 6. `main()` también declara `throws OutofStockException`, por lo que la excepción se propaga a la JVM."
+              "explanation": "1. `main()` invoca a `m()`, que declara `throws OutofStockException`.\n2. Dentro de `m()`, se lanza `new StockException(\"Raised.\")`.\n3. El `catch (Exception e)` captura la `StockException` porque `StockException` extiende `Exception`.\n4. Dentro del `catch`, se lanza una nueva `OutofStockException(e.getMessage())`, cuyo mensaje es `\"Raised.\"`.\n5. Como `m()` declara `throws OutofStockException`, la nueva excepción puede propagarse sin problemas.\n6. `main()` también declara `throws OutofStockException`, por lo que la excepción se propaga a la JVM."
             },
             {
               "line": 14,
               "title": "¿Funciona el código?",
               "javacStatus": "OK",
-              "explanation": "Sí, el código compila y se ejecuta. Lo que ocurre es que el programa termina con una `OutofStockException: Raised.` en la salida de error estándar. • Una excepción capturada como `Exception` puede ser reemplazada por una excepción más específica (subclase). • La declaración `throws` en la firma del método es compatible: lanzar una subclase de la excepción declarada está permitido.",
-              "examTrap": "Respuesta correcta: D. Copia el código al sandbox si quieres experimentar con variantes."
+              "explanation": "**¿Funciona el código?**\nSí, el código compila y se ejecuta. Lo que ocurre es que el programa termina con una `OutofStockException: Raised.` en la salida de error estándar.\n\n**Conceptos clave**\n- Una excepción capturada como `Exception` puede ser reemplazada por una excepción más específica (subclase).\n- La declaración `throws` en la firma del método es compatible: lanzar una subclase de la excepción declarada está permitido.",
+              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
             }
           ]
         },
@@ -662,7 +662,7 @@
               "title": "Requisito 2: Implementar close() público (Línea n2)",
               "javacStatus": "OK",
               "explanation": "`AutoCloseable` define `void close() throws Exception`. Al implementarlo, el método debe ser `public` y puede declarar una excepción más específica como `IOException` (opción C). La opción E falla porque package-private reduce la visibilidad de `public`.",
-              "examTrap": "Respuesta correcta: B, C. Copia el código al sandbox si quieres experimentar con variantes."
+              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
             }
           ]
         }

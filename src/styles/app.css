@@ -1454,3 +1454,55 @@ progress {
 .related-q-title {
   color: var(--text);
 }
+
+
+/* Formatted RichText blocks (explanations, lists, code blocks) & option tags */
+.rich-content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.rich-p {
+  margin: 0;
+  line-height: 1.6;
+}
+
+.rich-list {
+  margin: 0;
+  padding-left: 1.3rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  line-height: 1.55;
+}
+
+.rich-code-block {
+  margin: 0.15rem 0;
+  padding: 0.55rem 0;
+  font-size: 0.84rem;
+}
+
+.option-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.option-result-tag {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.12rem 0.5rem;
+  border-radius: 999px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.option-result-tag.is-ok {
+  background-color: var(--ok-bg);
+  color: var(--ok);
+}
+
+.option-result-tag.is-err {
+  background-color: var(--err-bg);
+  color: var(--err);
+}

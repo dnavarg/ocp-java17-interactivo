@@ -714,8 +714,8 @@
               "line": 15,
               "title": "Análisis del código",
               "javacStatus": "OK",
-              "explanation": "1. `t1` apunta a objeto A. 2. `t2` apunta a objeto B. 3. `t1 = t2`: `t1` ahora apunta a objeto B. El objeto A pierde su única referencia y es elegible para GC. 4. `t1 = null`: `t1` ya no apunta a nada, pero `t2` sigue apuntando al objeto B. Solo el objeto originalmente referenciado por `t1` (objeto A) es elegible para GC.",
-              "examTrap": "Respuesta correcta: D. Copia el código al sandbox si quieres experimentar con variantes."
+              "explanation": "1. `t1` apunta a objeto A.\n2. `t2` apunta a objeto B.\n3. `t1 = t2`: `t1` ahora apunta a objeto B. El objeto A pierde su única referencia y es elegible para GC.\n4. `t1 = null`: `t1` ya no apunta a nada, pero `t2` sigue apuntando al objeto B.\n\nSolo el objeto originalmente referenciado por `t1` (objeto A) es elegible para GC.",
+              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
             }
           ]
         },
@@ -794,8 +794,8 @@
               "line": 8,
               "title": "Análisis del código",
               "javacStatus": "OK",
-              "explanation": "1. `t.myMethod(x)` pasa el valor de `x` (1000) al método. 2. Dentro de `myMethod(int x)`: • El parámetro local `x` se incrementa con `x++` de 1000 a 1001. Se imprime `1001`. • `this.x` hace referencia a la variable de instancia de la clase `PreguntaVeintitres`, cuyo valor es `100`. Se imprime `100`. 3. Al volver al `main`: • Java pasa los argumentos por valor, por lo que la modificación de `x` en `myMethod` no afecta a la variable local `x` del método `main`. Se imprime `1000`. Resultado: `1001`, `100`, `1000`.",
-              "examTrap": "Respuesta correcta: C. Copia el código al sandbox si quieres experimentar con variantes."
+              "explanation": "1. `t.myMethod(x)` pasa el valor de `x` (1000) al método.\n2. Dentro de `myMethod(int x)`:\n- El parámetro local `x` se incrementa con `x++` de 1000 a 1001. Se imprime `1001`.\n- `this.x` hace referencia a la variable de instancia de la clase `PreguntaVeintitres`, cuyo valor es `100`. Se imprime `100`.\n3. Al volver al `main`:\n- Java pasa los argumentos por valor, por lo que la modificación de `x` en `myMethod` no afecta a la variable local `x` del método `main`. Se imprime `1000`.\n\nResultado: `1001`, `100`, `1000`.",
+              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
             }
           ]
         },
@@ -899,8 +899,8 @@
               "line": 12,
               "title": "Análisis del código",
               "javacStatus": "OK",
-              "explanation": "1. El operador `=+` no es el operador de adición y asignación (`+=`). En su lugar, es una asignación seguida de un operador unario positivo: `res = (+s2)`. Por lo tanto, `res =+ s2` simplemente asigna el valor de `s2` (1000) a `res`, ignorando el valor anterior (250). 2. Para que la suma funcione correctamente y devuelva `1250`, se debe realizar una adición normal. Las opciones válidas para `Line n1` incluyen: • `Integer res = 250 + s2;` (Donde `s2` es un `Integer` con valor 1000).",
-              "examTrap": "Respuesta correcta: A, B. Copia el código al sandbox si quieres experimentar con variantes."
+              "explanation": "1. El operador `=+` no es el operador de adición y asignación (`+=`). En su lugar, es una asignación seguida de un operador unario positivo: `res = (+s2)`. Por lo tanto, `res =+ s2` simplemente asigna el valor de `s2` (1000) a `res`, ignorando el valor anterior (250).\n2. Para que la suma funcione correctamente y devuelva `1250`, se debe realizar una adición normal. Las opciones válidas para `Line n1` incluyen:\n- `Integer res = 250 + s2;` (Donde `s2` es un `Integer` con valor 1000).",
+              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
             }
           ]
         },
@@ -956,8 +956,8 @@
               "line": 1,
               "title": "Análisis — Pregunta #40",
               "javacStatus": "OK",
-              "explanation": "### 1. El caso de las clases A, B y L4 (Polimorfismo) `var x = new A();` `x = new B();` • **La inferencia:** En la primera línea, el compilador evalúa el lado derecho (`new A()`) e infiere que la variable `x` es estrictamente de tipo `A`. • **El polimorfismo:** En la segunda línea, reasignas `x` a `new B()`. Como la clase `B` hereda de `A` (`class B extends A`), el principio de sustitución de Liskov y el polimorfismo clásico de Java permiten que una referencia de la superclase (`A`) apunte a una instancia de la subclase (`B`). ### 2. El caso de la clase L6 (Genéricos y Operador Diamante) `var x = new ArrayList<>();` `x.add(10);` `x.add(\"30\");",
-              "examTrap": "Respuesta correcta: A, E. Copia el código al sandbox si quieres experimentar con variantes."
+              "explanation": "**1. El caso de las clases A, B y L4 (Polimorfismo)**\n\n```java\nvar x = new A();\nx = new B();\n\n```\n\n- **La inferencia:** En la primera línea, el compilador evalúa el lado derecho (`new A()`) e infiere que la variable `x` es estrictamente de tipo `A`.\n- **El polimorfismo:** En la segunda línea, reasignas `x` a `new B()`. Como la clase `B` hereda de `A` (`class B extends A`), el principio de sustitución de Liskov y el polimorfismo clásico de Java permiten que una referencia de la superclase (`A`) apunte a una instancia de la subclase (`B`).\n\n**2. El caso de la clase L6 (Genéricos y Operador Diamante)**\n\n```java\nvar x = new ArrayList<>();\nx.add(10);\nx.add(\"30\");\n\n```\n\n- **El tipo inferido:** Cuando combinas `var` con el operador diamante vacío `<>`, el compilador no tiene contexto a la izquierda para determinar el tipo de la lista. Por defecto, al no especificar nada, asume el tipo superior de la jerarquía: **`ArrayList<Object>`**.\n- **La asignación mixta:** Como `x` es una lista de objetos, el método `.add()` acepta cualquier cosa. Puedes añadir un `Integer` (10) debido al *autoboxing* y luego un `String` (\"30\"). Ambos son objetos válidos.\n\n---\n\n**¿Por qué fallan los demás? (Para cerrar el concepto)**\n\n- **L3:** Si infiere `int` en la primera línea, no puedes reasignarle un `String` después. Java sigue siendo fuertemente tipado estáticamente.\n- **L5:** `var strVar = null;` no compila. `var` necesita obligatoriamente un tipo explícito al lado derecho para poder inferir. `null` no es un tipo.\n- **L1:** `var` es **exclusivo para variables locales** dentro de métodos. No se puede usar para definir campos o atributos de instancia en una clase.\n- **L2:** Error de alcance (*scope*). La variable `x` ya existe como parámetro de entrada del método, por lo que no puedes volver a declararla localmente usando `var x`.",
+              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
             }
           ]
         },
@@ -1050,14 +1050,14 @@
               "line": 7,
               "title": "Paso a paso",
               "javacStatus": "OK",
-              "explanation": "1. `Pet p = new Pet(\"Dog\")` — se crea un objeto `Pet` con `name = \"Dog\"` y `p` apunta a él. 2. `Pet p1 = p` — `p1` apunta al **mismo** objeto que `p`. 3. `p1.name = \"Cat\"` — se modifica el atributo `name` del objeto compartido → ahora es `\"Cat\"`. 4. `p = p1` — `p` sigue apuntando al mismo objeto (operación redundante). 5. `System.out.println(p.name)` — imprime `\"Cat\"`. 6. `p = null` — `p` ya no apunta al objeto, pero el objeto sigue existiendo (es referenciado por `p1`). 7. `System.out.println(p1.name)` — imprime `\"Cat\"`."
+              "explanation": "1. `Pet p = new Pet(\"Dog\")` — se crea un objeto `Pet` con `name = \"Dog\"` y `p` apunta a él.\n2. `Pet p1 = p` — `p1` apunta al **mismo** objeto que `p`.\n3. `p1.name = \"Cat\"` — se modifica el atributo `name` del objeto compartido → ahora es `\"Cat\"`.\n4. `p = p1` — `p` sigue apuntando al mismo objeto (operación redundante).\n5. `System.out.println(p.name)` — imprime `\"Cat\"`.\n6. `p = null` — `p` ya no apunta al objeto, pero el objeto sigue existiendo (es referenciado por `p1`).\n7. `System.out.println(p1.name)` — imprime `\"Cat\"`."
             },
             {
               "line": 14,
               "title": "Resultado",
               "javacStatus": "OK",
-              "explanation": "`Cat` `Cat` En Java, las variables de tipo objeto almacenan **referencias** (no el objeto en sí). Al asignar `p1 = p`, ambas variables apuntan al mismo objeto. Modificar el objeto a través de cualquiera de ellas afecta al objeto compartido. Asignar `null` a una referencia no afecta a las demás referencias al mismo objeto.",
-              "examTrap": "Respuesta correcta: B. Copia el código al sandbox si quieres experimentar con variantes."
+              "explanation": "**Resultado**\n```java\nCat\nCat\n```\n\n**Concepto clave**\nEn Java, las variables de tipo objeto almacenan **referencias** (no el objeto en sí). Al asignar `p1 = p`, ambas variables apuntan al mismo objeto. Modificar el objeto a través de cualquiera de ellas afecta al objeto compartido. Asignar `null` a una referencia no afecta a las demás referencias al mismo objeto.",
+              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
             }
           ]
         }

@@ -690,8 +690,8 @@
               "line": 9,
               "title": "Análisis del código",
               "javacStatus": "OK",
-              "explanation": "1. `x` = 2, `y` = 2. 2. `while(2 < 3)`: • `switch(2)`: • `case 2` (0+x): Coincide. `y` se incrementa a 3. • `case 1`: `fall-through`, `y` se incrementa a 4. 3. `while(4 < 3)`: Falso, termina el bucle. 4. Se imprime 4.",
-              "examTrap": "Respuesta correcta: A. Copia el código al sandbox si quieres experimentar con variantes."
+              "explanation": "1. `x` = 2, `y` = 2.\n2. `while(2 < 3)`:\n- `switch(2)`:\n- `case 2` (0+x): Coincide. `y` se incrementa a 3.\n- `case 1`: `fall-through`, `y` se incrementa a 4.\n3. `while(4 < 3)`: Falso, termina el bucle.\n4. Se imprime 4.",
+              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
             }
           ]
         },
@@ -774,8 +774,8 @@
               "line": 9,
               "title": "Análisis del código",
               "javacStatus": "OK",
-              "explanation": "El código utiliza la sintaxis de flecha `->` en la estructura `switch`: `switch (rank) {` `case 1, 4 -> System.out.println(\"Range1\");` `// ...` `}` La sintaxis de flecha `->` tiene una característica clave: **no permite el fall-through** (caída a través de casos). Solo se ejecuta el bloque de código correspondiente al caso coincidente y luego se sale automáticamente del `switch`. Como `rank` es 4, coincide con `case 1, 4` y solo se imprime \"Range1\".",
-              "examTrap": "Respuesta correcta: D. Copia el código al sandbox si quieres experimentar con variantes."
+              "explanation": "El código utiliza la sintaxis de flecha `->` en la estructura `switch`:\n```java\nswitch (rank) {\n    case 1, 4 -> System.out.println(\"Range1\");\n    // ...\n}\n```\n\nLa sintaxis de flecha `->` tiene una característica clave: **no permite el fall-through** (caída a través de casos). Solo se ejecuta el bloque de código correspondiente al caso coincidente y luego se sale automáticamente del `switch`.\n\nComo `rank` es 4, coincide con `case 1, 4` y solo se imprime \"Range1\".",
+              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
             }
           ]
         }

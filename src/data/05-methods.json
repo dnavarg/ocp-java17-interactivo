@@ -536,8 +536,8 @@
               "line": 12,
               "title": "Análisis del código",
               "javacStatus": "OK",
-              "explanation": "1. `0b1101_1010` es un literal binario. En Java, los literales enteros se tratan como `int` por defecto a menos que se les añada `L` (para `long`). 2. El compilador busca el método más específico que coincida con el argumento, que en este caso es `print(int i)`. 3. El resultado es \"Hello\".",
-              "examTrap": "Respuesta correcta: C. Copia el código al sandbox si quieres experimentar con variantes."
+              "explanation": "1. `0b1101_1010` es un literal binario. En Java, los literales enteros se tratan como `int` por defecto a menos que se les añada `L` (para `long`).\n2. El compilador busca el método más específico que coincida con el argumento, que en este caso es `print(int i)`.\n3. El resultado es \"Hello\".",
+              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
             }
           ]
         },
@@ -624,8 +624,8 @@
               "line": 10,
               "title": "Análisis del código",
               "javacStatus": "OK",
-              "explanation": "En la clase `Item`, el método `display()` es estático: `public static void display(){` `name = \"Vase\"; // Error si name no es estático` `System.out.println(name);` `}` Un método estático (`static`) pertenece a la clase en sí, no a una instancia específica, por lo que **no puede acceder a variables de instancia no estáticas** de la misma clase. Para solucionar el error de compilación que ocurre en la línea `name = \"Vase\";`, la variable `name` debe declararse como estática: `static String name;`",
-              "examTrap": "Respuesta correcta: A. Copia el código al sandbox si quieres experimentar con variantes."
+              "explanation": "En la clase `Item`, el método `display()` es estático:\n```java\npublic static void display(){\n    name = \"Vase\"; // Error si name no es estático\n    System.out.println(name);\n}\n```\n\nUn método estático (`static`) pertenece a la clase en sí, no a una instancia específica, por lo que **no puede acceder a variables de instancia no estáticas** de la misma clase.\n\nPara solucionar el error de compilación que ocurre en la línea `name = \"Vase\";`, la variable `name` debe declararse como estática:\n```java\nstatic String name;\n```",
+              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
             }
           ]
         },
@@ -720,8 +720,8 @@
               "line": 12,
               "title": "Análisis del código",
               "javacStatus": "OK",
-              "explanation": "Tenemos los siguientes métodos `sum`: • `sum(int, int)` -> A • `sum(int, float)` -> B • `sum(float, float)` -> C • `sum(double...)` -> D Analicemos las llamadas en el `main`: 1. `t.sum(10, 15.25)`: • `10` es `int` y `15.25` es `double` (los literales decimales por defecto son `double`). • Ningún método de dos parámetros acepta un `double` directamente (no se realiza conversión implícita de reducción de `double` a `float` o `int`). • El compilador recurre al método de varargs `sum(double...)`, donde el `int` se promueve a `double` y el `double` se pasa tal cual. Imprime `D`. 2. `t.sum(10, 24)`: • Ambos argumentos son `int`. • Coincide exactame",
-              "examTrap": "Respuesta correcta: B. Copia el código al sandbox si quieres experimentar con variantes."
+              "explanation": "Tenemos los siguientes métodos `sum`:\n- `sum(int, int)` -> A\n- `sum(int, float)` -> B\n- `sum(float, float)` -> C\n- `sum(double...)` -> D\n\nAnalicemos las llamadas en el `main`:\n1. `t.sum(10, 15.25)`:\n- `10` es `int` y `15.25` es `double` (los literales decimales por defecto son `double`).\n- Ningún método de dos parámetros acepta un `double` directamente (no se realiza conversión implícita de reducción de `double` a `float` o `int`).\n- El compilador recurre al método de varargs `sum(double...)`, donde el `int` se promueve a `double` y el `double` se pasa tal cual. Imprime `D`.\n2. `t.sum(10, 24)`:\n- Ambos argumentos son `int`.\n- Coincide exactamente con el método `sum(int, int)`. Imprime `A`.\n3. `t.sum(10.25, 10.25)`:\n- Ambos argumentos son `double`.\n- Coincide con `sum(double...)`. Imprime `D`.\n\nResultado: `D A D`.",
+              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
             }
           ]
         }

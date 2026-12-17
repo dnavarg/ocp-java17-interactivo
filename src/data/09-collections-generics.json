@@ -627,8 +627,8 @@
               "line": 12,
               "title": "Análisis del código",
               "javacStatus": "OK",
-              "explanation": "1. El método `Collections.binarySearch` requiere que la lista esté ordenada en orden ascendente (según el orden natural de sus elementos) para asegurar resultados predecibles. 2. Al buscar `\"e3\"` en `[\"e1\", \"e3\", \"e2\"]` (sin ordenar), el resultado es indefinido, pero en este caso retorna `1` ya que coincide con el índice de coincidencia simple. 3. Se ordena la lista: `[\"e1\", \"e2\", \"e3\"]`. La búsqueda de `\"e3\"` ahora da con seguridad su índice correcto: `2`. 4. Se invierte la lista: `[\"e3\", \"e2\", \"e1\"]`. Esto la deja desordenada de forma ascendente. Al aplicar `binarySearch` sin un comparador de orden inverso, el algoritmo no la encuentra y de",
-              "examTrap": "Respuesta correcta: A. Copia el código al sandbox si quieres experimentar con variantes."
+              "explanation": "1. El método `Collections.binarySearch` requiere que la lista esté ordenada en orden ascendente (según el orden natural de sus elementos) para asegurar resultados predecibles.\n2. Al buscar `\"e3\"` en `[\"e1\", \"e3\", \"e2\"]` (sin ordenar), el resultado es indefinido, pero en este caso retorna `1` ya que coincide con el índice de coincidencia simple.\n3. Se ordena la lista: `[\"e1\", \"e2\", \"e3\"]`. La búsqueda de `\"e3\"` ahora da con seguridad su índice correcto: `2`.\n4. Se invierte la lista: `[\"e3\", \"e2\", \"e1\"]`. Esto la deja desordenada de forma ascendente. Al aplicar `binarySearch` sin un comparador de orden inverso, el algoritmo no la encuentra y devuelve un número negativo que representa el punto de inserción: `-4`.\n\nResultado: `1`, `2`, `-4`.",
+              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
             }
           ]
         }

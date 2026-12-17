@@ -93,12 +93,12 @@ export default function CompilerStepper({ code, steps, isUnlocked }) {
             </span>
             <h3 className="explain-title">{activeStep.title}</h3>
           </div>
-          <p className="explain-text">
+          <div className="explain-text">
             <RichText text={activeStep.explanation} />
-          </p>
+          </div>
           {activeStep.examTrap && (
             <div className="trap-callout">
-              <strong>Trampa típica de Oracle:</strong> <RichText text={activeStep.examTrap} />
+              <strong>Trampa típica de Oracle:</strong> <RichText text={activeStep.examTrap} inline />
             </div>
           )}
         </div>

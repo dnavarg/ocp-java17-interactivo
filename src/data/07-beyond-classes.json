@@ -459,8 +459,8 @@
               "line": 12,
               "title": "Análisis del código",
               "javacStatus": "OK",
-              "explanation": "En Java, un `record` es una estructura de datos inmutable que solo permite campos estáticos (`static`) además de los componentes definidos en el encabezado del record. Cualquier otro campo de instancia adicional no está permitido. Por lo tanto, para declarar `regNo` dentro del record `Product`, este debe ser declarado como `static`.",
-              "examTrap": "Respuesta correcta: E. Copia el código al sandbox si quieres experimentar con variantes."
+              "explanation": "En Java, un `record` es una estructura de datos inmutable que solo permite campos estáticos (`static`) además de los componentes definidos en el encabezado del record. Cualquier otro campo de instancia adicional no está permitido.\n\nPor lo tanto, para declarar `regNo` dentro del record `Product`, este debe ser declarado como `static`.",
+              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
             }
           ]
         },
@@ -565,8 +565,8 @@
               "line": 13,
               "title": "Análisis del código",
               "javacStatus": "OK",
-              "explanation": "1. `Forecast.SUNNY.ordinal()`: El ordinal de `SUNNY` (primero en la definición) es 0. 2. `Forecast.valueOf(\"cloudy\".toUpperCase())`: Busca el enum `CLOUDY`. 3. `toString()`: Ha sido sobreescrito en el enum para devolver siempre \"SNOWY\", independientemente de la constante. Resultado: `0` y `SNOWY`.",
-              "examTrap": "Respuesta correcta: C. Copia el código al sandbox si quieres experimentar con variantes."
+              "explanation": "1. `Forecast.SUNNY.ordinal()`: El ordinal de `SUNNY` (primero en la definición) es 0.\n2. `Forecast.valueOf(\"cloudy\".toUpperCase())`: Busca el enum `CLOUDY`.\n3. `toString()`: Ha sido sobreescrito en el enum para devolver siempre \"SNOWY\", independientemente de la constante.\n\nResultado: `0` y `SNOWY`.",
+              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
             }
           ]
         },
@@ -646,7 +646,7 @@
               "title": "Análisis",
               "javacStatus": "OK",
               "explanation": "Una interfaz `sealed` permite especificar qué clases o interfaces pueden implementarla o extenderla usando la cláusula `permits`. Las subclases permitidas deben ser declaradas explícitamente como `final`, `sealed` o `non-sealed`. En este caso, `Story` y `Art` son `non-sealed`, lo que permite que otras clases las extiendan libremente.",
-              "examTrap": "Respuesta correcta: D. Copia el código al sandbox si quieres experimentar con variantes."
+              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
             }
           ]
         },
@@ -746,14 +746,14 @@
               "line": 1,
               "title": "Análisis del código",
               "javacStatus": "OK",
-              "explanation": "La interfaz `IFace` contiene: • `m1()` — método abstracto • `m2()` — método `default` (disponible desde Java 8) • `m3()` — método `static` • `m4()` — método `private` (disponible desde Java 9) La clase `PreguntaTreintaiseis` implementa `IFace` y sobrescribe `m1()`. En el `main`: 1. `new PreguntaTreintaiseis().m2()` invoca el método `default` de la interfaz → imprime `\"m2\"` 2. `IFace.m3()` invoca el método `static` directamente desde la interfaz → imprime `\"m3\"`"
+              "explanation": "La interfaz `IFace` contiene:\n- `m1()` — método abstracto\n- `m2()` — método `default` (disponible desde Java 8)\n- `m3()` — método `static`\n- `m4()` — método `private` (disponible desde Java 9)\n\nLa clase `PreguntaTreintaiseis` implementa `IFace` y sobrescribe `m1()`.\n\nEn el `main`:\n1. `new PreguntaTreintaiseis().m2()` invoca el método `default` de la interfaz → imprime `\"m2\"`\n2. `IFace.m3()` invoca el método `static` directamente desde la interfaz → imprime `\"m3\"`"
             },
             {
               "line": 13,
               "title": "¿Por qué compila y funciona?",
               "javacStatus": "OK",
-              "explanation": "• Los métodos `default` se heredan a las clases que implementan la interfaz, por lo que pueden invocarse sin problema. • Los métodos `static` en interfaces se invocan usando el nombre de la interfaz (`IFace.m3()`). • Los métodos `private` en interfaces (Java 9+) son permitidos y solo son accesibles dentro de la propia interfaz, pero no afectan la compilación de la clase que implementa la interfaz. Resultado: `m2` y `m3` se imprimen en orden, sin errores de compilación ni ejecución.",
-              "examTrap": "Respuesta correcta: A, E. Copia el código al sandbox si quieres experimentar con variantes."
+              "explanation": "- Los métodos `default` se heredan a las clases que implementan la interfaz, por lo que pueden invocarse sin problema.\n- Los métodos `static` en interfaces se invocan usando el nombre de la interfaz (`IFace.m3()`).\n- Los métodos `private` en interfaces (Java 9+) son permitidos y solo son accesibles dentro de la propia interfaz, pero no afectan la compilación de la clase que implementa la interfaz.\n\nResultado: `m2` y `m3` se imprimen en orden, sin errores de compilación ni ejecución.",
+              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
             }
           ]
         },
@@ -813,8 +813,8 @@
               "line": 1,
               "title": "Análisis — Pregunta #37",
               "javacStatus": "OK",
-              "explanation": "### Análisis de las respuestas correctas En tu código base, tienes la clase `Doc` que explícitamente permite a `WordDoc` heredar de ella: `public sealed class Doc permits WordDoc { }` Para que `WordDoc` compile correctamente, está obligada a elegir su destino en la jerarquía de herencia. Las dos respuestas marcadas representan las formas más comunes y válidas de hacerlo: #### Respuesta 1: El camino restrictivo (`final`) `package p1;` `public final class WordDoc extends Doc {}` • **Por qué es válida:** Extiende de `Doc` (cumpliendo el contrato del `permits`) y utiliza el modificador `final`. • **Qué significa a nivel arquitectónico:** Le estás",
-              "examTrap": "Respuesta correcta: B, F. Copia el código al sandbox si quieres experimentar con variantes."
+              "explanation": "**Análisis de las respuestas correctas**\n\nEn tu código base, tienes la clase `Doc` que explícitamente permite a `WordDoc` heredar de ella:\n\n```java\npublic sealed class Doc permits WordDoc { }\n\n```\n\nPara que `WordDoc` compile correctamente, está obligada a elegir su destino en la jerarquía de herencia. Las dos respuestas marcadas representan las formas más comunes y válidas de hacerlo:\n\n#### Respuesta 1: El camino restrictivo (`final`)\n\n```java\npackage p1;\npublic final class WordDoc extends Doc {}\n\n```\n\n- **Por qué es válida:** Extiende de `Doc` (cumpliendo el contrato del `permits`) y utiliza el modificador `final`.\n- **Qué significa a nivel arquitectónico:** Le estás diciendo al compilador: *\"Soy la última pieza de esta rama\"*. Nadie más podrá crear una subclase que extienda de `WordDoc`. Cierra la jerarquía de forma segura, garantizando un control total sobre las implementaciones de `Doc`.\n\n#### Respuesta 2: El camino abierto (`non-sealed`)\n\n```java\npackage p1;\npublic non-sealed class WordDoc extends Doc {}\n\n```\n\n- **Por qué es válida:** Extiende de `Doc` y utiliza el modificador especial `non-sealed` (la única palabra clave con guion en Java).\n- **Qué significa a nivel arquitectónico:** Estás rompiendo el sello a partir de este nivel. Le indicas al compilador: *\"Yo heredo de la clase sellada Doc, pero de aquí en adelante cualquiera puede heredar de mí sin restricciones\"*. Es útil cuando necesitas una clase base controlada, pero quieres que una de sus implementaciones sea completamente extensible por otros desarrolladores.\n\n---\n\n**¿Por qué fallan las demás opciones? (Para consolidar)**\n\nPara que el aprendizaje sea completo, aquí te explico rápidamente los errores de las opciones descartadas:\n\n1. **El error de sintaxis:** `...class WordDoc permits Doc {}`\n- *Motivo:* Está invertido. `WordDoc` debe usar `extends Doc`, no `permits`.\n\n2. **Falta de modificador:** `public class WordDoc extends Doc {}`\n- *Motivo:* Falla de compilación. Si heredas de una clase `sealed`, es obligatorio poner `final`, `sealed` o `non-sealed`. No puedes dejar la clase sin modificador de herencia.\n\n3. **Falta de cláusula permits:** `public sealed class WordDoc extends Doc {}`\n- *Motivo:* Si declaras que la hija también será `sealed`, estás obligado a indicar un bloque `permits` propio (a menos que declares sus subclases en el mismo archivo, lo cual no es el caso aquí).",
+              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
             }
           ]
         }

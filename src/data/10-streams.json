@@ -255,8 +255,8 @@
               "line": 11,
               "title": "Análisis del código",
               "javacStatus": "OK",
-              "explanation": "1. `allMatch(s -> s.equals(\"Labour\"))`: `false`, no todos los elementos son \"Labour\". 2. `anyMatch(s -> s.equals(\"Labour\"))`: `true`, al menos uno lo es. 3. `noneMatch(s -> s.equals(\"Halloween\"))`: `true`, ninguno es \"Halloween\". 4. `findFirst()`: Devuelve `Optional[NewYear]`, el primer elemento. Resultado: `false true true Optional[NewYear]`.",
-              "examTrap": "Respuesta correcta: B. Copia el código al sandbox si quieres experimentar con variantes."
+              "explanation": "1. `allMatch(s -> s.equals(\"Labour\"))`: `false`, no todos los elementos son \"Labour\".\n2. `anyMatch(s -> s.equals(\"Labour\"))`: `true`, al menos uno lo es.\n3. `noneMatch(s -> s.equals(\"Halloween\"))`: `true`, ninguno es \"Halloween\".\n4. `findFirst()`: Devuelve `Optional[NewYear]`, el primer elemento.\n\nResultado: `false true true Optional[NewYear]`.",
+              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
             }
           ]
         },
@@ -345,8 +345,8 @@
               "line": 9,
               "title": "Análisis del código",
               "javacStatus": "OK",
-              "explanation": "1. `groupingBy(Function.identity(), Collectors.counting())` agrupa por el valor del elemento y cuenta las apariciones de cada uno en la lista original: • \"car\": 3 • \"truck\": 2 • \"bicycle\": 1 • \"motorcycle\": 1 2. El resultado es un mapa con estas claves y frecuencias.",
-              "examTrap": "Respuesta correcta: D. Copia el código al sandbox si quieres experimentar con variantes."
+              "explanation": "1. `groupingBy(Function.identity(), Collectors.counting())` agrupa por el valor del elemento y cuenta las apariciones de cada uno en la lista original:\n- \"car\": 3\n- \"truck\": 2\n- \"bicycle\": 1\n- \"motorcycle\": 1\n2. El resultado es un mapa con estas claves y frecuencias.",
+              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
             }
           ]
         },
@@ -437,8 +437,8 @@
               "line": 10,
               "title": "Análisis del código",
               "javacStatus": "OK",
-              "explanation": "La suma de los números del 1 al 10 es 55. • `sumA`, `sumB`, `sumC` y `sumE` producen 60 (55 + 5). • En `sumD`: `listOfNumbers.parallelStream().reduce(5, Integer::sum);` • En un stream paralelo, la operación se divide en múltiples hilos. El elemento de identidad (`5`) se aplica a **cada sub-tarea** (hilo) que procesa una parte de la lista y luego se vuelve a aplicar al combinar los resultados parciales. • Como `5` no es el elemento identidad neutro para la suma (que debería ser `0`), el resultado se desvía drásticamente y produce un valor incorrecto (mucho mayor de 60). Por ende, `sumD` devuelve un valor diferente.",
-              "examTrap": "Respuesta correcta: D. Copia el código al sandbox si quieres experimentar con variantes."
+              "explanation": "La suma de los números del 1 al 10 es 55.\n\n- `sumA`, `sumB`, `sumC` y `sumE` producen 60 (55 + 5).\n- En `sumD`: `listOfNumbers.parallelStream().reduce(5, Integer::sum);`\n- En un stream paralelo, la operación se divide en múltiples hilos. El elemento de identidad (`5`) se aplica a **cada sub-tarea** (hilo) que procesa una parte de la lista y luego se vuelve a aplicar al combinar los resultados parciales.\n- Como `5` no es el elemento identidad neutro para la suma (que debería ser `0`), el resultado se desvía drásticamente y produce un valor incorrecto (mucho mayor de 60).\n\nPor ende, `sumD` devuelve un valor diferente.",
+              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
             }
           ]
         },
@@ -537,8 +537,8 @@
               "line": 13,
               "title": "Análisis del código",
               "javacStatus": "OK",
-              "explanation": "1. La línea `Arrays.stream(Desig.values()).dropWhile(s -> s.equals(Desig.CMO));` crea un stream intermedio. Sin embargo, **no tiene una operación terminal** (como `collect()`, `forEach()`, etc.), por lo que el stream nunca se ejecuta ni tiene efecto colateral alguno. 2. `switch(Desig.valueOf(\"CMO\"))` evalúa el valor enum correspondiente a la cadena \"CMO\", que es la constante `CMO`. 3. Al coincidir con `case CMO`, se ejecuta e imprime \"Marketing\".",
-              "examTrap": "Respuesta correcta: A. Copia el código al sandbox si quieres experimentar con variantes."
+              "explanation": "1. La línea `Arrays.stream(Desig.values()).dropWhile(s -> s.equals(Desig.CMO));` crea un stream intermedio. Sin embargo, **no tiene una operación terminal** (como `collect()`, `forEach()`, etc.), por lo que el stream nunca se ejecuta ni tiene efecto colateral alguno.\n2. `switch(Desig.valueOf(\"CMO\"))` evalúa el valor enum correspondiente a la cadena \"CMO\", que es la constante `CMO`.\n3. Al coincidir con `case CMO`, se ejecuta e imprime \"Marketing\".",
+              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
             }
           ]
         },
@@ -629,8 +629,8 @@
               "line": 1,
               "title": "Análisis — Pregunta #38",
               "javacStatus": "ERROR",
-              "explanation": "### Mini Resumen Para el código original y exacto que me mostraste al principio, la respuesta correcta es la **A (Compilation fails)**. La opción D es incorrecta porque el código nunca logra construirse para llegar a ejecutarse. Aquí te explico la trampa del examen y por qué la imagen marca otra opción. ### ¿Por qué la A y no la D? Como descubrimos en el paso anterior, intentar usar un número como nombre de parámetro en la Lambda `(1, p) -> 1+p` viola las reglas básicas de sintaxis de Java. El compilador detecta esto de inmediato y detiene el proceso. Para que la respuesta fuera la **D (RuntimeException)**, el código tendría que compilar perf",
-              "examTrap": "Respuesta correcta: A. Copia el código al sandbox si quieres experimentar con variantes."
+              "explanation": "**Mini Resumen**\n\nPara el código original y exacto que me mostraste al principio, la respuesta correcta es la **A (Compilation fails)**. La opción D es incorrecta porque el código nunca logra construirse para llegar a ejecutarse.\n\nAquí te explico la trampa del examen y por qué la imagen marca otra opción.\n\n**¿Por qué la A y no la D?**\n\nComo descubrimos en el paso anterior, intentar usar un número como nombre de parámetro en la Lambda `(1, p) -> 1+p` viola las reglas básicas de sintaxis de Java. El compilador detecta esto de inmediato y detiene el proceso.\n\nPara que la respuesta fuera la **D (RuntimeException)**, el código tendría que compilar perfectamente pero fallar mientras está funcionando (por ejemplo, intentando hacer un `.get()` a un `Optional` vacío).\n\n**El misterio de la opción B (Most Voted)**\n\nEn los simuladores de la OCP, es muy común encontrar preguntas mal transcritas o con \"typos\" involuntarios. La comunidad suele votar asumiendo que el error de sintaxis fue una equivocación de quien escribió la pregunta y se enfocan en evaluar la lógica real: los *streams*.\n\nSi evaluamos el código **corregido** (donde `attach2` sí compila), el comportamiento es exactamente el de la opción **B**:\n\n- **El cálculo de `x` (`attach1`):** La regla de oro del `parallelStream()` con un valor de identidad (`\"w\"`) es que la identidad se aplica a *cada* hilo de trabajo de forma independiente. Un hilo toma `\"Table\"` y le antepone la `\"w\"` (`\"wTable\"`). Otro hilo toma `\"Chair\"` y hace lo mismo (`\"wChair\"`). Finalmente, el combinador los une resultando en **`\"wTablewChair\"`**.\n- **El cálculo de `y` (`attach2`):** Como no hay valor de identidad, el método `reduce` simplemente concatena los elementos tal cual vienen, resultando en **`\"TableChair\"`**.\n\nAl imprimir `x + \" \" + y`, el resultado exacto es `wTablewChair TableChair`.\n\n**Conclusión para tu estudio:** Si en el examen oficial ves un error de sintaxis descarado como el de la variable `1`, marca \"Compilation fails\" con confianza. Si ves que compila, ten mucho cuidado con cómo se comporta la identidad en los *streams* paralelos.",
+              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
             }
           ]
         },
@@ -759,14 +759,14 @@
               "line": 14,
               "title": "Primer stream",
               "javacStatus": "OK",
-              "explanation": "`p.stream()` `.filter(a -> a instanceof ElectricProduct)` `.collect(Collectors.summarizingDouble(a -> a.price));` • Todos los elementos son `ElectricProduct`, así que todos pasan el filtro. • `Collectors.summarizingDouble` calcula estadísticas sobre los precios: {100, 90, 200, 300}. • `sts.getMax()` devuelve el valor máximo: `300.0`."
+              "explanation": "```java\np.stream()\n    .filter(a -> a instanceof ElectricProduct)\n    .collect(Collectors.summarizingDouble(a -> a.price));\n```\n- Todos los elementos son `ElectricProduct`, así que todos pasan el filtro.\n- `Collectors.summarizingDouble` calcula estadísticas sobre los precios: {100, 90, 200, 300}.\n- `sts.getMax()` devuelve el valor máximo: `300.0`."
             },
             {
               "line": 27,
               "title": "Segundo stream",
               "javacStatus": "OK",
-              "explanation": "`p.stream()` `.filter(a -> a instanceof Product)` `.collect(Collectors.mapping(p2 -> p2.name, Collectors.joining(\",\")));` • Todos los elementos son `Product` (o subclase), así que todos pasan el filtro. • `Collectors.mapping` extrae el nombre de cada producto y `Collectors.joining(\",\")` los concatena separados por coma. • Resultado: `\"CellPhone,Toycar,Motor,Fan\"`. Se imprime: `300.0` `CellPhone,Toycar,Motor,Fan`",
-              "examTrap": "Respuesta correcta: D. Copia el código al sandbox si quieres experimentar con variantes."
+              "explanation": "**Segundo stream**\n```java\np.stream()\n    .filter(a -> a instanceof Product)\n    .collect(Collectors.mapping(p2 -> p2.name, Collectors.joining(\",\")));\n```\n- Todos los elementos son `Product` (o subclase), así que todos pasan el filtro.\n- `Collectors.mapping` extrae el nombre de cada producto y `Collectors.joining(\",\")` los concatena separados por coma.\n- Resultado: `\"CellPhone,Toycar,Motor,Fan\"`.\n\n**Resultado final**\nSe imprime:\n```java\n300.0\nCellPhone,Toycar,Motor,Fan\n```",
+              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
             }
           ]
         },
@@ -873,14 +873,14 @@
               "line": 10,
               "title": "Ordenamiento",
               "javacStatus": "OK",
-              "explanation": "`books.sort((Book a, Book b) -> a.title.compareTo((String) b.title));` • El comparador ordena los libros por `title` (de tipo `String`). • El casteo `(String) b.title` es redundante ya que `title` ya es `String`, pero es válido. • `String.compareTo()` ordena alfabéticamente. • `\"T1\"` es menor que `\"T2\"`. • Los dos libros con título `\"T2\"` mantienen su orden relativo (el método `sort` es estable)."
+              "explanation": "```java\nbooks.sort((Book a, Book b) -> a.title.compareTo((String) b.title));\n```\n- El comparador ordena los libros por `title` (de tipo `String`).\n- El casteo `(String) b.title` es redundante ya que `title` ya es `String`, pero es válido.\n- `String.compareTo()` ordena alfabéticamente.\n- `\"T1\"` es menor que `\"T2\"`.\n- Los dos libros con título `\"T2\"` mantienen su orden relativo (el método `sort` es estable)."
             },
             {
               "line": 20,
               "title": "Resultado",
               "javacStatus": "OK",
-              "explanation": "Lista ordenada por título: `[{author='A1',title='T1'}, {author='A2',title='T2'}, {author='A1',title='T2'}]`",
-              "examTrap": "Respuesta correcta: B. Copia el código al sandbox si quieres experimentar con variantes."
+              "explanation": "Lista ordenada por título:\n```java\n[{author='A1',title='T1'}, {author='A2',title='T2'}, {author='A1',title='T2'}]\n```",
+              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
             }
           ]
         }

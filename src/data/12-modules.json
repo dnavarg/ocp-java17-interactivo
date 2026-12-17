@@ -480,8 +480,8 @@
               "line": 3,
               "title": "Análisis",
               "javacStatus": "OK",
-              "explanation": "• **Named modules:** JARs con `module-info.java` en el module path. • **Automatic modules:** JARs sin `module-info.java` puestos en el module path. • **Unnamed module:** Todo lo que esté en el classpath. Por lo tanto, el *module path* contiene tanto módulos nombrados como módulos automáticos.",
-              "examTrap": "Respuesta correcta: B. Copia el código al sandbox si quieres experimentar con variantes."
+              "explanation": "- **Named modules:** JARs con `module-info.java` en el module path.\n- **Automatic modules:** JARs sin `module-info.java` puestos en el module path.\n- **Unnamed module:** Todo lo que esté en el classpath.\n\nPor lo tanto, el *module path* contiene tanto módulos nombrados como módulos automáticos.",
+              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
             }
           ]
         },
@@ -534,8 +534,8 @@
               "line": 1,
               "title": "Análisis",
               "javacStatus": "OK",
-              "explanation": "Cuando un JAR normal se coloca en el *module path*, se convierte en un módulo automático. El nombre del módulo se determina de la siguiente manera: 1. Se elimina la extensión `.jar` del nombre del archivo. 2. Se eliminan los números de versión del final del nombre (como `-0.2`). 3. Los caracteres no alfanuméricos restantes se reemplazan comúnmente para formar un nombre válido. Para el archivo `display-ascii-0.2.jar`: • Se elimina la extensión: `display-ascii-0.2` • Se elimina la versión: `display-ascii` Por lo tanto, el nombre del módulo automático derivado es `display-ascii`. (Nota: Oficialmente, JPMS suele reemplazar los guiones por puntos,",
-              "examTrap": "Respuesta correcta: B. Copia el código al sandbox si quieres experimentar con variantes."
+              "explanation": "Cuando un JAR normal se coloca en el *module path*, se convierte en un módulo automático. El nombre del módulo se determina de la siguiente manera:\n1. Se elimina la extensión `.jar` del nombre del archivo.\n2. Se eliminan los números de versión del final del nombre (como `-0.2`).\n3. Los caracteres no alfanuméricos restantes se reemplazan comúnmente para formar un nombre válido.\n\nPara el archivo `display-ascii-0.2.jar`:\n- Se elimina la extensión: `display-ascii-0.2`\n- Se elimina la versión: `display-ascii`\n\nPor lo tanto, el nombre del módulo automático derivado es `display-ascii`. (Nota: Oficialmente, JPMS suele reemplazar los guiones por puntos, resultando en `display.ascii`, pero bajo el contexto de esta pregunta específica de examen, la opción correcta es `display-ascii`).",
+              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
             }
           ]
         },
@@ -588,8 +588,8 @@
               "line": 1,
               "title": "Análisis de la opción correcta",
               "javacStatus": "OK",
-              "explanation": "• En una **migración Top-Down (de arriba hacia abajo)**, se migran primero los módulos que están en la cima de la jerarquía de dependencias (por ejemplo, la aplicación principal) y se avanza hacia las dependencias que están más abajo en la jerarquía. • Los módulos requeridos migran antes que los módulos que dependen de ellos en una migración Top-Down.",
-              "examTrap": "Respuesta correcta: D. Copia el código al sandbox si quieres experimentar con variantes."
+              "explanation": "- En una **migración Top-Down (de arriba hacia abajo)**, se migran primero los módulos que están en la cima de la jerarquía de dependencias (por ejemplo, la aplicación principal) y se avanza hacia las dependencias que están más abajo en la jerarquía.\n- Los módulos requeridos migran antes que los módulos que dependen de ellos en una migración Top-Down.",
+              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
             }
           ]
         },
@@ -674,8 +674,8 @@
               "line": 1,
               "title": "Análisis — Pregunta #39",
               "javacStatus": "OK",
-              "explanation": "### Análisis de las respuestas correctas En arquitecturas modulares con Java 9+, el archivo `module-info.java` requiere una sintaxis muy estricta para desacoplar las interfaces de sus implementaciones utilizando el patrón `ServiceLoader`. **1. `exports com.transport.vehicle.cars;**` • **¿Por qué es necesaria?** Por defecto, los módulos en Java están fuertemente encapsulados y nadie fuera del módulo puede ver su contenido. Para que otros módulos puedan consumir tu servicio, necesitan conocer la interfaz (`Car`). La directiva `exports` hace visible un **paquete completo** hacia el exterior. **2. `provides com.transport.vehicle.cars.Car with com",
-              "examTrap": "Respuesta correcta: A, G. Copia el código al sandbox si quieres experimentar con variantes."
+              "explanation": "**Análisis de las respuestas correctas**\n\nEn arquitecturas modulares con Java 9+, el archivo `module-info.java` requiere una sintaxis muy estricta para desacoplar las interfaces de sus implementaciones utilizando el patrón `ServiceLoader`.\n\n**1. `exports com.transport.vehicle.cars;**`\n\n- **¿Por qué es necesaria?** Por defecto, los módulos en Java están fuertemente encapsulados y nadie fuera del módulo puede ver su contenido. Para que otros módulos puedan consumir tu servicio, necesitan conocer la interfaz (`Car`). La directiva `exports` hace visible un **paquete completo** hacia el exterior.\n\n**2. `provides com.transport.vehicle.cars.Car with com.transport.vehicle.cars.impl.CarImpl;**`\n\n- **¿Por qué es necesaria?** Esta es la declaración formal del proveedor de servicios. Le indica a la máquina virtual: *\"Cuando algún consumidor solicite la interfaz `Car`, entrégale una instancia de la clase interna `CarImpl`\"*.\n- La estructura de la sintaxis siempre debe ser: `provides <Interfaz_Completa> with <Implementación_Completa>;`. Fíjate que el paquete `.impl` no se exporta; se mantiene privado y seguro, exponiendo solo el servicio.\n\n**¿Por qué las demás opciones caen por su propio peso?**\n\nPara afianzar el concepto, es útil saber exactamente por qué las trampas de la pregunta son incorrectas:\n\n- **Uso incorrecto de `requires`:** Las opciones que usan `requires` están mal porque esta directiva se utiliza para declarar dependencias hacia **otros módulos** (ej. `requires java.sql;`), no hacia paquetes o clases internas.\n- **Exportar clases específicas:** La opción `export com.transport.vehicle.cars.Car;` falla porque la directiva `exports` solo acepta nombres de paquetes, jamás nombres de interfaces o clases individuales.\n- **Sintaxis inventada:** La opción que usa la estructura `provides ... to ...` es una trampa de sintaxis. En JPMS, la palabra reservada correcta para asociar la implementación es siempre `with`. La palabra `to` existe, pero se usa junto a `exports` (ej. `exports paquete to modulo_especifico;`).",
+              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
             }
           ]
         }

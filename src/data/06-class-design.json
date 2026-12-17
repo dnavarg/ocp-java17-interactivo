@@ -652,8 +652,8 @@
               "line": 9,
               "title": "Análisis del código",
               "javacStatus": "OK",
-              "explanation": "1. `A cobj = new C();` (cobj es una instancia de C tratada como A). 2. `if(cobj instanceof B v)`: El compilador verifica si `cobj` (de tipo C) es una instancia de `B` (que lo es, ya que C extiende B). La variable patrón `v` es de tipo `B`. 3. `v.mB()` imprime \"mB\". 4. Dentro del bloque, `if(v instanceof C v1)`: `v` (tratado como B) es efectivamente un `C`, por lo que se entra al bloque y se ejecuta `v1.mC()`, imprimiendo \"mC\".",
-              "examTrap": "Respuesta correcta: D. Copia el código al sandbox si quieres experimentar con variantes."
+              "explanation": "1. `A cobj = new C();` (cobj es una instancia de C tratada como A).\n2. `if(cobj instanceof B v)`: El compilador verifica si `cobj` (de tipo C) es una instancia de `B` (que lo es, ya que C extiende B). La variable patrón `v` es de tipo `B`.\n3. `v.mB()` imprime \"mB\".\n4. Dentro del bloque, `if(v instanceof C v1)`: `v` (tratado como B) es efectivamente un `C`, por lo que se entra al bloque y se ejecuta `v1.mC()`, imprimiendo \"mC\".",
+              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
             }
           ]
         },
@@ -740,8 +740,8 @@
               "line": 9,
               "title": "Análisis del código",
               "javacStatus": "OK",
-              "explanation": "Java resuelve la sobrecarga de métodos (`overloading`) en **tiempo de compilación** basándose en el tipo de referencia estática declarada de la variable, no en el tipo de objeto real en tiempo de ejecución. • `Animal a1 = new Dog();` -> Su tipo declarado es `Animal`. • `Dog a2 = new Dog();` -> Su tipo declarado es `Dog`. Al llamar a los métodos: 1. `play(a1)`: Como la referencia de `a1` es de tipo `Animal`, el compilador enlaza esto con `play(Animal a)`. Se imprime \"flips\". 2. `play(a2)`: Como la referencia de `a2` es de tipo `Dog`, el compilador lo enlaza con `play(Dog d)`. Se imprime \"runs\". Resultado: `flipsruns`.",
-              "examTrap": "Respuesta correcta: B. Copia el código al sandbox si quieres experimentar con variantes."
+              "explanation": "Java resuelve la sobrecarga de métodos (`overloading`) en **tiempo de compilación** basándose en el tipo de referencia estática declarada de la variable, no en el tipo de objeto real en tiempo de ejecución.\n\n- `Animal a1 = new Dog();` -> Su tipo declarado es `Animal`.\n- `Dog a2 = new Dog();` -> Su tipo declarado es `Dog`.\n\nAl llamar a los métodos:\n1. `play(a1)`: Como la referencia de `a1` es de tipo `Animal`, el compilador enlaza esto con `play(Animal a)`. Se imprime \"flips\".\n2. `play(a2)`: Como la referencia de `a2` es de tipo `Dog`, el compilador lo enlaza con `play(Dog d)`. Se imprime \"runs\".\n\nResultado: `flipsruns`.",
+              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
             }
           ]
         }

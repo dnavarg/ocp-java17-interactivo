@@ -4,6 +4,22 @@ import { compileAndRunJava } from '../utils/javaCompiler';
 import CompilerStepper from './CompilerStepper';
 import RichText from './RichText';
 
+function shuffleOptions(options, previousKeys = null) {
+  const arr = [...options];
+  if (arr.length <= 1) return arr;
+
+  for (let attempt = 0; attempt < 6; attempt++) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    if (!previousKeys || arr.map((o) => o.key).join(',') !== previousKeys) {
+      break;
+    }
+  }
+  return arr;
+}
+
 export default function QuestionWorkspace({
   topicTitle,
   themeTitle,
@@ -19,6 +35,9 @@ export default function QuestionWorkspace({
   onPrevQuestion,
   onNextQuestion,
 }) {
+  const [displayedOptions, setDisplayedOptions] = useState(() =>
+    shuffleOptions(question.options),
+  );
   const [selected, setSelected] = useState(savedResult?.selected ?? []);
   const [submitted, setSubmitted] = useState(Boolean(savedResult));
   const [playgroundCode, setPlaygroundCode] = useState(question.playground.code.join('\n'));
@@ -33,6 +52,7 @@ export default function QuestionWorkspace({
   useEffect(() => {
     abortRef.current?.abort();
     reqIdRef.current += 1;
+    setDisplayedOptions(shuffleOptions(question.options));
     setSelected(savedResult?.selected ?? []);
     setSubmitted(Boolean(savedResult));
     setPlaygroundCode(question.playground.code.join('\n'));
@@ -74,6 +94,9 @@ export default function QuestionWorkspace({
   };
 
   const handleRetry = () => {
+    setDisplayedOptions((prev) =>
+      shuffleOptions(question.options, prev.map((o) => o.key).join(',')),
+    );
     setSelected([]);
     setSubmitted(false);
   };
@@ -167,11 +190,12 @@ export default function QuestionWorkspace({
           <fieldset className="answers-fieldset">
             <legend className="panel-label">Answers</legend>
             <div className="options-stack">
-              {question.options.map((opt) => {
+              {displayedOptions.map((opt) => {
                 const isChecked = selected.includes(opt.key);
                 const isRightOption = submitted && question.correctAnswers.includes(opt.key);
                 const isWrongChosen = submitted && isChecked && !isRightOption;
                 const optId = `opt-${question.id}-${opt.key}`;
+                const cleanOptText = opt.text.replace(/^[A-H][.)]\s+/i, '');
 
                 return (
                   <label
@@ -190,10 +214,15 @@ export default function QuestionWorkspace({
                       disabled={submitted}
                       onChange={() => handleOptionChange(opt.key)}
                     />
-                    <span className="option-key">{opt.key}.</span>
                     <span className="option-text" lang="en">
-                      <RichText text={opt.text} />
+                      <RichText text={cleanOptText} inline />
                     </span>
+                    {isRightOption && (
+                      <span className="option-result-tag is-ok">✓ Correcta</span>
+                    )}
+                    {isWrongChosen && (
+                      <span className="option-result-tag is-err">✗ Tu elección</span>
+                    )}
                   </label>
                 );
               })}
@@ -213,13 +242,18 @@ export default function QuestionWorkspace({
               <div className={`result-banner ${correct ? 'is-ok' : 'is-err'}`}>
                 {correct ? (
                   <>
-                    <strong>✓ ¡Correcto!</strong> La respuesta es{' '}
-                    {question.correctAnswers.join(', ')}.
+                    <strong>✓ ¡Correcto!</strong> Has seleccionado{' '}
+                    {question.multiSelect
+                      ? 'todas las respuestas correctas.'
+                      : 'la respuesta correcta.'}
                   </>
                 ) : (
                   <>
-                    <strong>✗ Incorrecto.</strong> La respuesta correcta es{' '}
-                    {question.correctAnswers.join(', ')}.
+                    <strong>✗ Incorrecto.</strong> Revisa{' '}
+                    {question.multiSelect
+                      ? 'las opciones marcadas en verde'
+                      : 'la opción marcada en verde'}{' '}
+                    y el análisis paso a paso abajo.
                   </>
                 )}
               </div>
