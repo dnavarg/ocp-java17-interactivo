@@ -13,6 +13,9 @@ export default function Header({
 
   return (
     <header className="app-header">
+      <a href="#main-content" className="skip-link visually-hidden">
+        Saltar al contenido principal
+      </a>
       <div className="app-header-inner">
         <button
           type="button"

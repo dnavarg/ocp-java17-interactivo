@@ -46,6 +46,13 @@ export function getStoredScheme() {
   }
 }
 
+export function syncMetaColorScheme(val) {
+  const meta = document.querySelector('meta[name="color-scheme"]');
+  if (meta) {
+    meta.content = val === 'light' || val === 'dark' ? val : 'light dark';
+  }
+}
+
 export function setStoredScheme(val) {
   try {
     if (val === 'light' || val === 'dark') {
@@ -56,8 +63,5 @@ export function setStoredScheme(val) {
   } catch {
     // Ignore
   }
-  const meta = document.querySelector('meta[name="color-scheme"]');
-  if (meta) {
-    meta.content = val === 'light' || val === 'dark' ? val : 'light dark';
-  }
+  syncMetaColorScheme(val);
 }

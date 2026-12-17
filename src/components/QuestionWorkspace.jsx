@@ -1,7 +1,8 @@
-import { useState, useEffect, useId } from 'react';
-import { highlightJavaLine } from '../utils/javaHighlight';
+import { useState, useEffect, useId, useMemo, useRef } from 'react';
+import { highlightJavaLines } from '../utils/javaHighlight';
 import { compileAndRunJava } from '../utils/javaCompiler';
 import CompilerStepper from './CompilerStepper';
+import RichText from './RichText';
 
 export default function QuestionWorkspace({
   topicTitle,
@@ -10,10 +11,12 @@ export default function QuestionWorkspace({
   questionIndex,
   totalInTheme,
   savedResult,
+  hasPrevQuestion,
   hasNextQuestion,
   compilerMode,
   onBack,
   onSubmitAnswer,
+  onPrevQuestion,
   onNextQuestion,
 }) {
   const [selected, setSelected] = useState(savedResult?.selected ?? []);
@@ -24,15 +27,26 @@ export default function QuestionWorkspace({
   const [runError, setRunError] = useState('');
   const [showHint, setShowHint] = useState(false);
   const playgroundId = useId();
+  const abortRef = useRef(null);
+  const reqIdRef = useRef(0);
 
   useEffect(() => {
+    abortRef.current?.abort();
+    reqIdRef.current += 1;
     setSelected(savedResult?.selected ?? []);
     setSubmitted(Boolean(savedResult));
     setPlaygroundCode(question.playground.code.join('\n'));
     setRunResult(null);
     setRunError('');
+    setIsCompiling(false);
     setShowHint(false);
   }, [question.id]);
+
+  useEffect(() => {
+    return () => abortRef.current?.abort();
+  }, []);
+
+  const highlightedCode = useMemo(() => highlightJavaLines(question.code), [question.code]);
 
   const handleOptionChange = (key) => {
     if (submitted) return;
@@ -65,12 +79,22 @@ export default function QuestionWorkspace({
   };
 
   const handleRunPlayground = async () => {
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const reqId = ++reqIdRef.current;
+
     setIsCompiling(true);
     setRunError('');
     try {
-      const res = await compileAndRunJava(playgroundCode, { mode: compilerMode });
+      const res = await compileAndRunJava(playgroundCode, {
+        mode: compilerMode,
+        signal: controller.signal,
+      });
+      if (reqId !== reqIdRef.current) return;
       setRunResult(res);
     } catch (err) {
+      if (err.name === 'AbortError' || reqId !== reqIdRef.current) return;
       setRunResult(null);
       setRunError(
         compilerMode === 'local'
@@ -78,7 +102,9 @@ export default function QuestionWorkspace({
           : `Error al contactar el compilador: ${err.message}`,
       );
     } finally {
-      setIsCompiling(false);
+      if (reqId === reqIdRef.current) {
+        setIsCompiling(false);
+      }
     }
   };
 
@@ -95,6 +121,8 @@ export default function QuestionWorkspace({
   };
 
   const correct = submitted && isSelectionCorrect();
+  const showAllApplyHint =
+    question.multiSelect && !/\(choose\s/i.test(question.questionEn);
 
   return (
     <section className="workspace" aria-labelledby="workspace-heading">
@@ -102,7 +130,7 @@ export default function QuestionWorkspace({
         <button type="button" className="btn-ghost" onClick={onBack}>
           ← Volver al Tema
         </button>
-        <h1 id="workspace-heading" className="breadcrumb-title">
+        <h1 id="workspace-heading" className="breadcrumb-title" tabIndex={-1}>
           {themeTitle} · #{questionIndex + 1} de {totalInTheme} — {question.title}
         </h1>
         <span className={`diff-badge diff-${question.difficulty}`}>{question.difficulty}</span>
@@ -117,17 +145,17 @@ export default function QuestionWorkspace({
             <span className="topic-crumb">{topicTitle}</span>
           </div>
         </div>
-        <p className="question-prompt" lang="en">
-          {question.questionEn}
-          {question.multiSelect && (
+        <div className="question-prompt" lang="en">
+          <RichText text={question.questionEn} />
+          {showAllApplyHint && (
             <span className="multi-hint"> (Choose all that apply)</span>
           )}
-        </p>
+        </div>
         <div className="code-frame" role="region" aria-label="Código de la pregunta">
-          {question.code.map((line, idx) => (
+          {highlightedCode.map((tokens, idx) => (
             <div key={idx} className="code-line">
               <span className="line-num">{idx + 1}</span>
-              <code className="line-text">{highlightJavaLine(line)}</code>
+              <code className="line-text">{tokens}</code>
             </div>
           ))}
         </div>
@@ -164,7 +192,7 @@ export default function QuestionWorkspace({
                     />
                     <span className="option-key">{opt.key}.</span>
                     <span className="option-text" lang="en">
-                      {opt.text}
+                      <RichText text={opt.text} />
                     </span>
                   </label>
                 );
@@ -196,9 +224,16 @@ export default function QuestionWorkspace({
                 )}
               </div>
               <div className="action-row">
-                <button type="button" className="btn-ghost" onClick={handleRetry}>
-                  Intentar de nuevo
-                </button>
+                <div className="action-row-nav">
+                  {hasPrevQuestion && (
+                    <button type="button" className="btn-ghost" onClick={onPrevQuestion}>
+                      ← Anterior
+                    </button>
+                  )}
+                  <button type="button" className="btn-ghost" onClick={handleRetry}>
+                    Intentar de nuevo
+                  </button>
+                </div>
                 {hasNextQuestion && (
                   <button type="button" className="btn-primary" onClick={onNextQuestion}>
                     Siguiente pregunta →
@@ -291,13 +326,16 @@ export default function QuestionWorkspace({
               {runResult.compilerError && (
                 <pre className="output-pre is-err">{runResult.compilerError}</pre>
               )}
+              {runResult.compilerWarning && (
+                <pre className="output-pre is-warn">{runResult.compilerWarning}</pre>
+              )}
               {runResult.stdout && (
                 <pre className="output-pre">{runResult.stdout}</pre>
               )}
               {runResult.stderr && (
                 <pre className="output-pre is-err">{runResult.stderr}</pre>
               )}
-              {runResult.ok && !runResult.stdout && (
+              {runResult.ok && !runResult.stdout && !runResult.stderr && (
                 <p className="output-note">(Ejecutado sin salida por consola)</p>
               )}
             </div>

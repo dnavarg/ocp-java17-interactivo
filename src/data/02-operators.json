@@ -4,108 +4,6 @@
   "description": "Precedencia, promoción numérica, casting y short-circuit",
   "themes": [
     {
-      "themeId": "ch02-ocp17study",
-      "title": "Banco OCP17Study (2)",
-      "questions": [
-        {
-          "id": "ocp17-q28",
-          "title": "Examtopics #28",
-          "difficulty": "medium",
-          "multiSelect": false,
-          "source": "OCP17Study",
-          "questionEn": "Which statement is true about migration?",
-          "code": [
-            "// Conceptual Java 17 OCP question — see prompt and options"
-          ],
-          "options": [
-            {
-              "key": "A",
-              "text": "Every module is moved to the module path in a botton-up migration."
-            },
-            {
-              "key": "B",
-              "text": "Every module is moved to the module path in a top-down migration."
-            },
-            {
-              "key": "C",
-              "text": "Unnamed modules are automatic modules in a top-down migration-"
-            },
-            {
-              "key": "D",
-              "text": "the required modules migrate before the modules that depend on them in a top-down migration."
-            }
-          ],
-          "correctAnswers": [
-            "D"
-          ],
-          "playground": {
-            "code": [
-              "// Conceptual Java 17 OCP question — see prompt and options"
-            ],
-            "expectedOutput": "Respuesta esperada: D",
-            "hint": "Esta pregunta aborda las estrategias de migración de aplicaciones tradicionales a módulos (JPMS), específicamente la migración Bottom-Up y Top-Down. - En una **migración Top-Down (de arriba hacia abajo)**, se migran primero los módulos que están en la cima de la jerarquía de dependencias (por ejemplo, la aplicación principal) y se avanza hacia las dependencias que están más abajo en la jerarquía. - Los módulos requeridos migran antes que los módulos que dependen de ellos en u"
-          },
-          "compilerSteps": [
-            {
-              "line": 1,
-              "title": "Análisis — Pregunta #28 (OCP17Study)",
-              "javacStatus": "OK",
-              "explanation": "Esta pregunta aborda las estrategias de migración de aplicaciones tradicionales a módulos (JPMS), específicamente la migración Bottom-Up y Top-Down. - En una **migración Top-Down (de arriba hacia abajo)**, se migran primero los módulos que están en la cima de la jerarquía de dependencias (por ejemplo, la aplicación principal) y se avanza hacia las dependencias que están más abajo en la jerarquía. - Los módulos requeridos migran antes que los módulos que dependen de ellos en u",
-              "examTrap": "Respuesta correcta: D. Puedes copiar este código al sandbox para compilarlo y probar variantes."
-            }
-          ]
-        },
-        {
-          "id": "ocp17-q29",
-          "title": "Examtopics #29",
-          "difficulty": "medium",
-          "multiSelect": false,
-          "source": "OCP17Study",
-          "questionEn": "which statement is true?",
-          "code": [
-            "// Conceptual Java 17 OCP question — see prompt and options"
-          ],
-          "options": [
-            {
-              "key": "A",
-              "text": "the lock() method returns a boolean indicator immediately regardless if it has or has not managet to acquire the lock."
-            },
-            {
-              "key": "B",
-              "text": "the lock() method return a boolean indicator immediately if it has managed to acquire the lock, otherwise it waits for the lock acquisition."
-            },
-            {
-              "key": "C",
-              "text": "the trylock() method returns a boolean indicator immediately if it has managed to acquire the lock, otherwise it waits for the lock acquisition."
-            },
-            {
-              "key": "D",
-              "text": "The trylock() method return a boolean indicator immediately regardless if it has or has not managet ot acquire the lock."
-            }
-          ],
-          "correctAnswers": [
-            "D"
-          ],
-          "playground": {
-            "code": [
-              "// Conceptual Java 17 OCP question — see prompt and options"
-            ],
-            "expectedOutput": "Respuesta esperada: D",
-            "hint": "Esta pregunta compara los métodos de adquisición de bloqueos en la API de concurrencia de Java (`java.util.concurrent.locks`). - El método `lock()` de la interfaz `Lock` adquiere el bloqueo de forma síncrona. Si el bloqueo no está disponible, el hilo actual se suspende (se bloquea) hasta que pueda adquirirlo. No devuelve ningún valor. - El método `tryLock()` intenta adquirir el bloqueo de forma no bloqueante. Devuelve un valor booleano **inmediatamente**: `true` si el bloqueo"
-          },
-          "compilerSteps": [
-            {
-              "line": 1,
-              "title": "Análisis — Pregunta #29 (OCP17Study)",
-              "javacStatus": "OK",
-              "explanation": "Esta pregunta compara los métodos de adquisición de bloqueos en la API de concurrencia de Java (`java.util.concurrent.locks`). - El método `lock()` de la interfaz `Lock` adquiere el bloqueo de forma síncrona. Si el bloqueo no está disponible, el hilo actual se suspende (se bloquea) hasta que pueda adquirirlo. No devuelve ningún valor. - El método `tryLock()` intenta adquirir el bloqueo de forma no bloqueante. Devuelve un valor booleano **inmediatamente**: `true` si el bloqueo",
-              "examTrap": "Respuesta correcta: D. Puedes copiar este código al sandbox para compilarlo y probar variantes."
-            }
-          ]
-        }
-      ]
-    },
-    {
       "themeId": "ch02-practica",
       "title": "Práctica & Trampas (9)",
       "questions": [
@@ -598,6 +496,86 @@
               "title": "boolean == int",
               "javacStatus": "ERROR",
               "explanation": "incomparable types: boolean and int."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "themeId": "ch02-operators-examtopics",
+      "title": "Examtopics OCP17Study (1)",
+      "questions": [
+        {
+          "id": "ocp17-q26",
+          "title": "Examtopics #26",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP17Study",
+          "questionEn": "Given the code fragment:\nwhat is the result?",
+          "code": [
+            "public class PreguntaVeintiseis {",
+            "    public static void main(String[] args) {",
+            "        int a = 2;",
+            "        int b = ~a;",
+            "        int c = a^b;",
+            "        boolean d = a < b & a >c++;",
+            "        System.out.println(d + \" \" + c);",
+            "        boolean e = a > b && a >c++;",
+            "        System.out.println(e+\" \"+c);",
+            "    }",
+            "}"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "false 0\n true 1"
+            },
+            {
+              "key": "B",
+              "text": "false 1\n false 2"
+            },
+            {
+              "key": "C",
+              "text": "true 1\n false 2"
+            },
+            {
+              "key": "D",
+              "text": "false 1\n true 2"
+            }
+          ],
+          "correctAnswers": [
+            "A"
+          ],
+          "playground": {
+            "code": [
+              "public class PreguntaVeintiseis {",
+              "    public static void main(String[] args) {",
+              "        int a = 2;",
+              "        int b = ~a;",
+              "        int c = a^b;",
+              "        boolean d = a < b & a >c++;",
+              "        System.out.println(d + \" \" + c);",
+              "        boolean e = a > b && a >c++;",
+              "        System.out.println(e+\" \"+c);",
+              "    }",
+              "}"
+            ],
+            "expectedOutput": "Ejecuta en el sandbox para comprobar el resultado real con javac 17.",
+            "hint": "Pregunta #26 de tu repositorio OCP17Study. Presiona Submit Answer para ver la explicación."
+          },
+          "compilerSteps": [
+            {
+              "line": 1,
+              "title": "Análisis — Pregunta #26",
+              "javacStatus": "OK",
+              "explanation": "Esta pregunta evalúa el uso de operadores a nivel de bits (`~`, `^`), evaluación de cortocircuito (`&&`) frente a evaluación completa (`&`), y operadores de incremento posterior (`c++`)."
+            },
+            {
+              "line": 7,
+              "title": "Análisis del código",
+              "javacStatus": "OK",
+              "explanation": "1. `int a = 2;` (En binario: `0000...0010`). 2. `int b = ~a;` • `~` es el operador de complemento a uno (invierte todos los bits). • El complemento a uno de 2 es `~2 = -3` (representación en complemento a dos). 3. `int c = a ^ b;` • `^` es el operador XOR a nivel de bits. • `2 ^ -3` resulta en `-1`. (Los bits opuestos de 2 y -3 sumados dan como resultado todos los bits en 1, que representa -1). 4. `boolean d = a < b & a > c++;` • El operador `&` realiza una evaluación **completa** (no cortocircuita). Se evalúan ambos lados. • `a < b` (`2 < -3`) es `false`. • `a > c++` (`2 > -1`) es `true`. Tras la evaluación, `c` se incrementa a `0`. • `d` to",
+              "examTrap": "Respuesta correcta: A. Copia el código al sandbox si quieres experimentar con variantes."
             }
           ]
         }

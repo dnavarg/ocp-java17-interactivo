@@ -1,5 +1,6 @@
-import { useState, useEffect } from 'react';
-import { highlightJavaLine } from '../utils/javaHighlight';
+import { useState, useEffect, useMemo } from 'react';
+import { highlightJavaLines } from '../utils/javaHighlight';
+import RichText from './RichText';
 
 export default function CompilerStepper({ code, steps, isUnlocked }) {
   const [stepIndex, setStepIndex] = useState(0);
@@ -7,6 +8,12 @@ export default function CompilerStepper({ code, steps, isUnlocked }) {
   useEffect(() => {
     setStepIndex(0);
   }, [code, isUnlocked]);
+
+  const highlightedLines = useMemo(() => highlightJavaLines(code), [code]);
+
+  if (!steps || steps.length === 0) {
+    return null;
+  }
 
   if (!isUnlocked) {
     return (
@@ -63,7 +70,7 @@ export default function CompilerStepper({ code, steps, isUnlocked }) {
 
       <div className="compiler-body">
         <div className="code-frame compiler-code" role="region" aria-label="Código analizado paso a paso">
-          {code.map((line, idx) => {
+          {highlightedLines.map((tokens, idx) => {
             const lineNum = idx + 1;
             const isActive = lineNum === activeStep.line;
             return (
@@ -72,7 +79,7 @@ export default function CompilerStepper({ code, steps, isUnlocked }) {
                 className={`code-line ${isActive ? 'is-highlighted' : ''}`}
               >
                 <span className="line-num">{lineNum}</span>
-                <code className="line-text">{highlightJavaLine(line)}</code>
+                <code className="line-text">{tokens}</code>
                 {isActive && <span className="line-pointer">← Paso {stepIndex + 1}</span>}
               </div>
             );
@@ -86,10 +93,12 @@ export default function CompilerStepper({ code, steps, isUnlocked }) {
             </span>
             <h3 className="explain-title">{activeStep.title}</h3>
           </div>
-          <p className="explain-text">{activeStep.explanation}</p>
+          <p className="explain-text">
+            <RichText text={activeStep.explanation} />
+          </p>
           {activeStep.examTrap && (
             <div className="trap-callout">
-              <strong>Trampa típica de Oracle:</strong> {activeStep.examTrap}
+              <strong>Trampa típica de Oracle:</strong> <RichText text={activeStep.examTrap} />
             </div>
           )}
         </div>

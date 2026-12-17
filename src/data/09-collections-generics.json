@@ -4,108 +4,6 @@
   "description": "List.of, Set, Map, Comparable/Comparator y wildcards",
   "themes": [
     {
-      "themeId": "ch09-ocp17study",
-      "title": "Banco OCP17Study (1)",
-      "questions": [
-        {
-          "id": "ocp17-q24",
-          "title": "Examtopics #24",
-          "difficulty": "medium",
-          "multiSelect": false,
-          "source": "OCP17Study",
-          "questionEn": "Given the code fragment: what is the result?",
-          "code": [
-            "import java.util.ArrayList;",
-            "import java.util.Collections;",
-            "import java.util.List;",
-            "",
-            "public class PreguntaVeinticuatro {",
-            "    public static void main(String[] args) {",
-            "        List lst = new ArrayList();",
-            "        lst.add(\"e1\");",
-            "        lst.add(\"e3\");",
-            "        lst.add(\"e2\");",
-            "",
-            "        int x1 = Collections.binarySearch(lst, \"e3\");",
-            "        System.out.println(x1);",
-            "        Collections.sort(lst);",
-            "        int x2 = Collections.binarySearch(lst, \"e3\");",
-            "        System.out.println(x2);",
-            "",
-            "        Collections.reverse(lst);",
-            "        int x3 = Collections.binarySearch(lst,\"e3\");",
-            "        System.out.println(x3);",
-            "    }",
-            "}"
-          ],
-          "options": [
-            {
-              "key": "A",
-              "text": "1<br> 2<br> -4<br>"
-            },
-            {
-              "key": "B",
-              "text": "2<br> -2<br>"
-            },
-            {
-              "key": "C",
-              "text": "1<br> 1<br> 1<br>"
-            },
-            {
-              "key": "D",
-              "text": "2<br> 2<br> 0<br>"
-            }
-          ],
-          "correctAnswers": [
-            "A"
-          ],
-          "playground": {
-            "code": [
-              "import java.util.ArrayList;",
-              "import java.util.Collections;",
-              "import java.util.List;",
-              "",
-              "public class PreguntaVeinticuatro {",
-              "    public static void main(String[] args) {",
-              "        List lst = new ArrayList();",
-              "        lst.add(\"e1\");",
-              "        lst.add(\"e3\");",
-              "        lst.add(\"e2\");",
-              "",
-              "        int x1 = Collections.binarySearch(lst, \"e3\");",
-              "        System.out.println(x1);",
-              "        Collections.sort(lst);",
-              "        int x2 = Collections.binarySearch(lst, \"e3\");",
-              "        System.out.println(x2);",
-              "",
-              "        Collections.reverse(lst);",
-              "        int x3 = Collections.binarySearch(lst,\"e3\");",
-              "        System.out.println(x3);",
-              "    }",
-              "}"
-            ],
-            "expectedOutput": "Respuesta esperada: A",
-            "hint": "Esta pregunta evalúa el comportamiento de `Collections.binarySearch` y la importancia de que la colección esté ordenada antes de buscar. 1. El método `Collections.binarySearch` requiere que la lista esté ordenada en orden ascendente (según el orden natural de sus elementos) para asegurar resultados predecibles. 2. Al buscar `\"e3\"` en `[\"e1\", \"e3\", \"e2\"]` (sin ordenar), el resultado es indefinido, pero en este caso retorna `1` ya que coincide con el índice de coincidencia simp"
-          },
-          "compilerSteps": [
-            {
-              "line": 1,
-              "title": "Análisis — Pregunta #24 (OCP17Study)",
-              "javacStatus": "OK",
-              "explanation": "Esta pregunta evalúa el comportamiento de `Collections.binarySearch` y la importancia de que la colección esté ordenada antes de buscar. 1. El método `Collections.binarySearch` requiere que la lista esté ordenada en orden ascendente (según el orden natural de sus elementos) para asegurar resultados predecibles. 2. Al buscar `\"e3\"` en `[\"e1\", \"e3\", \"e2\"]` (sin ordenar), el resultado es indefinido, pero en este caso retorna `1` ya que coincide con el índice de coincidencia simp",
-              "examTrap": "Respuesta correcta: A. Puedes copiar este código al sandbox para compilarlo y probar variantes."
-            },
-            {
-              "line": 11,
-              "title": "Verificación de reglas en el bloque",
-              "javacStatus": "OK",
-              "explanation": "Revisa los tipos, modificadores, excepciones o salidas mostradas en la explicación anterior."
-            }
-          ]
-        }
-      ]
-    },
-    {
       "themeId": "ch09-practica",
       "title": "Práctica & Trampas (9)",
       "questions": [
@@ -629,6 +527,108 @@
               "title": "Comparator encadenado",
               "javacStatus": "OK",
               "explanation": "comparingInt(3) -> empate entre \"bat\" y \"ant\" -> naturalOrder() pone \"ant\" primero."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "themeId": "ch09-collections-generics-examtopics",
+      "title": "Examtopics OCP17Study (1)",
+      "questions": [
+        {
+          "id": "ocp17-q24",
+          "title": "Examtopics #24",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP17Study",
+          "questionEn": "Given the code fragment:\nwhat is the result?",
+          "code": [
+            "import java.util.ArrayList;",
+            "import java.util.Collections;",
+            "import java.util.List;",
+            "",
+            "public class PreguntaVeinticuatro {",
+            "    public static void main(String[] args) {",
+            "        List lst = new ArrayList();",
+            "        lst.add(\"e1\");",
+            "        lst.add(\"e3\");",
+            "        lst.add(\"e2\");",
+            "",
+            "        int x1 = Collections.binarySearch(lst, \"e3\");",
+            "        System.out.println(x1);",
+            "        Collections.sort(lst);",
+            "        int x2 = Collections.binarySearch(lst, \"e3\");",
+            "        System.out.println(x2);",
+            "",
+            "        Collections.reverse(lst);",
+            "        int x3 = Collections.binarySearch(lst,\"e3\");",
+            "        System.out.println(x3);",
+            "    }",
+            "}"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "1\n 2\n -4"
+            },
+            {
+              "key": "B",
+              "text": "2\n -2"
+            },
+            {
+              "key": "C",
+              "text": "1\n 1\n 1"
+            },
+            {
+              "key": "D",
+              "text": "2\n 2\n 0"
+            }
+          ],
+          "correctAnswers": [
+            "A"
+          ],
+          "playground": {
+            "code": [
+              "import java.util.ArrayList;",
+              "import java.util.Collections;",
+              "import java.util.List;",
+              "",
+              "public class PreguntaVeinticuatro {",
+              "    public static void main(String[] args) {",
+              "        List lst = new ArrayList();",
+              "        lst.add(\"e1\");",
+              "        lst.add(\"e3\");",
+              "        lst.add(\"e2\");",
+              "",
+              "        int x1 = Collections.binarySearch(lst, \"e3\");",
+              "        System.out.println(x1);",
+              "        Collections.sort(lst);",
+              "        int x2 = Collections.binarySearch(lst, \"e3\");",
+              "        System.out.println(x2);",
+              "",
+              "        Collections.reverse(lst);",
+              "        int x3 = Collections.binarySearch(lst,\"e3\");",
+              "        System.out.println(x3);",
+              "    }",
+              "}"
+            ],
+            "expectedOutput": "Ejecuta en el sandbox para comprobar el resultado real con javac 17.",
+            "hint": "Pregunta #24 de tu repositorio OCP17Study. Presiona Submit Answer para ver la explicación."
+          },
+          "compilerSteps": [
+            {
+              "line": 1,
+              "title": "Análisis — Pregunta #24",
+              "javacStatus": "OK",
+              "explanation": "Esta pregunta evalúa el comportamiento de `Collections.binarySearch` y la importancia de que la colección esté ordenada antes de buscar."
+            },
+            {
+              "line": 12,
+              "title": "Análisis del código",
+              "javacStatus": "OK",
+              "explanation": "1. El método `Collections.binarySearch` requiere que la lista esté ordenada en orden ascendente (según el orden natural de sus elementos) para asegurar resultados predecibles. 2. Al buscar `\"e3\"` en `[\"e1\", \"e3\", \"e2\"]` (sin ordenar), el resultado es indefinido, pero en este caso retorna `1` ya que coincide con el índice de coincidencia simple. 3. Se ordena la lista: `[\"e1\", \"e2\", \"e3\"]`. La búsqueda de `\"e3\"` ahora da con seguridad su índice correcto: `2`. 4. Se invierte la lista: `[\"e3\", \"e2\", \"e1\"]`. Esto la deja desordenada de forma ascendente. Al aplicar `binarySearch` sin un comparador de orden inverso, el algoritmo no la encuentra y de",
+              "examTrap": "Respuesta correcta: A. Copia el código al sandbox si quieres experimentar con variantes."
             }
           ]
         }

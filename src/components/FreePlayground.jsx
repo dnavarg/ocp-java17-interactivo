@@ -1,4 +1,4 @@
-import { useState, useId } from 'react';
+import { useState, useId, useRef, useEffect } from 'react';
 import { compileAndRunJava } from '../utils/javaCompiler';
 
 const STARTERS = [
@@ -73,20 +73,33 @@ class Demo {
   },
 ];
 
-export default function FreePlayground({ compilerMode, onBack }) {
+export default function FreePlayground({ compilerMode, backLabel = '← Volver', onBack }) {
   const [code, setCode] = useState(STARTERS[0].code);
   const [runResult, setRunResult] = useState(null);
   const [isCompiling, setIsCompiling] = useState(false);
   const [runError, setRunError] = useState('');
   const editorId = useId();
+  const abortRef = useRef(null);
+
+  useEffect(() => {
+    return () => abortRef.current?.abort();
+  }, []);
 
   const handleRun = async () => {
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
     setIsCompiling(true);
     setRunError('');
     try {
-      const res = await compileAndRunJava(code, { mode: compilerMode });
+      const res = await compileAndRunJava(code, {
+        mode: compilerMode,
+        signal: controller.signal,
+      });
       setRunResult(res);
     } catch (err) {
+      if (err.name === 'AbortError') return;
       setRunResult(null);
       setRunError(
         compilerMode === 'local'
@@ -102,9 +115,9 @@ export default function FreePlayground({ compilerMode, onBack }) {
     <section className="free-playground" aria-labelledby="free-heading">
       <div className="breadcrumb-bar">
         <button type="button" className="btn-ghost" onClick={onBack}>
-          ← Volver a Tópicos
+          {backLabel}
         </button>
-        <h1 id="free-heading" className="breadcrumb-title">
+        <h1 id="free-heading" className="breadcrumb-title" tabIndex={-1}>
           Compilador Libre — Java 17
         </h1>
       </div>
@@ -193,13 +206,16 @@ export default function FreePlayground({ compilerMode, onBack }) {
               {runResult.compilerError && (
                 <pre className="output-pre is-err">{runResult.compilerError}</pre>
               )}
+              {runResult.compilerWarning && (
+                <pre className="output-pre is-warn">{runResult.compilerWarning}</pre>
+              )}
               {runResult.stdout && (
                 <pre className="output-pre">{runResult.stdout}</pre>
               )}
               {runResult.stderr && (
                 <pre className="output-pre is-err">{runResult.stderr}</pre>
               )}
-              {runResult.ok && !runResult.stdout && (
+              {runResult.ok && !runResult.stdout && !runResult.stderr && (
                 <p className="output-note">(Ejecutado sin salida por consola)</p>
               )}
             </div>

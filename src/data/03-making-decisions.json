@@ -592,6 +592,194 @@
           ]
         }
       ]
+    },
+    {
+      "themeId": "ch03-making-decisions-examtopics",
+      "title": "Examtopics OCP17Study (2)",
+      "questions": [
+        {
+          "id": "ocp17-q20",
+          "title": "Examtopics #20",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP17Study",
+          "questionEn": "Give:\nwhat is the result?",
+          "code": [
+            "public class PreguntaVeinte {",
+            "    public static void main(String[] args) {",
+            "        final int x = 2;",
+            "        int y = x;",
+            "        while(y<3){",
+            "            switch(y){",
+            "                case 0+x:",
+            "                y++;",
+            "                case 1:",
+            "                y++;",
+            "            }",
+            "        }",
+            "        System.out.println(y);",
+            "    }",
+            "}"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "4"
+            },
+            {
+              "key": "B",
+              "text": "2"
+            },
+            {
+              "key": "C",
+              "text": "6"
+            },
+            {
+              "key": "D",
+              "text": "Compilation fails."
+            },
+            {
+              "key": "E",
+              "text": "a runtime exception is thrown."
+            },
+            {
+              "key": "F",
+              "text": "Nothing is printed because of an indefinite loop."
+            },
+            {
+              "key": "G",
+              "text": "5"
+            },
+            {
+              "key": "H",
+              "text": "3"
+            }
+          ],
+          "correctAnswers": [
+            "A"
+          ],
+          "playground": {
+            "code": [
+              "public class PreguntaVeinte {",
+              "    public static void main(String[] args) {",
+              "        final int x = 2;",
+              "        int y = x;",
+              "        while(y<3){",
+              "            switch(y){",
+              "                case 0+x:",
+              "                y++;",
+              "                case 1:",
+              "                y++;",
+              "            }",
+              "        }",
+              "        System.out.println(y);",
+              "    }",
+              "}"
+            ],
+            "expectedOutput": "Ejecuta en el sandbox para comprobar el resultado real con javac 17.",
+            "hint": "Pregunta #20 de tu repositorio OCP17Study. Presiona Submit Answer para ver la explicación."
+          },
+          "compilerSteps": [
+            {
+              "line": 1,
+              "title": "Análisis — Pregunta #20",
+              "javacStatus": "OK",
+              "explanation": "Esta pregunta analiza el flujo de control con `switch` y `while`."
+            },
+            {
+              "line": 9,
+              "title": "Análisis del código",
+              "javacStatus": "OK",
+              "explanation": "1. `x` = 2, `y` = 2. 2. `while(2 < 3)`: • `switch(2)`: • `case 2` (0+x): Coincide. `y` se incrementa a 3. • `case 1`: `fall-through`, `y` se incrementa a 4. 3. `while(4 < 3)`: Falso, termina el bucle. 4. Se imprime 4.",
+              "examTrap": "Respuesta correcta: A. Copia el código al sandbox si quieres experimentar con variantes."
+            }
+          ]
+        },
+        {
+          "id": "ocp17-q21",
+          "title": "Examtopics #21",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP17Study",
+          "questionEn": "Given the code fragemt:\nwhat is the result?",
+          "code": [
+            "public class PreguntaVeintiUno {",
+            "",
+            "    public static void main(String[] args) {",
+            "        Integer rank = 4;",
+            "        switch (rank) {",
+            "            case 1, 4 ->",
+            "                System.out.println(\"Range1\");",
+            "            case 5, 8 ->",
+            "                System.out.println(\"Range2\");",
+            "            case 9, 10 ->",
+            "                System.out.println(\"Range3\");",
+            "            default ->",
+            "                System.out.println(\"Not a valid rank.\");",
+            "        }",
+            "    }",
+            "}"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "Range1 -\n Range2 -\n Range3 -\n Range1 -\n Not a valid rank."
+            },
+            {
+              "key": "B",
+              "text": "Range1 -\n Not a valid rank."
+            },
+            {
+              "key": "C",
+              "text": "Range1 -\n\n Range2 -\n Range3"
+            },
+            {
+              "key": "D",
+              "text": "Range1"
+            }
+          ],
+          "correctAnswers": [
+            "D"
+          ],
+          "playground": {
+            "code": [
+              "public class PreguntaVeintiUno {",
+              "",
+              "    public static void main(String[] args) {",
+              "        Integer rank = 4;",
+              "        switch (rank) {",
+              "            case 1, 4 ->",
+              "                System.out.println(\"Range1\");",
+              "            case 5, 8 ->",
+              "                System.out.println(\"Range2\");",
+              "            case 9, 10 ->",
+              "                System.out.println(\"Range3\");",
+              "            default ->",
+              "                System.out.println(\"Not a valid rank.\");",
+              "        }",
+              "    }",
+              "}"
+            ],
+            "expectedOutput": "Ejecuta en el sandbox para comprobar el resultado real con javac 17.",
+            "hint": "Pregunta #21 de tu repositorio OCP17Study. Presiona Submit Answer para ver la explicación."
+          },
+          "compilerSteps": [
+            {
+              "line": 1,
+              "title": "Análisis — Pregunta #21",
+              "javacStatus": "OK",
+              "explanation": "Esta pregunta trata sobre la sintaxis de expresiones `switch` introducida en versiones recientes de Java."
+            },
+            {
+              "line": 9,
+              "title": "Análisis del código",
+              "javacStatus": "OK",
+              "explanation": "El código utiliza la sintaxis de flecha `->` en la estructura `switch`: `switch (rank) {` `case 1, 4 -> System.out.println(\"Range1\");` `// ...` `}` La sintaxis de flecha `->` tiene una característica clave: **no permite el fall-through** (caída a través de casos). Solo se ejecuta el bloque de código correspondiente al caso coincidente y luego se sale automáticamente del `switch`. Como `rank` es 4, coincide con `case 1, 4` y solo se imprime \"Range1\".",
+              "examTrap": "Respuesta correcta: D. Copia el código al sandbox si quieres experimentar con variantes."
+            }
+          ]
+        }
+      ]
     }
   ]
 }

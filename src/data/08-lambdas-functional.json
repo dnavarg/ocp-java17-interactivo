@@ -4,184 +4,6 @@
   "description": "Lambdas, effectively final, method references e interfaces funcionales",
   "themes": [
     {
-      "themeId": "ch08-ocp17study",
-      "title": "Banco OCP17Study (2)",
-      "questions": [
-        {
-          "id": "ocp17-q21",
-          "title": "Examtopics #21",
-          "difficulty": "medium",
-          "multiSelect": false,
-          "source": "OCP17Study",
-          "questionEn": "Given the code fragemt: what is the result?",
-          "code": [
-            "public class PreguntaVeintiUno {",
-            "",
-            "    public static void main(String[] args) {",
-            "        Integer rank = 4;",
-            "        switch (rank) {",
-            "            case 1, 4 ->",
-            "                System.out.println(\"Range1\");",
-            "            case 5, 8 ->",
-            "                System.out.println(\"Range2\");",
-            "            case 9, 10 ->",
-            "                System.out.println(\"Range3\");",
-            "            default ->",
-            "                System.out.println(\"Not a valid rank.\");",
-            "        }",
-            "    }",
-            "}"
-          ],
-          "options": [
-            {
-              "key": "A",
-              "text": "Range1 -<br> Range2 -<br> Range3 -<br> Range1 - <br> Not a valid rank."
-            },
-            {
-              "key": "B",
-              "text": "Range1 -<br> Not a valid rank."
-            },
-            {
-              "key": "C",
-              "text": "Range1 -<br> <br> Range2 -<br> Range3"
-            },
-            {
-              "key": "D",
-              "text": "Range1"
-            }
-          ],
-          "correctAnswers": [
-            "D"
-          ],
-          "playground": {
-            "code": [
-              "public class PreguntaVeintiUno {",
-              "",
-              "    public static void main(String[] args) {",
-              "        Integer rank = 4;",
-              "        switch (rank) {",
-              "            case 1, 4 ->",
-              "                System.out.println(\"Range1\");",
-              "            case 5, 8 ->",
-              "                System.out.println(\"Range2\");",
-              "            case 9, 10 ->",
-              "                System.out.println(\"Range3\");",
-              "            default ->",
-              "                System.out.println(\"Not a valid rank.\");",
-              "        }",
-              "    }",
-              "}"
-            ],
-            "expectedOutput": "Respuesta esperada: D",
-            "hint": "Esta pregunta trata sobre la sintaxis de expresiones `switch` introducida en versiones recientes de Java. El código utiliza la sintaxis de flecha `->` en la estructura `switch`: switch (rank) { case 1, 4 -> System.out.println(\"Range1\");"
-          },
-          "compilerSteps": [
-            {
-              "line": 1,
-              "title": "Análisis — Pregunta #21 (OCP17Study)",
-              "javacStatus": "OK",
-              "explanation": "Esta pregunta trata sobre la sintaxis de expresiones `switch` introducida en versiones recientes de Java. El código utiliza la sintaxis de flecha `->` en la estructura `switch`: switch (rank) { case 1, 4 -> System.out.println(\"Range1\");",
-              "examTrap": "Respuesta correcta: D. Puedes copiar este código al sandbox para compilarlo y probar variantes."
-            },
-            {
-              "line": 8,
-              "title": "Verificación de reglas en el bloque",
-              "javacStatus": "OK",
-              "explanation": "Revisa los tipos, modificadores, excepciones o salidas mostradas en la explicación anterior."
-            }
-          ]
-        },
-        {
-          "id": "ocp17-q35",
-          "title": "Examtopics #35",
-          "difficulty": "medium",
-          "multiSelect": false,
-          "source": "OCP17Study",
-          "questionEn": "Given: what is the result?",
-          "code": [
-            "public class PreguntaTreintaicinco {",
-            "    static interface Animal{}",
-            "    static class Dog implements Animal{}",
-            "    private static void play(Animal a){",
-            "        System.out.print(\"flips\");",
-            "    }",
-            "    private static void play(Dog d){",
-            "        System.out.print(\"runs\");",
-            "    }",
-            "    public static void main(String[] args) {",
-            "        Animal a1 = new Dog();",
-            "        Dog a2 = new Dog();",
-            "        play(a1);",
-            "        play(a2);",
-            "    }",
-            "}"
-          ],
-          "options": [
-            {
-              "key": "A",
-              "text": "runsruns"
-            },
-            {
-              "key": "B",
-              "text": "flipsruns"
-            },
-            {
-              "key": "C",
-              "text": "runsflips"
-            },
-            {
-              "key": "D",
-              "text": "Compilation fails."
-            },
-            {
-              "key": "E",
-              "text": "flipsflips"
-            }
-          ],
-          "correctAnswers": [
-            "B"
-          ],
-          "playground": {
-            "code": [
-              "public class PreguntaTreintaicinco {",
-              "    static interface Animal{}",
-              "    static class Dog implements Animal{}",
-              "    private static void play(Animal a){",
-              "        System.out.print(\"flips\");",
-              "    }",
-              "    private static void play(Dog d){",
-              "        System.out.print(\"runs\");",
-              "    }",
-              "    public static void main(String[] args) {",
-              "        Animal a1 = new Dog();",
-              "        Dog a2 = new Dog();",
-              "        play(a1);",
-              "        play(a2);",
-              "    }",
-              "}"
-            ],
-            "expectedOutput": "Respuesta esperada: B",
-            "hint": "Esta pregunta analiza el polimorfismo y la resolución de la sobrecarga de métodos en tiempo de compilación. Java resuelve la sobrecarga de métodos (`overloading`) en **tiempo de compilación** basándose en el tipo de referencia estática declarada de la variable, no en el tipo de objeto real en tiempo de ejecución. - `Animal a1 = new Dog();` -> Su tipo declarado es `Animal`. - `Dog a2 = new Dog();` -> Su tipo declarado es `Dog`."
-          },
-          "compilerSteps": [
-            {
-              "line": 1,
-              "title": "Análisis — Pregunta #35 (OCP17Study)",
-              "javacStatus": "OK",
-              "explanation": "Esta pregunta analiza el polimorfismo y la resolución de la sobrecarga de métodos en tiempo de compilación. Java resuelve la sobrecarga de métodos (`overloading`) en **tiempo de compilación** basándose en el tipo de referencia estática declarada de la variable, no en el tipo de objeto real en tiempo de ejecución. - `Animal a1 = new Dog();` -> Su tipo declarado es `Animal`. - `Dog a2 = new Dog();` -> Su tipo declarado es `Dog`.",
-              "examTrap": "Respuesta correcta: B. Puedes copiar este código al sandbox para compilarlo y probar variantes."
-            },
-            {
-              "line": 8,
-              "title": "Verificación de reglas en el bloque",
-              "javacStatus": "OK",
-              "explanation": "Revisa los tipos, modificadores, excepciones o salidas mostradas en la explicación anterior."
-            }
-          ]
-        }
-      ]
-    },
-    {
       "themeId": "ch08-practica",
       "title": "Práctica & Trampas (8)",
       "questions": [
@@ -612,6 +434,119 @@
               "title": "Variable a ya definida en el método",
               "javacStatus": "ERROR",
               "explanation": "variable a is already defined in method test(int)."
+            }
+          ]
+        },
+        {
+          "id": "ch08-q09",
+          "title": "UnaryOperator & Function.compose",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "What is the output of the following code?",
+          "code": [
+            "UnaryOperator<Integer> addTwo = x -> x + 2;",
+            "UnaryOperator<Integer> timesThree = x -> x * 3;",
+            "Function<Integer, Integer> combined = addTwo.compose(timesThree);",
+            "System.out.println(combined.apply(4));"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "18"
+            },
+            {
+              "key": "B",
+              "text": "14"
+            },
+            {
+              "key": "C",
+              "text": "12"
+            },
+            {
+              "key": "D",
+              "text": "Does not compile"
+            }
+          ],
+          "correctAnswers": [
+            "B"
+          ],
+          "playground": {
+            "code": [
+              "UnaryOperator<Integer> addTwo = x -> x + 2;",
+              "UnaryOperator<Integer> timesThree = x -> x * 3;",
+              "Function<Integer, Integer> combined = addTwo.compose(timesThree);",
+              "System.out.println(combined.apply(4));"
+            ],
+            "expectedOutput": "14",
+            "hint": "compose ejecuta primero el argumento (timesThree) y luego addTwo."
+          },
+          "compilerSteps": [
+            {
+              "line": 3,
+              "title": "compose vs andThen",
+              "javacStatus": "OK",
+              "explanation": "`a.compose(b)` ejecuta `b` primero (`4 * 3 = 12`) y pasa el resultado a `a` (`12 + 2 = 14`).",
+              "examTrap": "No confundas `compose` (derecha a izquierda) con `andThen` (izquierda a derecha)."
+            }
+          ]
+        },
+        {
+          "id": "ch08-q10",
+          "title": "Method Reference: Instancia vs Tipo",
+          "difficulty": "hard",
+          "multiSelect": false,
+          "source": "OCP 17 Lab",
+          "questionEn": "Which method reference validly implements BiPredicate<String, String>?",
+          "code": [
+            "BiPredicate<String, String> bp1 = String::startsWith;",
+            "BiPredicate<String, String> bp2 = String::isEmpty;",
+            "String fixed = \"java\";",
+            "BiPredicate<String, String> bp3 = fixed::startsWith;"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "Only bp1"
+            },
+            {
+              "key": "B",
+              "text": "Only bp2"
+            },
+            {
+              "key": "C",
+              "text": "bp1 and bp3"
+            },
+            {
+              "key": "D",
+              "text": "None of them compile"
+            }
+          ],
+          "correctAnswers": [
+            "A"
+          ],
+          "playground": {
+            "code": [
+              "BiPredicate<String, String> bp1 = String::startsWith;",
+              "BiPredicate<String, String> bp2 = String::isEmpty;",
+              "String fixed = \"java\";",
+              "BiPredicate<String, String> bp3 = fixed::startsWith;"
+            ],
+            "expectedOutput": "true",
+            "hint": "Un BiPredicate recibe 2 argumentos: el 1º actúa como receptor en String::startsWith."
+          },
+          "compilerSteps": [
+            {
+              "line": 1,
+              "title": "Instancia de objeto arbitrario",
+              "javacStatus": "OK",
+              "explanation": "`String::startsWith` toma `(s, prefix) -> s.startsWith(prefix)`, encajando con `BiPredicate<String, String>`."
+            },
+            {
+              "line": 2,
+              "title": "Aridad incompatible",
+              "javacStatus": "ERROR",
+              "explanation": "`String::isEmpty` solo acepta 1 parámetro (el receptor), y `fixed::startsWith` también acepta 1 parámetro (`prefix`)."
             }
           ]
         }

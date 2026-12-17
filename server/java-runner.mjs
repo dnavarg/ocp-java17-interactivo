@@ -7,9 +7,28 @@ import { promisify } from 'node:util';
 
 const execFileAsync = promisify(execFile);
 const PORT = 3001;
+const MAX_BODY_BYTES = 128 * 1024;
+
+const ALLOWED_ORIGINS = new Set([
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+  'http://localhost:4173',
+  'http://127.0.0.1:4173',
+  'https://dnavarg.github.io',
+]);
 
 const server = http.createServer(async (req, res) => {
-  res.setHeader('Access-Control-Allow-Origin', '*');
+  const origin = req.headers.origin;
+  if (origin) {
+    if (!ALLOWED_ORIGINS.has(origin)) {
+      res.writeHead(403, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'Origin not allowed' }));
+      return;
+    }
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+  }
+
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
 
@@ -26,22 +45,45 @@ const server = http.createServer(async (req, res) => {
   }
 
   let body = '';
-  for await (const chunk of req) {
-    body += chunk;
+  let byteLength = 0;
+  try {
+    for await (const chunk of req) {
+      byteLength += chunk.length;
+      if (byteLength > MAX_BODY_BYTES) {
+        res.writeHead(413, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: 'Payload too large (max 128 KB)' }));
+        return;
+      }
+      body += chunk;
+    }
+  } catch (err) {
+    res.writeHead(400, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ error: err.message }));
+    return;
   }
 
   let tempDir = null;
   try {
-    const { code } = JSON.parse(body);
+    const parsed = JSON.parse(body);
+    const code = parsed?.code;
+    if (typeof code !== 'string' || code.trim().length === 0) {
+      res.writeHead(400, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'Invalid or empty "code" string' }));
+      return;
+    }
+
     tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'ocp-java-'));
     const sourcePath = path.join(tempDir, 'prog.java');
     await fs.writeFile(sourcePath, code, 'utf8');
 
+    let compilerWarning = '';
     try {
-      await execFileAsync('javac', ['--release', '17', 'prog.java'], {
-        cwd: tempDir,
-        timeout: 5000,
-      });
+      const { stderr: javacWarn } = await execFileAsync(
+        'javac',
+        ['-encoding', 'UTF-8', '--release', '17', 'prog.java'],
+        { cwd: tempDir, timeout: 5000 },
+      );
+      compilerWarning = (javacWarn || '').trim();
     } catch (err) {
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(
@@ -50,6 +92,7 @@ const server = http.createServer(async (req, res) => {
           compiled: false,
           exitCode: 1,
           compilerError: (err.stderr || err.message || '').trim(),
+          compilerWarning: '',
           stdout: '',
           stderr: '',
         }),
@@ -58,31 +101,38 @@ const server = http.createServer(async (req, res) => {
     }
 
     try {
-      const { stdout, stderr } = await execFileAsync('java', ['prog'], {
-        cwd: tempDir,
-        timeout: 5000,
-      });
+      const { stdout, stderr } = await execFileAsync(
+        'java',
+        ['-Dfile.encoding=UTF-8', 'prog'],
+        { cwd: tempDir, timeout: 5000 },
+      );
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(
         JSON.stringify({
-          ok: !stderr,
+          ok: true,
           compiled: true,
           exitCode: 0,
           compilerError: '',
+          compilerWarning,
           stdout: stdout.trimEnd(),
           stderr: stderr.trimEnd(),
         }),
       );
     } catch (err) {
+      const timedOut = Boolean(err.killed || err.signal === 'SIGTERM' || err.code === 'ETIMEDOUT');
+      const errMsg = timedOut
+        ? 'Tiempo límite excedido (5s). Posible bucle infinito.'
+        : (err.stderr || err.message || '').trimEnd();
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(
         JSON.stringify({
           ok: false,
           compiled: true,
-          exitCode: err.code || 1,
+          exitCode: typeof err.code === 'number' ? err.code : 1,
           compilerError: '',
+          compilerWarning,
           stdout: (err.stdout || '').trimEnd(),
-          stderr: (err.stderr || err.message || '').trimEnd(),
+          stderr: errMsg,
         }),
       );
     }

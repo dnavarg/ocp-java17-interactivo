@@ -4,96 +4,6 @@
   "description": "Herencia, constructores, super(), overriding y clases abstractas",
   "themes": [
     {
-      "themeId": "ch06-ocp17study",
-      "title": "Banco OCP17Study (1)",
-      "questions": [
-        {
-          "id": "ocp17-q12",
-          "title": "Examtopics #12",
-          "difficulty": "medium",
-          "multiSelect": false,
-          "source": "OCP17Study",
-          "questionEn": "Given: what is the result? mA mC**</u>",
-          "code": [
-            "class A {public void mA(){System.out.println(\"mA\");}}",
-            "class B extends A {public void mB(){System.out.println(\"mB\");}}",
-            "class C extends B {public void mC(){System.out.println(\"mC\");}}",
-            "",
-            "public class PreguntaDoce {",
-            "    public static void main(String[] args) {",
-            "        A bobj = new B();",
-            "        A cobj = new C();",
-            "        if(cobj instanceof B v){",
-            "            v.mB();",
-            "            if(v instanceof C v1){ v1.mC();}",
-            "        }else{",
-            "            cobj.mA();",
-            "        }",
-            "    }",
-            "}"
-          ],
-          "options": [
-            {
-              "key": "A",
-              "text": "mA"
-            },
-            {
-              "key": "B",
-              "text": "mB"
-            },
-            {
-              "key": "C",
-              "text": "mB"
-            },
-            {
-              "key": "D",
-              "text": "**mB"
-            }
-          ],
-          "correctAnswers": [
-            "D"
-          ],
-          "playground": {
-            "code": [
-              "class A {public void mA(){System.out.println(\"mA\");}}",
-              "class B extends A {public void mB(){System.out.println(\"mB\");}}",
-              "class C extends B {public void mC(){System.out.println(\"mC\");}}",
-              "",
-              "public class PreguntaDoce {",
-              "    public static void main(String[] args) {",
-              "        A bobj = new B();",
-              "        A cobj = new C();",
-              "        if(cobj instanceof B v){",
-              "            v.mB();",
-              "            if(v instanceof C v1){ v1.mC();}",
-              "        }else{",
-              "            cobj.mA();",
-              "        }",
-              "    }",
-              "}"
-            ],
-            "expectedOutput": "Respuesta esperada: D",
-            "hint": "Esta pregunta analiza el uso de `instanceof` con pattern matching. 1. `A cobj = new C();` (cobj es una instancia de C tratada como A). 2. `if(cobj instanceof B v)`: El compilador verifica si `cobj` (de tipo C) es una instancia de `B` (que lo es, ya que C extiende B). La variable patrón `v` es de tipo `B`. 3. `v.mB()` imprime \"mB\"."
-          },
-          "compilerSteps": [
-            {
-              "line": 1,
-              "title": "Análisis — Pregunta #12 (OCP17Study)",
-              "javacStatus": "OK",
-              "explanation": "Esta pregunta analiza el uso de `instanceof` con pattern matching. 1. `A cobj = new C();` (cobj es una instancia de C tratada como A). 2. `if(cobj instanceof B v)`: El compilador verifica si `cobj` (de tipo C) es una instancia de `B` (que lo es, ya que C extiende B). La variable patrón `v` es de tipo `B`. 3. `v.mB()` imprime \"mB\".",
-              "examTrap": "Respuesta correcta: D. Puedes copiar este código al sandbox para compilarlo y probar variantes."
-            },
-            {
-              "line": 8,
-              "title": "Verificación de reglas en el bloque",
-              "javacStatus": "OK",
-              "explanation": "Revisa los tipos, modificadores, excepciones o salidas mostradas en la explicación anterior."
-            }
-          ]
-        }
-      ]
-    },
-    {
       "themeId": "ch06-practica",
       "title": "Práctica & Trampas (9)",
       "questions": [
@@ -654,6 +564,184 @@
               "title": "Ciclo de constructores",
               "javacStatus": "ERROR",
               "explanation": "error: recursive constructor invocation."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "themeId": "ch06-class-design-examtopics",
+      "title": "Examtopics OCP17Study (2)",
+      "questions": [
+        {
+          "id": "ocp17-q12",
+          "title": "Examtopics #12",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP17Study",
+          "questionEn": "Given:\nwhat is the result?",
+          "code": [
+            "class A {public void mA(){System.out.println(\"mA\");}}",
+            "class B extends A {public void mB(){System.out.println(\"mB\");}}",
+            "class C extends B {public void mC(){System.out.println(\"mC\");}}",
+            "",
+            "public class PreguntaDoce {",
+            "    public static void main(String[] args) {",
+            "        A bobj = new B();",
+            "        A cobj = new C();",
+            "        if(cobj instanceof B v){",
+            "            v.mB();",
+            "            if(v instanceof C v1){ v1.mC();}",
+            "        }else{",
+            "            cobj.mA();",
+            "        }",
+            "    }",
+            "}"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "mA"
+            },
+            {
+              "key": "B",
+              "text": "mB\nmA"
+            },
+            {
+              "key": "C",
+              "text": "mB"
+            },
+            {
+              "key": "D",
+              "text": "mB\nmC"
+            }
+          ],
+          "correctAnswers": [
+            "D"
+          ],
+          "playground": {
+            "code": [
+              "class A {public void mA(){System.out.println(\"mA\");}}",
+              "class B extends A {public void mB(){System.out.println(\"mB\");}}",
+              "class C extends B {public void mC(){System.out.println(\"mC\");}}",
+              "",
+              "public class PreguntaDoce {",
+              "    public static void main(String[] args) {",
+              "        A bobj = new B();",
+              "        A cobj = new C();",
+              "        if(cobj instanceof B v){",
+              "            v.mB();",
+              "            if(v instanceof C v1){ v1.mC();}",
+              "        }else{",
+              "            cobj.mA();",
+              "        }",
+              "    }",
+              "}"
+            ],
+            "expectedOutput": "Ejecuta en el sandbox para comprobar el resultado real con javac 17.",
+            "hint": "Pregunta #12 de tu repositorio OCP17Study. Presiona Submit Answer para ver la explicación."
+          },
+          "compilerSteps": [
+            {
+              "line": 1,
+              "title": "Análisis — Pregunta #12",
+              "javacStatus": "OK",
+              "explanation": "Esta pregunta analiza el uso de `instanceof` con pattern matching."
+            },
+            {
+              "line": 9,
+              "title": "Análisis del código",
+              "javacStatus": "OK",
+              "explanation": "1. `A cobj = new C();` (cobj es una instancia de C tratada como A). 2. `if(cobj instanceof B v)`: El compilador verifica si `cobj` (de tipo C) es una instancia de `B` (que lo es, ya que C extiende B). La variable patrón `v` es de tipo `B`. 3. `v.mB()` imprime \"mB\". 4. Dentro del bloque, `if(v instanceof C v1)`: `v` (tratado como B) es efectivamente un `C`, por lo que se entra al bloque y se ejecuta `v1.mC()`, imprimiendo \"mC\".",
+              "examTrap": "Respuesta correcta: D. Copia el código al sandbox si quieres experimentar con variantes."
+            }
+          ]
+        },
+        {
+          "id": "ocp17-q35",
+          "title": "Examtopics #35",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP17Study",
+          "questionEn": "Given:\nwhat is the result?",
+          "code": [
+            "public class PreguntaTreintaicinco {",
+            "    static interface Animal{}",
+            "    static class Dog implements Animal{}",
+            "    private static void play(Animal a){",
+            "        System.out.print(\"flips\");",
+            "    }",
+            "    private static void play(Dog d){",
+            "        System.out.print(\"runs\");",
+            "    }",
+            "    public static void main(String[] args) {",
+            "        Animal a1 = new Dog();",
+            "        Dog a2 = new Dog();",
+            "        play(a1);",
+            "        play(a2);",
+            "    }",
+            "}"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "runsruns"
+            },
+            {
+              "key": "B",
+              "text": "flipsruns"
+            },
+            {
+              "key": "C",
+              "text": "runsflips"
+            },
+            {
+              "key": "D",
+              "text": "Compilation fails."
+            },
+            {
+              "key": "E",
+              "text": "flipsflips"
+            }
+          ],
+          "correctAnswers": [
+            "B"
+          ],
+          "playground": {
+            "code": [
+              "public class PreguntaTreintaicinco {",
+              "    static interface Animal{}",
+              "    static class Dog implements Animal{}",
+              "    private static void play(Animal a){",
+              "        System.out.print(\"flips\");",
+              "    }",
+              "    private static void play(Dog d){",
+              "        System.out.print(\"runs\");",
+              "    }",
+              "    public static void main(String[] args) {",
+              "        Animal a1 = new Dog();",
+              "        Dog a2 = new Dog();",
+              "        play(a1);",
+              "        play(a2);",
+              "    }",
+              "}"
+            ],
+            "expectedOutput": "Ejecuta en el sandbox para comprobar el resultado real con javac 17.",
+            "hint": "Pregunta #35 de tu repositorio OCP17Study. Presiona Submit Answer para ver la explicación."
+          },
+          "compilerSteps": [
+            {
+              "line": 1,
+              "title": "Análisis — Pregunta #35",
+              "javacStatus": "OK",
+              "explanation": "Esta pregunta analiza el polimorfismo y la resolución de la sobrecarga de métodos en tiempo de compilación."
+            },
+            {
+              "line": 9,
+              "title": "Análisis del código",
+              "javacStatus": "OK",
+              "explanation": "Java resuelve la sobrecarga de métodos (`overloading`) en **tiempo de compilación** basándose en el tipo de referencia estática declarada de la variable, no en el tipo de objeto real en tiempo de ejecución. • `Animal a1 = new Dog();` -> Su tipo declarado es `Animal`. • `Dog a2 = new Dog();` -> Su tipo declarado es `Dog`. Al llamar a los métodos: 1. `play(a1)`: Como la referencia de `a1` es de tipo `Animal`, el compilador enlaza esto con `play(Animal a)`. Se imprime \"flips\". 2. `play(a2)`: Como la referencia de `a2` es de tipo `Dog`, el compilador lo enlaza con `play(Dog d)`. Se imprime \"runs\". Resultado: `flipsruns`.",
+              "examTrap": "Respuesta correcta: B. Copia el código al sandbox si quieres experimentar con variantes."
             }
           ]
         }

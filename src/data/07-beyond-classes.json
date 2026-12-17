@@ -4,568 +4,6 @@
   "description": "Interfaces, enums, sealed classes, records, nested y polimorfismo",
   "themes": [
     {
-      "themeId": "ch07-ocp17study",
-      "title": "Banco OCP17Study (6)",
-      "questions": [
-        {
-          "id": "ocp17-q06",
-          "title": "Examtopics #6",
-          "difficulty": "medium",
-          "multiSelect": false,
-          "source": "OCP17Study",
-          "questionEn": "Given the code fragment: which action enables the code to compile?",
-          "code": [
-            "/**",
-            " * @author David Navarrete",
-            " * @version 1.0",
-            " * ",
-            " * Esta clase es la encargada de contener todas las preguntas que existian en el examtopics desde la vista de programador.",
-            " * No incluye las preguntas teoricas, solo las preguntas de codigo.",
-            " */",
-            "",
-            "record ProductUno(int pNumber, String pname){",
-            "        static int regNo = 100; // el static es la solucion para que el codigo funcione, si lo sacas te dira porque falla.",
-            "        public int getRegNumber(){",
-            "            return regNo;",
-            "        }",
-            "    }",
-            "",
-            "public class PreguntaSeis {",
-            "",
-            "    public static void main(String[] args) {",
-            "        ProductUno p1 = new ProductUno(1111, \"Ink Bottle\");",
-            "        System.out.println(p1.getRegNumber());",
-            "    }",
-            "}"
-          ],
-          "options": [
-            {
-              "key": "A",
-              "text": "Replace record with void."
-            },
-            {
-              "key": "B",
-              "text": "Replace record with class."
-            },
-            {
-              "key": "C",
-              "text": "Remove the regNo initialization statement."
-            },
-            {
-              "key": "D",
-              "text": "Make the regNo variable public."
-            },
-            {
-              "key": "E",
-              "text": "Make the regNo variable static."
-            }
-          ],
-          "correctAnswers": [
-            "E"
-          ],
-          "playground": {
-            "code": [
-              "/**",
-              " * @author David Navarrete",
-              " * @version 1.0",
-              " * ",
-              " * Esta clase es la encargada de contener todas las preguntas que existian en el examtopics desde la vista de programador.",
-              " * No incluye las preguntas teoricas, solo las preguntas de codigo.",
-              " */",
-              "",
-              "record ProductUno(int pNumber, String pname){",
-              "        static int regNo = 100; // el static es la solucion para que el codigo funcione, si lo sacas te dira porque falla.",
-              "        public int getRegNumber(){",
-              "            return regNo;",
-              "        }",
-              "    }",
-              "",
-              "public class PreguntaSeis {",
-              "",
-              "    public static void main(String[] args) {",
-              "        ProductUno p1 = new ProductUno(1111, \"Ink Bottle\");",
-              "        System.out.println(p1.getRegNumber());",
-              "    }",
-              "}"
-            ],
-            "expectedOutput": "Respuesta esperada: E",
-            "hint": "Esta pregunta trata sobre las restricciones de los campos en un `record` de Java. En Java, un `record` es una estructura de datos inmutable que solo permite campos estáticos (`static`) además de los componentes definidos en el encabezado del record. Cualquier otro campo de instancia adicional no está permitido. Por lo tanto, para declarar `regNo` dentro del record `Product`, este debe ser declarado como `static`."
-          },
-          "compilerSteps": [
-            {
-              "line": 1,
-              "title": "Análisis — Pregunta #6 (OCP17Study)",
-              "javacStatus": "OK",
-              "explanation": "Esta pregunta trata sobre las restricciones de los campos en un `record` de Java. En Java, un `record` es una estructura de datos inmutable que solo permite campos estáticos (`static`) además de los componentes definidos en el encabezado del record. Cualquier otro campo de instancia adicional no está permitido. Por lo tanto, para declarar `regNo` dentro del record `Product`, este debe ser declarado como `static`.",
-              "examTrap": "Respuesta correcta: E. Puedes copiar este código al sandbox para compilarlo y probar variantes."
-            },
-            {
-              "line": 11,
-              "title": "Verificación de reglas en el bloque",
-              "javacStatus": "OK",
-              "explanation": "Revisa los tipos, modificadores, excepciones o salidas mostradas en la explicación anterior."
-            }
-          ]
-        },
-        {
-          "id": "ocp17-q07",
-          "title": "Examtopics #7",
-          "difficulty": "medium",
-          "multiSelect": false,
-          "source": "OCP17Study",
-          "questionEn": "Given: what is the result?",
-          "code": [
-            "/**",
-            " * @author David Navarrete",
-            " * @version 1.0",
-            " *",
-            " * Esta clase es la encargada de contener todas las preguntas que existian en el",
-            " * examtopics desde la vista de programador. No incluye las preguntas teoricas,",
-            " * solo las preguntas de codigo.",
-            " */",
-            "public class PreguntaSiete {",
-            "",
-            "    public enum Forecast {",
-            "        SUNNY, CLOUDY, RAINY;",
-            "",
-            "        @Override",
-            "        public String toString() {",
-            "            return \"SNOWY\";",
-            "        }",
-            "    }",
-            "",
-            "    public static void main(String[] args) {",
-            "        System.out.println(Forecast.SUNNY.ordinal() + \" \");",
-            "        System.out.println(Forecast.valueOf(\"cloudy\".toUpperCase()));",
-            "    }",
-            "    ",
-            "}"
-          ],
-          "options": [
-            {
-              "key": "A",
-              "text": "0 CLOUDY"
-            },
-            {
-              "key": "B",
-              "text": "1 SNOWY"
-            },
-            {
-              "key": "C",
-              "text": "0 SNOWY"
-            },
-            {
-              "key": "D",
-              "text": "1 RAINY"
-            },
-            {
-              "key": "E",
-              "text": "Compilation fails"
-            }
-          ],
-          "correctAnswers": [
-            "C"
-          ],
-          "playground": {
-            "code": [
-              "/**",
-              " * @author David Navarrete",
-              " * @version 1.0",
-              " *",
-              " * Esta clase es la encargada de contener todas las preguntas que existian en el",
-              " * examtopics desde la vista de programador. No incluye las preguntas teoricas,",
-              " * solo las preguntas de codigo.",
-              " */",
-              "public class PreguntaSiete {",
-              "",
-              "    public enum Forecast {",
-              "        SUNNY, CLOUDY, RAINY;",
-              "",
-              "        @Override",
-              "        public String toString() {",
-              "            return \"SNOWY\";",
-              "        }",
-              "    }",
-              "",
-              "    public static void main(String[] args) {",
-              "        System.out.println(Forecast.SUNNY.ordinal() + \" \");",
-              "        System.out.println(Forecast.valueOf(\"cloudy\".toUpperCase()));",
-              "    }",
-              "    ",
-              "}"
-            ],
-            "expectedOutput": "Respuesta esperada: C",
-            "hint": "Esta pregunta trata sobre `Enum` en Java, específicamente sobre `ordinal()` y la sobreescritura de `toString()`. 1. `Forecast.SUNNY.ordinal()`: El ordinal de `SUNNY` (primero en la definición) es 0. 2. `Forecast.valueOf(\"cloudy\".toUpperCase())`: Busca el enum `CLOUDY`. 3. `toString()`: Ha sido sobreescrito en el enum para devolver siempre \"SNOWY\", independientemente de la constante."
-          },
-          "compilerSteps": [
-            {
-              "line": 1,
-              "title": "Análisis — Pregunta #7 (OCP17Study)",
-              "javacStatus": "OK",
-              "explanation": "Esta pregunta trata sobre `Enum` en Java, específicamente sobre `ordinal()` y la sobreescritura de `toString()`. 1. `Forecast.SUNNY.ordinal()`: El ordinal de `SUNNY` (primero en la definición) es 0. 2. `Forecast.valueOf(\"cloudy\".toUpperCase())`: Busca el enum `CLOUDY`. 3. `toString()`: Ha sido sobreescrito en el enum para devolver siempre \"SNOWY\", independientemente de la constante.",
-              "examTrap": "Respuesta correcta: C. Puedes copiar este código al sandbox para compilarlo y probar variantes."
-            },
-            {
-              "line": 12,
-              "title": "Verificación de reglas en el bloque",
-              "javacStatus": "OK",
-              "explanation": "Revisa los tipos, modificadores, excepciones o salidas mostradas en la explicación anterior."
-            }
-          ]
-        },
-        {
-          "id": "ocp17-q11",
-          "title": "Examtopics #11",
-          "difficulty": "medium",
-          "multiSelect": false,
-          "source": "OCP17Study",
-          "questionEn": "Given the fragment code: Which set of class definitions compiles? interface Art extends SInt{} public interface Art extends SInt{} non-sealed class Art implements SInt{} non-sealed interface Art extends Sint{}**</u> class Art implementds SInt{}",
-          "code": [
-            "public class PreguntaOnce {",
-            "    non-sealed interface Story extends SInt {}",
-            "    non-sealed interface Art extends SInt {}",
-            "    abstract sealed interface SInt permits Story, Art{",
-            "        //default String getTitle(){ return \"Book Title\";} esta es la respuesta correcta para la pregunta",
-            "        static String getTitle(){ return \"Book Title\";} //se agrego esta linea solo para entender como funciona los sealed.",
-            "    }",
-            "",
-            "    public static void main(String[] args) {",
-            "        System.out.println(SInt.getTitle());",
-            "    }",
-            "}"
-          ],
-          "options": [
-            {
-              "key": "A",
-              "text": "interface Story extends SInt{}"
-            },
-            {
-              "key": "B",
-              "text": "public interface Story extends SInt{}"
-            },
-            {
-              "key": "C",
-              "text": "sealed interface Story extends SInt{}"
-            },
-            {
-              "key": "D",
-              "text": "**non-sealed interface Story extends SInt{}"
-            },
-            {
-              "key": "E",
-              "text": "non-sealed interface Story extends SInt{}"
-            }
-          ],
-          "correctAnswers": [
-            "D"
-          ],
-          "playground": {
-            "code": [
-              "public class PreguntaOnce {",
-              "    non-sealed interface Story extends SInt {}",
-              "    non-sealed interface Art extends SInt {}",
-              "    abstract sealed interface SInt permits Story, Art{",
-              "        //default String getTitle(){ return \"Book Title\";} esta es la respuesta correcta para la pregunta",
-              "        static String getTitle(){ return \"Book Title\";} //se agrego esta linea solo para entender como funciona los sealed.",
-              "    }",
-              "",
-              "    public static void main(String[] args) {",
-              "        System.out.println(SInt.getTitle());",
-              "    }",
-              "}"
-            ],
-            "expectedOutput": "Respuesta esperada: D",
-            "hint": "Esta pregunta evalúa el uso de interfaces `sealed` y las restricciones de herencia. Una interfaz `sealed` permite especificar qué clases o interfaces pueden implementarla o extenderla usando la cláusula `permits`. Las subclases permitidas deben ser declaradas explícitamente como `final`, `sealed` o `non-sealed`. En este caso, `Story` y `Art` son `non-sealed`, lo que permite que otras clases las extiendan libremente."
-          },
-          "compilerSteps": [
-            {
-              "line": 1,
-              "title": "Análisis — Pregunta #11 (OCP17Study)",
-              "javacStatus": "OK",
-              "explanation": "Esta pregunta evalúa el uso de interfaces `sealed` y las restricciones de herencia. Una interfaz `sealed` permite especificar qué clases o interfaces pueden implementarla o extenderla usando la cláusula `permits`. Las subclases permitidas deben ser declaradas explícitamente como `final`, `sealed` o `non-sealed`. En este caso, `Story` y `Art` son `non-sealed`, lo que permite que otras clases las extiendan libremente.",
-              "examTrap": "Respuesta correcta: D. Puedes copiar este código al sandbox para compilarlo y probar variantes."
-            },
-            {
-              "line": 6,
-              "title": "Verificación de reglas en el bloque",
-              "javacStatus": "OK",
-              "explanation": "Revisa los tipos, modificadores, excepciones o salidas mostradas en la explicación anterior."
-            }
-          ]
-        },
-        {
-          "id": "ocp17-q34",
-          "title": "Examtopics #34",
-          "difficulty": "medium",
-          "multiSelect": false,
-          "source": "OCP17Study",
-          "questionEn": "Given: what is the result?",
-          "code": [
-            "import java.util.ArrayList;",
-            "import java.util.Collections;",
-            "import java.util.List;",
-            "",
-            "public class PreguntaVeinticuatro {",
-            "    public static void main(String[] args) {",
-            "        List lst = new ArrayList();",
-            "        lst.add(\"e1\");",
-            "        lst.add(\"e3\");",
-            "        lst.add(\"e2\");",
-            "",
-            "        int x1 = Collections.binarySearch(lst, \"e3\");",
-            "        System.out.println(x1);",
-            "        Collections.sort(lst);",
-            "        int x2 = Collections.binarySearch(lst, \"e3\");",
-            "        System.out.println(x2);",
-            "",
-            "        Collections.reverse(lst);",
-            "        int x3 = Collections.binarySearch(lst,\"e3\");",
-            "        System.out.println(x3);",
-            "    }",
-            "}"
-          ],
-          "options": [
-            {
-              "key": "A",
-              "text": "B A D"
-            },
-            {
-              "key": "B",
-              "text": "D A D"
-            },
-            {
-              "key": "C",
-              "text": "B A C"
-            },
-            {
-              "key": "D",
-              "text": "D D D"
-            }
-          ],
-          "correctAnswers": [
-            "B"
-          ],
-          "playground": {
-            "code": [
-              "import java.util.ArrayList;",
-              "import java.util.Collections;",
-              "import java.util.List;",
-              "",
-              "public class PreguntaVeinticuatro {",
-              "    public static void main(String[] args) {",
-              "        List lst = new ArrayList();",
-              "        lst.add(\"e1\");",
-              "        lst.add(\"e3\");",
-              "        lst.add(\"e2\");",
-              "",
-              "        int x1 = Collections.binarySearch(lst, \"e3\");",
-              "        System.out.println(x1);",
-              "        Collections.sort(lst);",
-              "        int x2 = Collections.binarySearch(lst, \"e3\");",
-              "        System.out.println(x2);",
-              "",
-              "        Collections.reverse(lst);",
-              "        int x3 = Collections.binarySearch(lst,\"e3\");",
-              "        System.out.println(x3);",
-              "    }",
-              "}"
-            ],
-            "expectedOutput": "Respuesta esperada: B",
-            "hint": "Esta pregunta evalúa las reglas de resolución de sobrecarga de métodos (overloading) en Java, específicamente con respecto a la conversión de primitivos y varargs. Tenemos los siguientes métodos `sum`: - `sum(int, int)` -> A - `sum(int, float)` -> B"
-          },
-          "compilerSteps": [
-            {
-              "line": 1,
-              "title": "Análisis — Pregunta #34 (OCP17Study)",
-              "javacStatus": "OK",
-              "explanation": "Esta pregunta evalúa las reglas de resolución de sobrecarga de métodos (overloading) en Java, específicamente con respecto a la conversión de primitivos y varargs. Tenemos los siguientes métodos `sum`: - `sum(int, int)` -> A - `sum(int, float)` -> B",
-              "examTrap": "Respuesta correcta: B. Puedes copiar este código al sandbox para compilarlo y probar variantes."
-            },
-            {
-              "line": 11,
-              "title": "Verificación de reglas en el bloque",
-              "javacStatus": "OK",
-              "explanation": "Revisa los tipos, modificadores, excepciones o salidas mostradas en la explicación anterior."
-            }
-          ]
-        },
-        {
-          "id": "ocp17-q36",
-          "title": "Examtopics #36",
-          "difficulty": "medium",
-          "multiSelect": true,
-          "source": "OCP17Study",
-          "questionEn": "Given: which two method invocations execute? (Choose two.) myClassObj.m3(); myClassObj.m4();",
-          "code": [
-            "interface IFace{",
-            "    public void m1();",
-            "    public default void m2(){",
-            "        System.out.println(\"m2\");",
-            "    }",
-            "    public static void m3(){",
-            "        System.out.println(\"m3\");",
-            "    }",
-            "    private void m4(){",
-            "        System.out.println(\"m4\");",
-            "    }",
-            "}",
-            "",
-            "public class PreguntaTreintaiseis implements IFace{",
-            "    public void m1(){",
-            "        System.out.println(\"Hello\");",
-            "    }",
-            "    ",
-            "    public static void main(String[] args) {",
-            "        new PreguntaTreintaiseis().m2();",
-            "        IFace.m3();",
-            "    }",
-            "}"
-          ],
-          "options": [
-            {
-              "key": "A",
-              "text": "new MyC().m2();"
-            },
-            {
-              "key": "B",
-              "text": "IFAce.m4();"
-            },
-            {
-              "key": "C",
-              "text": "IFace myClassObj = new MyC(); <br>"
-            },
-            {
-              "key": "D",
-              "text": "IFace myClassObj = new MyC(); <br>"
-            },
-            {
-              "key": "E",
-              "text": "IFace.m3();"
-            },
-            {
-              "key": "F",
-              "text": "Iface.m2();"
-            }
-          ],
-          "correctAnswers": [
-            "A",
-            "E"
-          ],
-          "playground": {
-            "code": [
-              "interface IFace{",
-              "    public void m1();",
-              "    public default void m2(){",
-              "        System.out.println(\"m2\");",
-              "    }",
-              "    public static void m3(){",
-              "        System.out.println(\"m3\");",
-              "    }",
-              "    private void m4(){",
-              "        System.out.println(\"m4\");",
-              "    }",
-              "}",
-              "",
-              "public class PreguntaTreintaiseis implements IFace{",
-              "    public void m1(){",
-              "        System.out.println(\"Hello\");",
-              "    }",
-              "    ",
-              "    public static void main(String[] args) {",
-              "        new PreguntaTreintaiseis().m2();",
-              "        IFace.m3();",
-              "    }",
-              "}"
-            ],
-            "expectedOutput": "Respuesta esperada: A, E",
-            "hint": "La interfaz `IFace` contiene: - `m1()` — método abstracto - `m2()` — método `default` (disponible desde Java 8) - `m3()` — método `static`"
-          },
-          "compilerSteps": [
-            {
-              "line": 1,
-              "title": "Análisis — Pregunta #36 (OCP17Study)",
-              "javacStatus": "OK",
-              "explanation": "La interfaz `IFace` contiene: - `m1()` — método abstracto - `m2()` — método `default` (disponible desde Java 8) - `m3()` — método `static`",
-              "examTrap": "Respuesta correcta: A, E. Puedes copiar este código al sandbox para compilarlo y probar variantes."
-            },
-            {
-              "line": 11,
-              "title": "Verificación de reglas en el bloque",
-              "javacStatus": "OK",
-              "explanation": "Revisa los tipos, modificadores, excepciones o salidas mostradas en la explicación anterior."
-            }
-          ]
-        },
-        {
-          "id": "ocp17-q37",
-          "title": "Examtopics #37",
-          "difficulty": "medium",
-          "multiSelect": true,
-          "source": "OCP17Study",
-          "questionEn": "Given the directory structure: Module1:<br> p1\\ <br> &nbsp;&nbsp;&nbsp;&nbsp;Doc.java<br> p2\\ <br> &nbsp;&nbsp;&nbsp;&nbsp;Util.java Given the definition of the Doc class: package p1; public sealed class Doc permits WordDoc { } which two are valid definitions of the WordDoc class?(Choose Two.) package p1.p2; public non-sealed class WordDoc permits Doc {} <u>**Respuesta 1**</u> package p1; public final class WordDoc extends Doc {} package p1; non-sealed abstract class WordDoc extends Doc {} package p1.p2; public sealed class WordDoc extends Doc {} package p1; public class WordDoc extends Doc {} <u>**Respuesta 2**</u> package p1; public non-sealed class WordDoc extends Doc {}",
-          "code": [
-            "package p1;",
-            "public sealed class Doc permits WordDoc {",
-            "}"
-          ],
-          "options": [
-            {
-              "key": "A",
-              "text": "package p1.p2; public non-sealed class WordDoc permits Doc {}"
-            },
-            {
-              "key": "B",
-              "text": "package p1; public final class WordDoc extends Doc {}"
-            },
-            {
-              "key": "C",
-              "text": "package p1; non-sealed abstract class WordDoc extends Doc {}"
-            },
-            {
-              "key": "D",
-              "text": "package p1.p2; public sealed class WordDoc extends Doc {}"
-            },
-            {
-              "key": "E",
-              "text": "package p1; public class WordDoc extends Doc {}"
-            },
-            {
-              "key": "F",
-              "text": "package p1; public non-sealed class WordDoc extends Doc {}"
-            }
-          ],
-          "correctAnswers": [
-            "B",
-            "F"
-          ],
-          "playground": {
-            "code": [
-              "package p1;",
-              "public sealed class Doc permits WordDoc {",
-              "}"
-            ],
-            "expectedOutput": "Respuesta esperada: B, F",
-            "hint": "En tu código base, tienes la clase `Doc` que explícitamente permite a `WordDoc` heredar de ella: public sealed class Doc permits WordDoc { } Para que `WordDoc` compile correctamente, está obligada a elegir su destino en la jerarquía de herencia. Las dos respuestas marcadas representan las formas más comunes y válidas de hacerlo: package p1;"
-          },
-          "compilerSteps": [
-            {
-              "line": 1,
-              "title": "Análisis — Pregunta #37 (OCP17Study)",
-              "javacStatus": "OK",
-              "explanation": "En tu código base, tienes la clase `Doc` que explícitamente permite a `WordDoc` heredar de ella: public sealed class Doc permits WordDoc { } Para que `WordDoc` compile correctamente, está obligada a elegir su destino en la jerarquía de herencia. Las dos respuestas marcadas representan las formas más comunes y válidas de hacerlo: package p1;",
-              "examTrap": "Respuesta correcta: B, F. Puedes copiar este código al sandbox para compilarlo y probar variantes."
-            },
-            {
-              "line": 2,
-              "title": "Verificación de reglas en el bloque",
-              "javacStatus": "OK",
-              "explanation": "Revisa los tipos, modificadores, excepciones o salidas mostradas en la explicación anterior."
-            }
-          ]
-        }
-      ]
-    },
-    {
       "themeId": "ch07-practica",
       "title": "Práctica & Trampas (6)",
       "questions": [
@@ -917,6 +355,466 @@
               "title": "Cast entre tipos no relacionados vía Object",
               "javacStatus": "RUNTIME",
               "explanation": "Compila, pero lanza ClassCastException al ejecutar."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "themeId": "ch07-beyond-classes-examtopics",
+      "title": "Examtopics OCP17Study (5)",
+      "questions": [
+        {
+          "id": "ocp17-q06",
+          "title": "Examtopics #6",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP17Study",
+          "questionEn": "Given the code fragment:\nwhich action enables the code to compile?",
+          "code": [
+            "/**",
+            " * @author David Navarrete",
+            " * @version 1.0",
+            " * ",
+            " * Esta clase es la encargada de contener todas las preguntas que existian en el examtopics desde la vista de programador.",
+            " * No incluye las preguntas teoricas, solo las preguntas de codigo.",
+            " */",
+            "",
+            "record ProductUno(int pNumber, String pname){",
+            "        static int regNo = 100; // el static es la solucion para que el codigo funcione, si lo sacas te dira porque falla.",
+            "        public int getRegNumber(){",
+            "            return regNo;",
+            "        }",
+            "    }",
+            "",
+            "public class PreguntaSeis {",
+            "",
+            "    public static void main(String[] args) {",
+            "        ProductUno p1 = new ProductUno(1111, \"Ink Bottle\");",
+            "        System.out.println(p1.getRegNumber());",
+            "    }",
+            "}"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "Replace record with void."
+            },
+            {
+              "key": "B",
+              "text": "Replace record with class."
+            },
+            {
+              "key": "C",
+              "text": "Remove the regNo initialization statement."
+            },
+            {
+              "key": "D",
+              "text": "Make the regNo variable public."
+            },
+            {
+              "key": "E",
+              "text": "Make the regNo variable static."
+            }
+          ],
+          "correctAnswers": [
+            "E"
+          ],
+          "playground": {
+            "code": [
+              "/**",
+              " * @author David Navarrete",
+              " * @version 1.0",
+              " * ",
+              " * Esta clase es la encargada de contener todas las preguntas que existian en el examtopics desde la vista de programador.",
+              " * No incluye las preguntas teoricas, solo las preguntas de codigo.",
+              " */",
+              "",
+              "record ProductUno(int pNumber, String pname){",
+              "        static int regNo = 100; // el static es la solucion para que el codigo funcione, si lo sacas te dira porque falla.",
+              "        public int getRegNumber(){",
+              "            return regNo;",
+              "        }",
+              "    }",
+              "",
+              "public class PreguntaSeis {",
+              "",
+              "    public static void main(String[] args) {",
+              "        ProductUno p1 = new ProductUno(1111, \"Ink Bottle\");",
+              "        System.out.println(p1.getRegNumber());",
+              "    }",
+              "}"
+            ],
+            "expectedOutput": "Ejecuta en el sandbox para comprobar el resultado real con javac 17.",
+            "hint": "Pregunta #6 de tu repositorio OCP17Study. Presiona Submit Answer para ver la explicación."
+          },
+          "compilerSteps": [
+            {
+              "line": 1,
+              "title": "Análisis — Pregunta #6",
+              "javacStatus": "OK",
+              "explanation": "Esta pregunta trata sobre las restricciones de los campos en un `record` de Java."
+            },
+            {
+              "line": 12,
+              "title": "Análisis del código",
+              "javacStatus": "OK",
+              "explanation": "En Java, un `record` es una estructura de datos inmutable que solo permite campos estáticos (`static`) además de los componentes definidos en el encabezado del record. Cualquier otro campo de instancia adicional no está permitido. Por lo tanto, para declarar `regNo` dentro del record `Product`, este debe ser declarado como `static`.",
+              "examTrap": "Respuesta correcta: E. Copia el código al sandbox si quieres experimentar con variantes."
+            }
+          ]
+        },
+        {
+          "id": "ocp17-q07",
+          "title": "Examtopics #7",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP17Study",
+          "questionEn": "Given:\nwhat is the result?",
+          "code": [
+            "/**",
+            " * @author David Navarrete",
+            " * @version 1.0",
+            " *",
+            " * Esta clase es la encargada de contener todas las preguntas que existian en el",
+            " * examtopics desde la vista de programador. No incluye las preguntas teoricas,",
+            " * solo las preguntas de codigo.",
+            " */",
+            "public class PreguntaSiete {",
+            "",
+            "    public enum Forecast {",
+            "        SUNNY, CLOUDY, RAINY;",
+            "",
+            "        @Override",
+            "        public String toString() {",
+            "            return \"SNOWY\";",
+            "        }",
+            "    }",
+            "",
+            "    public static void main(String[] args) {",
+            "        System.out.println(Forecast.SUNNY.ordinal() + \" \");",
+            "        System.out.println(Forecast.valueOf(\"cloudy\".toUpperCase()));",
+            "    }",
+            "    ",
+            "}"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "0 CLOUDY"
+            },
+            {
+              "key": "B",
+              "text": "1 SNOWY"
+            },
+            {
+              "key": "C",
+              "text": "0 SNOWY"
+            },
+            {
+              "key": "D",
+              "text": "1 RAINY"
+            },
+            {
+              "key": "E",
+              "text": "Compilation fails"
+            }
+          ],
+          "correctAnswers": [
+            "C"
+          ],
+          "playground": {
+            "code": [
+              "/**",
+              " * @author David Navarrete",
+              " * @version 1.0",
+              " *",
+              " * Esta clase es la encargada de contener todas las preguntas que existian en el",
+              " * examtopics desde la vista de programador. No incluye las preguntas teoricas,",
+              " * solo las preguntas de codigo.",
+              " */",
+              "public class PreguntaSiete {",
+              "",
+              "    public enum Forecast {",
+              "        SUNNY, CLOUDY, RAINY;",
+              "",
+              "        @Override",
+              "        public String toString() {",
+              "            return \"SNOWY\";",
+              "        }",
+              "    }",
+              "",
+              "    public static void main(String[] args) {",
+              "        System.out.println(Forecast.SUNNY.ordinal() + \" \");",
+              "        System.out.println(Forecast.valueOf(\"cloudy\".toUpperCase()));",
+              "    }",
+              "    ",
+              "}"
+            ],
+            "expectedOutput": "Ejecuta en el sandbox para comprobar el resultado real con javac 17.",
+            "hint": "Pregunta #7 de tu repositorio OCP17Study. Presiona Submit Answer para ver la explicación."
+          },
+          "compilerSteps": [
+            {
+              "line": 1,
+              "title": "Análisis — Pregunta #7",
+              "javacStatus": "OK",
+              "explanation": "Esta pregunta trata sobre `Enum` en Java, específicamente sobre `ordinal()` y la sobreescritura de `toString()`."
+            },
+            {
+              "line": 13,
+              "title": "Análisis del código",
+              "javacStatus": "OK",
+              "explanation": "1. `Forecast.SUNNY.ordinal()`: El ordinal de `SUNNY` (primero en la definición) es 0. 2. `Forecast.valueOf(\"cloudy\".toUpperCase())`: Busca el enum `CLOUDY`. 3. `toString()`: Ha sido sobreescrito en el enum para devolver siempre \"SNOWY\", independientemente de la constante. Resultado: `0` y `SNOWY`.",
+              "examTrap": "Respuesta correcta: C. Copia el código al sandbox si quieres experimentar con variantes."
+            }
+          ]
+        },
+        {
+          "id": "ocp17-q11",
+          "title": "Examtopics #11",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP17Study",
+          "questionEn": "Given the fragment code:\nWhich set of class definitions compiles?",
+          "code": [
+            "public class PreguntaOnce {",
+            "    non-sealed interface Story extends SInt {}",
+            "    non-sealed interface Art extends SInt {}",
+            "    abstract sealed interface SInt permits Story, Art{",
+            "        //default String getTitle(){ return \"Book Title\";} esta es la respuesta correcta para la pregunta",
+            "        static String getTitle(){ return \"Book Title\";} //se agrego esta linea solo para entender como funciona los sealed.",
+            "    }",
+            "",
+            "    public static void main(String[] args) {",
+            "        System.out.println(SInt.getTitle());",
+            "    }",
+            "}"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "interface Story extends SInt{}\ninterface Art extends SInt{}"
+            },
+            {
+              "key": "B",
+              "text": "public interface Story extends SInt{}\npublic interface Art extends SInt{}"
+            },
+            {
+              "key": "C",
+              "text": "sealed interface Story extends SInt{}\nnon-sealed class Art implements SInt{}"
+            },
+            {
+              "key": "D",
+              "text": "non-sealed interface Story extends SInt{}\nnon-sealed interface Art extends Sint{}"
+            },
+            {
+              "key": "E",
+              "text": "non-sealed interface Story extends SInt{}\nclass Art implementds SInt{}"
+            }
+          ],
+          "correctAnswers": [
+            "D"
+          ],
+          "playground": {
+            "code": [
+              "public class PreguntaOnce {",
+              "    non-sealed interface Story extends SInt {}",
+              "    non-sealed interface Art extends SInt {}",
+              "    abstract sealed interface SInt permits Story, Art{",
+              "        //default String getTitle(){ return \"Book Title\";} esta es la respuesta correcta para la pregunta",
+              "        static String getTitle(){ return \"Book Title\";} //se agrego esta linea solo para entender como funciona los sealed.",
+              "    }",
+              "",
+              "    public static void main(String[] args) {",
+              "        System.out.println(SInt.getTitle());",
+              "    }",
+              "}"
+            ],
+            "expectedOutput": "Ejecuta en el sandbox para comprobar el resultado real con javac 17.",
+            "hint": "Pregunta #11 de tu repositorio OCP17Study. Presiona Submit Answer para ver la explicación."
+          },
+          "compilerSteps": [
+            {
+              "line": 1,
+              "title": "Análisis — Pregunta #11",
+              "javacStatus": "OK",
+              "explanation": "Esta pregunta evalúa el uso de interfaces `sealed` y las restricciones de herencia."
+            },
+            {
+              "line": 7,
+              "title": "Análisis",
+              "javacStatus": "OK",
+              "explanation": "Una interfaz `sealed` permite especificar qué clases o interfaces pueden implementarla o extenderla usando la cláusula `permits`. Las subclases permitidas deben ser declaradas explícitamente como `final`, `sealed` o `non-sealed`. En este caso, `Story` y `Art` son `non-sealed`, lo que permite que otras clases las extiendan libremente.",
+              "examTrap": "Respuesta correcta: D. Copia el código al sandbox si quieres experimentar con variantes."
+            }
+          ]
+        },
+        {
+          "id": "ocp17-q36",
+          "title": "Examtopics #36",
+          "difficulty": "medium",
+          "multiSelect": true,
+          "source": "OCP17Study",
+          "questionEn": "Given:\nwhich two method invocations execute? (Choose two.)",
+          "code": [
+            "interface IFace{",
+            "    public void m1();",
+            "    public default void m2(){",
+            "        System.out.println(\"m2\");",
+            "    }",
+            "    public static void m3(){",
+            "        System.out.println(\"m3\");",
+            "    }",
+            "    private void m4(){",
+            "        System.out.println(\"m4\");",
+            "    }",
+            "}",
+            "",
+            "public class PreguntaTreintaiseis implements IFace{",
+            "    public void m1(){",
+            "        System.out.println(\"Hello\");",
+            "    }",
+            "    ",
+            "    public static void main(String[] args) {",
+            "        new PreguntaTreintaiseis().m2();",
+            "        IFace.m3();",
+            "    }",
+            "}"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "new MyC().m2();"
+            },
+            {
+              "key": "B",
+              "text": "IFAce.m4();"
+            },
+            {
+              "key": "C",
+              "text": "IFace myClassObj = new MyC();\n\nmyClassObj.m3();"
+            },
+            {
+              "key": "D",
+              "text": "IFace myClassObj = new MyC();\n\nmyClassObj.m4();"
+            },
+            {
+              "key": "E",
+              "text": "IFace.m3();"
+            },
+            {
+              "key": "F",
+              "text": "Iface.m2();"
+            }
+          ],
+          "correctAnswers": [
+            "A",
+            "E"
+          ],
+          "playground": {
+            "code": [
+              "interface IFace{",
+              "    public void m1();",
+              "    public default void m2(){",
+              "        System.out.println(\"m2\");",
+              "    }",
+              "    public static void m3(){",
+              "        System.out.println(\"m3\");",
+              "    }",
+              "    private void m4(){",
+              "        System.out.println(\"m4\");",
+              "    }",
+              "}",
+              "",
+              "public class PreguntaTreintaiseis implements IFace{",
+              "    public void m1(){",
+              "        System.out.println(\"Hello\");",
+              "    }",
+              "    ",
+              "    public static void main(String[] args) {",
+              "        new PreguntaTreintaiseis().m2();",
+              "        IFace.m3();",
+              "    }",
+              "}"
+            ],
+            "expectedOutput": "Ejecuta en el sandbox para comprobar el resultado real con javac 17.",
+            "hint": "Pregunta #36 de tu repositorio OCP17Study. Presiona Submit Answer para ver la explicación."
+          },
+          "compilerSteps": [
+            {
+              "line": 1,
+              "title": "Análisis del código",
+              "javacStatus": "OK",
+              "explanation": "La interfaz `IFace` contiene: • `m1()` — método abstracto • `m2()` — método `default` (disponible desde Java 8) • `m3()` — método `static` • `m4()` — método `private` (disponible desde Java 9) La clase `PreguntaTreintaiseis` implementa `IFace` y sobrescribe `m1()`. En el `main`: 1. `new PreguntaTreintaiseis().m2()` invoca el método `default` de la interfaz → imprime `\"m2\"` 2. `IFace.m3()` invoca el método `static` directamente desde la interfaz → imprime `\"m3\"`"
+            },
+            {
+              "line": 13,
+              "title": "¿Por qué compila y funciona?",
+              "javacStatus": "OK",
+              "explanation": "• Los métodos `default` se heredan a las clases que implementan la interfaz, por lo que pueden invocarse sin problema. • Los métodos `static` en interfaces se invocan usando el nombre de la interfaz (`IFace.m3()`). • Los métodos `private` en interfaces (Java 9+) son permitidos y solo son accesibles dentro de la propia interfaz, pero no afectan la compilación de la clase que implementa la interfaz. Resultado: `m2` y `m3` se imprimen en orden, sin errores de compilación ni ejecución.",
+              "examTrap": "Respuesta correcta: A, E. Copia el código al sandbox si quieres experimentar con variantes."
+            }
+          ]
+        },
+        {
+          "id": "ocp17-q37",
+          "title": "Examtopics #37",
+          "difficulty": "medium",
+          "multiSelect": true,
+          "source": "OCP17Study",
+          "questionEn": "Given the directory structure:\nModule1/\n  p1/\n    Doc.java\n  p2/\n    Util.java\n\nGiven the definition of Doc in p1/Doc.java, which two definitions of WordDoc compile? (Choose two.)",
+          "code": [
+            "package p1;",
+            "public sealed class Doc permits WordDoc {",
+            "}"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "package p1.p2;\npublic non-sealed class WordDoc permits Doc {}"
+            },
+            {
+              "key": "B",
+              "text": "package p1;\npublic final class WordDoc extends Doc {}"
+            },
+            {
+              "key": "C",
+              "text": "package p1;\nnon-sealed abstract class WordDoc extends Doc {}"
+            },
+            {
+              "key": "D",
+              "text": "package p1.p2;\npublic sealed class WordDoc extends Doc {}"
+            },
+            {
+              "key": "E",
+              "text": "package p1;\npublic class WordDoc extends Doc {}"
+            },
+            {
+              "key": "F",
+              "text": "package p1;\npublic non-sealed class WordDoc extends Doc {}"
+            }
+          ],
+          "correctAnswers": [
+            "B",
+            "F"
+          ],
+          "playground": {
+            "code": [
+              "package p1;",
+              "public sealed class Doc permits WordDoc {",
+              "}"
+            ],
+            "expectedOutput": "Ejecuta en el sandbox para comprobar el resultado real con javac 17.",
+            "hint": "Pregunta #37 de tu repositorio OCP17Study. Presiona Submit Answer para ver la explicación."
+          },
+          "compilerSteps": [
+            {
+              "line": 1,
+              "title": "Análisis — Pregunta #37",
+              "javacStatus": "OK",
+              "explanation": "### Análisis de las respuestas correctas En tu código base, tienes la clase `Doc` que explícitamente permite a `WordDoc` heredar de ella: `public sealed class Doc permits WordDoc { }` Para que `WordDoc` compile correctamente, está obligada a elegir su destino en la jerarquía de herencia. Las dos respuestas marcadas representan las formas más comunes y válidas de hacerlo: #### Respuesta 1: El camino restrictivo (`final`) `package p1;` `public final class WordDoc extends Doc {}` • **Por qué es válida:** Extiende de `Doc` (cumpliendo el contrato del `permits`) y utiliza el modificador `final`. • **Qué significa a nivel arquitectónico:** Le estás",
+              "examTrap": "Respuesta correcta: B, F. Copia el código al sandbox si quieres experimentar con variantes."
             }
           ]
         }

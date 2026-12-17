@@ -1,27 +1,66 @@
-import { useState, useEffect, useMemo } from 'react';
-import { TOPICS } from './data';
+import { useState, useEffect, useMemo, lazy, Suspense, useCallback } from 'react';
+import { flushSync } from 'react-dom';
+import { TOPICS_META, ALL_QUESTION_IDS, loadTopicData } from './data';
 import {
   loadProgress,
   saveQuestionResult,
   clearProgress,
   getStoredScheme,
   setStoredScheme,
+  syncMetaColorScheme,
 } from './utils/storage';
 import Header from './components/Header';
 import TopicMenu from './components/TopicMenu';
 import TopicView from './components/TopicView';
 import QuestionWorkspace from './components/QuestionWorkspace';
-import FreePlayground from './components/FreePlayground';
+
+const FreePlayground = lazy(() => import('./components/FreePlayground'));
+
+function parseHash() {
+  if (typeof window === 'undefined') return { view: 'menu' };
+  const raw = window.location.hash.replace(/^#/, '');
+  if (!raw || raw === 'menu') return { view: 'menu' };
+  if (raw === 'free') return { view: 'free' };
+  const parts = raw.split('/').map(decodeURIComponent);
+  if (parts[0] === 'topic' && parts[1]) {
+    return { view: 'topic', topicId: parts[1], themeId: parts[2] || null };
+  }
+  if (parts[0] === 'question' && parts[1] && parts[2] && parts[3]) {
+    return { view: 'question', topicId: parts[1], themeId: parts[2], questionId: parts[3] };
+  }
+  return { view: 'menu' };
+}
+
+function buildHash(view, topicId, themeId, questionId) {
+  if (view === 'free') return '#free';
+  if (view === 'topic' && topicId) {
+    return themeId
+      ? `#topic/${encodeURIComponent(topicId)}/${encodeURIComponent(themeId)}`
+      : `#topic/${encodeURIComponent(topicId)}`;
+  }
+  if (view === 'question' && topicId && themeId && questionId) {
+    return `#question/${encodeURIComponent(topicId)}/${encodeURIComponent(themeId)}/${encodeURIComponent(questionId)}`;
+  }
+  return '#menu';
+}
 
 export default function App() {
-  const [view, setView] = useState('menu'); // 'menu' | 'topic' | 'question' | 'free'
-  const [selectedTopicId, setSelectedTopicId] = useState(TOPICS[0].topicId);
-  const [selectedThemeId, setSelectedThemeId] = useState(TOPICS[0].themes[0].themeId);
-  const [selectedQuestionId, setSelectedQuestionId] = useState(null);
-  const [progress, setProgress] = useState(() => loadProgress());
-  const [compilerMode, setCompilerMode] = useState('cloud'); // 'cloud' | 'local'
+  const initialRoute = useMemo(() => parseHash(), []);
+  const [view, setView] = useState(initialRoute.view);
+  const [previousView, setPreviousView] = useState('menu');
+  const [selectedTopicId, setSelectedTopicId] = useState(
+    initialRoute.topicId || TOPICS_META[0].topicId,
+  );
+  const [selectedThemeId, setSelectedThemeId] = useState(initialRoute.themeId || null);
+  const [selectedQuestionId, setSelectedQuestionId] = useState(
+    initialRoute.questionId || null,
+  );
+  const [loadedTopic, setLoadedTopic] = useState(null);
+  const [isLoadingTopic, setIsLoadingTopic] = useState(false);
 
-  // Color scheme state (follows system preference unless overridden)
+  const [progress, setProgress] = useState(() => loadProgress());
+  const [compilerMode, setCompilerMode] = useState('cloud');
+
   const [schemeOverride, setSchemeOverride] = useState(() => getStoredScheme());
   const [systemDark, setSystemDark] = useState(() =>
     typeof window !== 'undefined'
@@ -29,6 +68,51 @@ export default function App() {
       : false,
   );
 
+  // Load chapter JSON dynamically when viewing a topic or question
+  useEffect(() => {
+    if (view !== 'topic' && view !== 'question') return;
+    let cancelled = false;
+    setIsLoadingTopic(true);
+    loadTopicData(selectedTopicId)
+      .then((data) => {
+        if (!cancelled) {
+          setLoadedTopic(data);
+          if (!selectedThemeId && data.themes.length > 0) {
+            setSelectedThemeId(data.themes[0].themeId);
+          }
+          setIsLoadingTopic(false);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setIsLoadingTopic(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [view, selectedTopicId]);
+
+  // Sync URL hash
+  useEffect(() => {
+    const nextHash = buildHash(view, selectedTopicId, selectedThemeId, selectedQuestionId);
+    if (window.location.hash !== nextHash) {
+      window.history.replaceState(null, '', nextHash);
+    }
+  }, [view, selectedTopicId, selectedThemeId, selectedQuestionId]);
+
+  // Listen to browser back/forward hashchange
+  useEffect(() => {
+    const onHashChange = () => {
+      const route = parseHash();
+      setView(route.view);
+      if (route.topicId) setSelectedTopicId(route.topicId);
+      if (route.themeId !== undefined) setSelectedThemeId(route.themeId);
+      if (route.questionId !== undefined) setSelectedQuestionId(route.questionId);
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  // Color scheme & cross-tab storage sync
   useEffect(() => {
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
     const onChange = (e) => setSystemDark(e.matches);
@@ -38,7 +122,9 @@ export default function App() {
       if (e.key === 'ocp-color-scheme') {
         const val = e.newValue === 'light' || e.newValue === 'dark' ? e.newValue : null;
         setSchemeOverride(val);
-        setStoredScheme(val);
+        syncMetaColorScheme(val);
+      } else if (e.key === 'ocp-java17-progress-v1') {
+        setProgress(loadProgress());
       }
     };
     window.addEventListener('storage', onStorage);
@@ -59,51 +145,123 @@ export default function App() {
   };
 
   const totalQuestions = useMemo(
-    () =>
-      TOPICS.reduce(
-        (acc, t) => acc + t.themes.reduce((sum, th) => sum + th.questions.length, 0),
-        0,
-      ),
+    () => TOPICS_META.reduce((acc, t) => acc + t.questionCount, 0),
     [],
   );
 
+  // Filter progress against current valid question IDs so orphaned keys never inflate count
   const correctCount = useMemo(
-    () => Object.values(progress).filter((r) => r.isCorrect).length,
+    () =>
+      Object.entries(progress).filter(
+        ([id, r]) => ALL_QUESTION_IDS.has(id) && r?.isCorrect,
+      ).length,
     [progress],
   );
 
-  const activeTopic = TOPICS.find((t) => t.topicId === selectedTopicId) ?? TOPICS[0];
-  const activeTheme =
-    activeTopic.themes.find((th) => th.themeId === selectedThemeId) ?? activeTopic.themes[0];
-  const activeQuestionIdx = activeTheme.questions.findIndex(
-    (q) => q.id === selectedQuestionId,
-  );
+  const activeTopic =
+    loadedTopic && loadedTopic.topicId === selectedTopicId ? loadedTopic : null;
+  const activeTheme = activeTopic
+    ? activeTopic.themes.find((th) => th.themeId === selectedThemeId) ?? activeTopic.themes[0]
+    : null;
+  const activeQuestionIdx = activeTheme
+    ? activeTheme.questions.findIndex((q) => q.id === selectedQuestionId)
+    : -1;
   const activeQuestion =
-    activeQuestionIdx >= 0 ? activeTheme.questions[activeQuestionIdx] : activeTheme.questions[0];
+    activeTheme && activeQuestionIdx >= 0
+      ? activeTheme.questions[activeQuestionIdx]
+      : activeTheme?.questions[0] ?? null;
+
+  // Dynamic document.title per view
+  useEffect(() => {
+    if (view === 'free') {
+      document.title = 'Compilador Libre | Java 17 OCP Lab';
+    } else if (view === 'question' && activeQuestion && activeTopic) {
+      document.title = `${activeQuestion.title} · ${activeTopic.title} | Java 17 OCP Lab`;
+    } else if (view === 'topic' && activeTopic) {
+      document.title = `${activeTopic.title} | Java 17 OCP Lab`;
+    } else {
+      document.title = 'Java 17 OCP Lab (1Z0-829)';
+    }
+  }, [view, activeTopic, activeQuestion]);
+
+  const navigateWithTransition = useCallback((updater, focusHeadingId) => {
+    const runFocus = () => {
+      if (focusHeadingId) {
+        requestAnimationFrame(() => {
+          document.getElementById(focusHeadingId)?.focus({ preventScroll: true });
+        });
+      }
+    };
+
+    if (!document.startViewTransition) {
+      updater();
+      runFocus();
+      return;
+    }
+
+    const transition = document.startViewTransition(() => {
+      flushSync(updater);
+    });
+    transition.finished.finally(runFocus);
+  }, []);
 
   const handleSelectTopic = (topicId) => {
-    const topic = TOPICS.find((t) => t.topicId === topicId);
-    setSelectedTopicId(topicId);
-    if (topic && topic.themes.length > 0) {
-      setSelectedThemeId(topic.themes[0].themeId);
-    }
-    setView('topic');
+    navigateWithTransition(() => {
+      setSelectedTopicId(topicId);
+      setSelectedThemeId(null);
+      setSelectedQuestionId(null);
+      setView('topic');
+    }, 'topic-heading');
   };
 
   const handleSelectQuestion = (questionId) => {
-    setSelectedQuestionId(questionId);
-    setView('question');
+    navigateWithTransition(() => {
+      setSelectedQuestionId(questionId);
+      setView('question');
+    }, 'workspace-heading');
   };
 
   const handleSubmitAnswer = (questionId, selected, isCorrect) => {
     setProgress(saveQuestionResult(questionId, selected, isCorrect));
   };
 
+  const handlePrevQuestion = () => {
+    if (!activeTheme || activeQuestionIdx <= 0) return;
+    navigateWithTransition(() => {
+      setSelectedQuestionId(activeTheme.questions[activeQuestionIdx - 1].id);
+    }, 'workspace-heading');
+  };
+
   const handleNextQuestion = () => {
+    if (!activeTheme) return;
     const nextIdx = activeQuestionIdx + 1;
     if (nextIdx < activeTheme.questions.length) {
-      setSelectedQuestionId(activeTheme.questions[nextIdx].id);
+      navigateWithTransition(() => {
+        setSelectedQuestionId(activeTheme.questions[nextIdx].id);
+      }, 'workspace-heading');
     }
+  };
+
+  const handleOpenFreePlayground = () => {
+    navigateWithTransition(() => {
+      if (view !== 'free') {
+        setPreviousView(view);
+      }
+      setView('free');
+    }, 'free-heading');
+  };
+
+  const handleBackFromFree = () => {
+    const targetView = previousView === 'question' || previousView === 'topic' ? previousView : 'menu';
+    const focusId =
+      targetView === 'question'
+        ? 'workspace-heading'
+        : targetView === 'topic'
+          ? 'topic-heading'
+          : 'menu-heading';
+    navigateWithTransition(() => {
+      setView(targetView);
+    }, focusId);
   };
 
   return (
@@ -116,32 +274,46 @@ export default function App() {
         isFreeView={view === 'free'}
         onToggleTheme={handleToggleTheme}
         onChangeCompilerMode={setCompilerMode}
-        onOpenFreePlayground={() => setView('free')}
-        onGoHome={() => setView('menu')}
+        onOpenFreePlayground={handleOpenFreePlayground}
+        onGoHome={() =>
+          navigateWithTransition(() => {
+            setView('menu');
+          }, 'menu-heading')
+        }
       />
 
-      <main className="app-main">
+      <main id="main-content" className="app-main" tabIndex={-1}>
         {view === 'menu' && (
           <TopicMenu
-            topics={TOPICS}
+            topicsMeta={TOPICS_META}
             progress={progress}
             onSelectTopic={handleSelectTopic}
             onResetProgress={() => setProgress(clearProgress())}
           />
         )}
 
-        {view === 'topic' && (
+        {(view === 'topic' || view === 'question') && isLoadingTopic && !activeTopic && (
+          <p className="loading-state" role="status">
+            Cargando preguntas del capítulo...
+          </p>
+        )}
+
+        {view === 'topic' && activeTopic && activeTheme && (
           <TopicView
             topic={activeTopic}
             selectedThemeId={activeTheme.themeId}
             progress={progress}
-            onBack={() => setView('menu')}
+            onBack={() =>
+              navigateWithTransition(() => {
+                setView('menu');
+              }, 'menu-heading')
+            }
             onSelectTheme={(themeId) => setSelectedThemeId(themeId)}
             onSelectQuestion={handleSelectQuestion}
           />
         )}
 
-        {view === 'question' && activeQuestion && (
+        {view === 'question' && activeTopic && activeTheme && activeQuestion && (
           <QuestionWorkspace
             topicTitle={activeTopic.title}
             themeTitle={activeTheme.title}
@@ -149,21 +321,42 @@ export default function App() {
             questionIndex={activeQuestionIdx >= 0 ? activeQuestionIdx : 0}
             totalInTheme={activeTheme.questions.length}
             savedResult={progress[activeQuestion.id]}
+            hasPrevQuestion={activeQuestionIdx > 0}
             hasNextQuestion={
               activeQuestionIdx >= 0 && activeQuestionIdx + 1 < activeTheme.questions.length
             }
             compilerMode={compilerMode}
-            onBack={() => setView('topic')}
+            onBack={() =>
+              navigateWithTransition(() => {
+                setView('topic');
+              }, 'topic-heading')
+            }
             onSubmitAnswer={handleSubmitAnswer}
+            onPrevQuestion={handlePrevQuestion}
             onNextQuestion={handleNextQuestion}
           />
         )}
 
         {view === 'free' && (
-          <FreePlayground
-            compilerMode={compilerMode}
-            onBack={() => setView('menu')}
-          />
+          <Suspense
+            fallback={
+              <p className="loading-state" role="status">
+                Cargando compilador libre...
+              </p>
+            }
+          >
+            <FreePlayground
+              compilerMode={compilerMode}
+              backLabel={
+                previousView === 'question'
+                  ? '← Volver a la pregunta'
+                  : previousView === 'topic'
+                    ? '← Volver al capítulo'
+                    : '← Volver a Tópicos'
+              }
+              onBack={handleBackFromFree}
+            />
+          </Suspense>
         )}
       </main>
     </div>

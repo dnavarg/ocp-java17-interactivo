@@ -4,189 +4,6 @@
   "description": "module-info.java, requires transitive, exports, servicios y jlink",
   "themes": [
     {
-      "themeId": "ch12-ocp17study",
-      "title": "Banco OCP17Study (2)",
-      "questions": [
-        {
-          "id": "ocp17-q15",
-          "title": "Examtopics #15",
-          "difficulty": "medium",
-          "multiSelect": false,
-          "source": "OCP17Study",
-          "questionEn": "which statement is true about modules?",
-          "code": [
-            "// Question about JPMS module path vs classpath",
-            "// Named modules: JAR with module-info.java on --module-path",
-            "// Automatic modules: regular JAR on --module-path",
-            "// Unnamed module: JAR on --class-path"
-          ],
-          "options": [
-            {
-              "key": "A",
-              "text": "Only unnamed modules are on the module path."
-            },
-            {
-              "key": "B",
-              "text": "Automatic and named modules are on the module path."
-            },
-            {
-              "key": "C",
-              "text": "Only automatic modules are on the module path."
-            },
-            {
-              "key": "D",
-              "text": "Only named modules are on the module path."
-            },
-            {
-              "key": "E",
-              "text": "Automatic and unnamed modules are on the module path."
-            }
-          ],
-          "correctAnswers": [
-            "B"
-          ],
-          "playground": {
-            "code": [
-              "// Question about JPMS module path vs classpath",
-              "// Named modules: JAR with module-info.java on --module-path",
-              "// Automatic modules: regular JAR on --module-path",
-              "// Unnamed module: JAR on --class-path"
-            ],
-            "expectedOutput": "Respuesta esperada: B",
-            "hint": "Esta pregunta sobre el sistema de módulos de Java (JPMS). - **Named modules:** JARs con `module-info.java` en el module path. - **Automatic modules:** JARs sin `module-info.java` puestos en el module path. - **Unnamed module:** Todo lo que esté en el classpath."
-          },
-          "compilerSteps": [
-            {
-              "line": 1,
-              "title": "Análisis — Pregunta #15 (OCP17Study)",
-              "javacStatus": "OK",
-              "explanation": "Esta pregunta sobre el sistema de módulos de Java (JPMS). - **Named modules:** JARs con `module-info.java` en el module path. - **Automatic modules:** JARs sin `module-info.java` puestos en el module path. - **Unnamed module:** Todo lo que esté en el classpath.",
-              "examTrap": "Respuesta correcta: B. Puedes copiar este código al sandbox para compilarlo y probar variantes."
-            },
-            {
-              "line": 2,
-              "title": "Verificación de reglas en el bloque",
-              "javacStatus": "OK",
-              "explanation": "Revisa los tipos, modificadores, excepciones o salidas mostradas en la explicación anterior."
-            }
-          ]
-        },
-        {
-          "id": "ocp17-q39",
-          "title": "Examtopics #39",
-          "difficulty": "medium",
-          "multiSelect": true,
-          "source": "OCP17Study",
-          "questionEn": "Given: package com.transport.vehicle.cars; public interface Car{ int getSpeed(); } and package com.transport.vehicle.cars.impl; import com.transport.vehicle.cars.Car; public class CarImpl implements Car{ private int speed; public CarImpl(){ this(10); } public CarImpl (imt speed){ this.speed = speed; } @Override public int getSpeed(){ return speed; } } which two should the modele-info file include for it to represent the service provider interface?(Choose two.)",
-          "code": [
-            "package com.transport.vehicle.cars;",
-            "",
-            "public interface Car{",
-            "    int getSpeed();",
-            "}",
-            "",
-            "package com.transport.vehicle.cars.impl;",
-            "",
-            "import com.transport.vehicle.cars.Car;",
-            "",
-            "public class CarImpl implements Car{",
-            "    private int speed;",
-            "    public CarImpl(){",
-            "        this(10);",
-            "    }",
-            "    public CarImpl (imt speed){",
-            "        this.speed = speed;",
-            "    }",
-            "",
-            "    @Override",
-            "    public int getSpeed(){",
-            "        return speed;",
-            "    }",
-            "}"
-          ],
-          "options": [
-            {
-              "key": "A",
-              "text": "export com.transport.vehicle.cars;"
-            },
-            {
-              "key": "B",
-              "text": "provides com.transport.vehicle.cars.imp.CarImpl to com.transport.vehicle.cars.Car;"
-            },
-            {
-              "key": "C",
-              "text": "requires com.transport.vehicle.cars.Car;"
-            },
-            {
-              "key": "D",
-              "text": "export com.transport.vehicle.cars.Car;"
-            },
-            {
-              "key": "E",
-              "text": "requires com.transport.vehicle.cars;"
-            },
-            {
-              "key": "F",
-              "text": "export com.transport.vehicle;"
-            },
-            {
-              "key": "G",
-              "text": "provides com.transport.vehicle.cars.Car; with com.transport.vehicle.cars.impl.CarImpl;"
-            }
-          ],
-          "correctAnswers": [
-            "A",
-            "G"
-          ],
-          "playground": {
-            "code": [
-              "package com.transport.vehicle.cars;",
-              "",
-              "public interface Car{",
-              "    int getSpeed();",
-              "}",
-              "",
-              "package com.transport.vehicle.cars.impl;",
-              "",
-              "import com.transport.vehicle.cars.Car;",
-              "",
-              "public class CarImpl implements Car{",
-              "    private int speed;",
-              "    public CarImpl(){",
-              "        this(10);",
-              "    }",
-              "    public CarImpl (imt speed){",
-              "        this.speed = speed;",
-              "    }",
-              "",
-              "    @Override",
-              "    public int getSpeed(){",
-              "        return speed;",
-              "    }",
-              "}"
-            ],
-            "expectedOutput": "Respuesta esperada: A, G",
-            "hint": "En arquitecturas modulares con Java 9+, el archivo `module-info.java` requiere una sintaxis muy estricta para desacoplar las interfaces de sus implementaciones utilizando el patrón `ServiceLoader`. **1. `exports com.transport.vehicle.cars;**` * **¿Por qué es necesaria?** Por defecto, los módulos en Java están fuertemente encapsulados y nadie fuera del módulo puede ver su contenido. Para que otros módulos puedan consumir tu servicio, necesitan conocer la interfaz (`Car`). La d"
-          },
-          "compilerSteps": [
-            {
-              "line": 1,
-              "title": "Análisis — Pregunta #39 (OCP17Study)",
-              "javacStatus": "OK",
-              "explanation": "En arquitecturas modulares con Java 9+, el archivo `module-info.java` requiere una sintaxis muy estricta para desacoplar las interfaces de sus implementaciones utilizando el patrón `ServiceLoader`. **1. `exports com.transport.vehicle.cars;**` * **¿Por qué es necesaria?** Por defecto, los módulos en Java están fuertemente encapsulados y nadie fuera del módulo puede ver su contenido. Para que otros módulos puedan consumir tu servicio, necesitan conocer la interfaz (`Car`). La d",
-              "examTrap": "Respuesta correcta: A, G. Puedes copiar este código al sandbox para compilarlo y probar variantes."
-            },
-            {
-              "line": 12,
-              "title": "Verificación de reglas en el bloque",
-              "javacStatus": "OK",
-              "explanation": "Revisa los tipos, modificadores, excepciones o salidas mostradas en la explicación anterior."
-            }
-          ]
-        }
-      ]
-    },
-    {
       "themeId": "ch12-practica",
       "title": "Práctica & Trampas (8)",
       "questions": [
@@ -226,10 +43,13 @@
           ],
           "playground": {
             "code": [
-              "module com.b {",
-              "    exports com.b.api;",
-              "    // INSERT HERE",
-              "}"
+              "// module-info.java no compila dentro de un archivo único prog.java.",
+              "// Demostración equivalente de resolución de módulos en tiempo de ejecución:",
+              "ModuleLayer.boot().modules().stream()",
+              "    .map(Module::getName)",
+              "    .filter(n -> n.startsWith(\"java.sql\") || n.equals(\"java.base\"))",
+              "    .sorted()",
+              "    .forEach(System.out::println);"
             ],
             "expectedOutput": "requires transitive com.a;",
             "hint": "requires transitive propaga la dependencia de lectura a cualquier módulo que requiera este módulo."
@@ -278,9 +98,11 @@
           ],
           "playground": {
             "code": [
-              "module zoo.app {",
-              "    exports zoo.app;",
-              "}"
+              "// En JPMS: exports <paquete> solo expone tipos públicos de ese paquete.",
+              "// Demo en vivo inspeccionando paquetes exportados por java.base:",
+              "Module base = Object.class.getModule();",
+              "System.out.println(\"Módulo: \" + base.getName());",
+              "System.out.println(\"Exporta java.lang: \" + base.isExported(\"java.lang\"));"
             ],
             "expectedOutput": "Compiles without requires java.base",
             "hint": "java.base siempre está disponible implícitamente para todo módulo sin necesidad de escribir requires java.base;."
@@ -428,10 +250,9 @@
           ],
           "playground": {
             "code": [
-              "module zoo.locator {",
-              "    requires zoo.spi;",
-              "    // INSERT DIRECTIVE",
-              "}"
+              "// ServiceLoader descubre implementaciones declaradas con 'provides ... with ...'",
+              "System.out.println(\"ServiceLoader API disponible: \" + ServiceLoader.class.getName());",
+              "System.out.println(\"requires transitive propaga dependencias de lectura.\");"
             ],
             "expectedOutput": "uses zoo.spi.Tour;",
             "hint": "El módulo que llama a ServiceLoader.load(Tour.class) debe declarar 'uses zoo.spi.Tour;'."
@@ -529,9 +350,9 @@
           ],
           "playground": {
             "code": [
-              "module com.model {",
-              "    // Allow reflection on com.model.internal",
-              "}"
+              "// Reflection profunda requiere 'opens <paquete>' en module-info.java",
+              "var field = String.class.getDeclaredField(\"value\");",
+              "System.out.println(\"Campo privado detectado: \" + field.getName());"
             ],
             "expectedOutput": "opens com.model.internal;",
             "hint": "exports solo da acceso en compilación/runtime a tipos públicos; opens permite reflexión profunda."
@@ -578,7 +399,9 @@
           ],
           "playground": {
             "code": [
-              "// Create custom runtime in folder zooApp"
+              "// jlink se ejecuta en CLI para crear runtimes mínimos:",
+              "// jlink --module-path $JAVA_HOME/jmods --add-modules zoo.app --output zooApp",
+              "System.out.println(\"Java runtime version: \" + Runtime.version());"
             ],
             "expectedOutput": "jlink ...",
             "hint": "jlink empaqueta los módulos indicados (--add-modules) y sus dependencias en una imagen en --output."
@@ -589,6 +412,270 @@
               "title": "jlink --module-path --add-modules --output",
               "javacStatus": "OK",
               "explanation": "jdeps analiza dependencias; jlink crea el runtime."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "themeId": "ch12-modules-examtopics",
+      "title": "Examtopics OCP17Study (4)",
+      "questions": [
+        {
+          "id": "ocp17-q15",
+          "title": "Examtopics #15",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP17Study",
+          "questionEn": "Which statement is true about modules?",
+          "code": [
+            "// Conceptual JPMS question:",
+            "// Named module: JAR with module-info.java on --module-path",
+            "// Automatic module: regular JAR on --module-path",
+            "// Unnamed module: JAR/classes on --class-path"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "Only unnamed modules are on the module path."
+            },
+            {
+              "key": "B",
+              "text": "Automatic and named modules are on the module path."
+            },
+            {
+              "key": "C",
+              "text": "Only automatic modules are on the module path."
+            },
+            {
+              "key": "D",
+              "text": "Only named modules are on the module path."
+            },
+            {
+              "key": "E",
+              "text": "Automatic and unnamed modules are on the module path."
+            }
+          ],
+          "correctAnswers": [
+            "B"
+          ],
+          "playground": {
+            "code": [
+              "// Conceptual JPMS question:",
+              "// Named module: JAR with module-info.java on --module-path",
+              "// Automatic module: regular JAR on --module-path",
+              "// Unnamed module: JAR/classes on --class-path"
+            ],
+            "expectedOutput": "Ejecuta en el sandbox para comprobar el resultado real con javac 17.",
+            "hint": "Pregunta #15 de tu repositorio OCP17Study. Presiona Submit Answer para ver la explicación."
+          },
+          "compilerSteps": [
+            {
+              "line": 1,
+              "title": "Análisis — Pregunta #15",
+              "javacStatus": "OK",
+              "explanation": "Esta pregunta sobre el sistema de módulos de Java (JPMS)."
+            },
+            {
+              "line": 3,
+              "title": "Análisis",
+              "javacStatus": "OK",
+              "explanation": "• **Named modules:** JARs con `module-info.java` en el module path. • **Automatic modules:** JARs sin `module-info.java` puestos en el module path. • **Unnamed module:** Todo lo que esté en el classpath. Por lo tanto, el *module path* contiene tanto módulos nombrados como módulos automáticos.",
+              "examTrap": "Respuesta correcta: B. Copia el código al sandbox si quieres experimentar con variantes."
+            }
+          ]
+        },
+        {
+          "id": "ocp17-q27",
+          "title": "Examtopics #27",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP17Study",
+          "questionEn": "Assume you have an automatic module from the module path display-ascii-0.2.jar.\nWhich name is given to the automatic module based on the given JAR file?",
+          "code": [
+            "// Conceptual Java 17 OCP question — see prompt and options"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "display-ascii-0"
+            },
+            {
+              "key": "B",
+              "text": "display-ascii"
+            },
+            {
+              "key": "C",
+              "text": "display.ascii"
+            },
+            {
+              "key": "D",
+              "text": "display-ascii-0.2"
+            }
+          ],
+          "correctAnswers": [
+            "B"
+          ],
+          "playground": {
+            "code": [
+              "// Conceptual Java 17 OCP question — see prompt and options"
+            ],
+            "expectedOutput": "Ejecuta en el sandbox para comprobar el resultado real con javac 17.",
+            "hint": "Pregunta #27 de tu repositorio OCP17Study. Presiona Submit Answer para ver la explicación."
+          },
+          "compilerSteps": [
+            {
+              "line": 1,
+              "title": "Análisis — Pregunta #27",
+              "javacStatus": "OK",
+              "explanation": "Esta pregunta trata sobre la generación de nombres para módulos automáticos basados en archivos JAR en el Java Platform Module System (JPMS)."
+            },
+            {
+              "line": 1,
+              "title": "Análisis",
+              "javacStatus": "OK",
+              "explanation": "Cuando un JAR normal se coloca en el *module path*, se convierte en un módulo automático. El nombre del módulo se determina de la siguiente manera: 1. Se elimina la extensión `.jar` del nombre del archivo. 2. Se eliminan los números de versión del final del nombre (como `-0.2`). 3. Los caracteres no alfanuméricos restantes se reemplazan comúnmente para formar un nombre válido. Para el archivo `display-ascii-0.2.jar`: • Se elimina la extensión: `display-ascii-0.2` • Se elimina la versión: `display-ascii` Por lo tanto, el nombre del módulo automático derivado es `display-ascii`. (Nota: Oficialmente, JPMS suele reemplazar los guiones por puntos,",
+              "examTrap": "Respuesta correcta: B. Copia el código al sandbox si quieres experimentar con variantes."
+            }
+          ]
+        },
+        {
+          "id": "ocp17-q28",
+          "title": "Examtopics #28",
+          "difficulty": "medium",
+          "multiSelect": false,
+          "source": "OCP17Study",
+          "questionEn": "Which statement is true about migration?",
+          "code": [
+            "// Conceptual Java 17 OCP question — see prompt and options"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "Every module is moved to the module path in a botton-up migration."
+            },
+            {
+              "key": "B",
+              "text": "Every module is moved to the module path in a top-down migration."
+            },
+            {
+              "key": "C",
+              "text": "Unnamed modules are automatic modules in a top-down migration-"
+            },
+            {
+              "key": "D",
+              "text": "the required modules migrate before the modules that depend on them in a top-down migration."
+            }
+          ],
+          "correctAnswers": [
+            "D"
+          ],
+          "playground": {
+            "code": [
+              "// Conceptual Java 17 OCP question — see prompt and options"
+            ],
+            "expectedOutput": "Ejecuta en el sandbox para comprobar el resultado real con javac 17.",
+            "hint": "Pregunta #28 de tu repositorio OCP17Study. Presiona Submit Answer para ver la explicación."
+          },
+          "compilerSteps": [
+            {
+              "line": 1,
+              "title": "Análisis — Pregunta #28",
+              "javacStatus": "OK",
+              "explanation": "Esta pregunta aborda las estrategias de migración de aplicaciones tradicionales a módulos (JPMS), específicamente la migración Bottom-Up y Top-Down."
+            },
+            {
+              "line": 1,
+              "title": "Análisis de la opción correcta",
+              "javacStatus": "OK",
+              "explanation": "• En una **migración Top-Down (de arriba hacia abajo)**, se migran primero los módulos que están en la cima de la jerarquía de dependencias (por ejemplo, la aplicación principal) y se avanza hacia las dependencias que están más abajo en la jerarquía. • Los módulos requeridos migran antes que los módulos que dependen de ellos en una migración Top-Down.",
+              "examTrap": "Respuesta correcta: D. Copia el código al sandbox si quieres experimentar con variantes."
+            }
+          ]
+        },
+        {
+          "id": "ocp17-q39",
+          "title": "Examtopics #39",
+          "difficulty": "medium",
+          "multiSelect": true,
+          "source": "OCP17Study",
+          "questionEn": "Given the service interface Car and implementation CarImpl, which two directives should module-info.java include to expose and provide the service? (Choose two.)",
+          "code": [
+            "package com.transport.vehicle.cars;",
+            "",
+            "public interface Car{",
+            "    int getSpeed();",
+            "}",
+            "",
+            "package com.transport.vehicle.cars.impl;",
+            "",
+            "import com.transport.vehicle.cars.Car;",
+            "",
+            "public class CarImpl implements Car{",
+            "    private int speed;",
+            "    public CarImpl(){",
+            "        this(10);",
+            "    }",
+            "    public CarImpl (imt speed){",
+            "        this.speed = speed;",
+            "    }",
+            "",
+            "    @Override",
+            "    public int getSpeed(){",
+            "        return speed;",
+            "    }",
+            "}"
+          ],
+          "options": [
+            {
+              "key": "A",
+              "text": "exports com.transport.vehicle.cars;"
+            },
+            {
+              "key": "B",
+              "text": "provides com.transport.vehicle.cars.impl.CarImpl to com.transport.vehicle.cars.Car;"
+            },
+            {
+              "key": "C",
+              "text": "requires com.transport.vehicle.cars.Car;"
+            },
+            {
+              "key": "D",
+              "text": "exports com.transport.vehicle.cars.Car;"
+            },
+            {
+              "key": "E",
+              "text": "requires com.transport.vehicle.cars;"
+            },
+            {
+              "key": "F",
+              "text": "exports com.transport.vehicle;"
+            },
+            {
+              "key": "G",
+              "text": "provides com.transport.vehicle.cars.Car with com.transport.vehicle.cars.impl.CarImpl;"
+            }
+          ],
+          "correctAnswers": [
+            "A",
+            "G"
+          ],
+          "playground": {
+            "code": [
+              "// ServiceLoader descubre implementaciones declaradas con 'provides ... with ...'",
+              "System.out.println(\"ServiceLoader API disponible: \" + ServiceLoader.class.getName());",
+              "System.out.println(\"requires transitive propaga dependencias de lectura.\");"
+            ],
+            "expectedOutput": "Ejecuta en el sandbox para comprobar el resultado real con javac 17.",
+            "hint": "Pregunta #39 de tu repositorio OCP17Study. Presiona Submit Answer para ver la explicación."
+          },
+          "compilerSteps": [
+            {
+              "line": 1,
+              "title": "Análisis — Pregunta #39",
+              "javacStatus": "OK",
+              "explanation": "### Análisis de las respuestas correctas En arquitecturas modulares con Java 9+, el archivo `module-info.java` requiere una sintaxis muy estricta para desacoplar las interfaces de sus implementaciones utilizando el patrón `ServiceLoader`. **1. `exports com.transport.vehicle.cars;**` • **¿Por qué es necesaria?** Por defecto, los módulos en Java están fuertemente encapsulados y nadie fuera del módulo puede ver su contenido. Para que otros módulos puedan consumir tu servicio, necesitan conocer la interfaz (`Car`). La directiva `exports` hace visible un **paquete completo** hacia el exterior. **2. `provides com.transport.vehicle.cars.Car with com",
+              "examTrap": "Respuesta correcta: A, G. Copia el código al sandbox si quieres experimentar con variantes."
             }
           ]
         }
