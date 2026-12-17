@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, lazy, Suspense, useCallback } from 'react';
 import { flushSync } from 'react-dom';
 import { TOPICS_META, ALL_QUESTION_IDS, loadTopicData } from './data';
+import { loadStudyGuide } from './data/study';
 import {
   loadProgress,
   saveQuestionResult,
@@ -57,6 +58,8 @@ export default function App() {
   );
   const [loadedTopic, setLoadedTopic] = useState(null);
   const [isLoadingTopic, setIsLoadingTopic] = useState(false);
+  const [studyGuide, setStudyGuide] = useState(null);
+  const [isLoadingStudy, setIsLoadingStudy] = useState(false);
 
   const [progress, setProgress] = useState(() => loadProgress());
   const [compilerMode, setCompilerMode] = useState('cloud');
@@ -68,11 +71,12 @@ export default function App() {
       : false,
   );
 
-  // Load chapter JSON dynamically when viewing a topic or question
+  // Load chapter JSON & optional study guide dynamically when viewing a topic or question
   useEffect(() => {
     if (view !== 'topic' && view !== 'question') return;
     let cancelled = false;
     setIsLoadingTopic(true);
+    setIsLoadingStudy(true);
     loadTopicData(selectedTopicId)
       .then((data) => {
         if (!cancelled) {
@@ -85,6 +89,19 @@ export default function App() {
       })
       .catch(() => {
         if (!cancelled) setIsLoadingTopic(false);
+      });
+    loadStudyGuide(selectedTopicId)
+      .then((guide) => {
+        if (!cancelled) {
+          setStudyGuide(guide);
+          setIsLoadingStudy(false);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setStudyGuide(null);
+          setIsLoadingStudy(false);
+        }
       });
     return () => {
       cancelled = true;
@@ -303,6 +320,9 @@ export default function App() {
             topic={activeTopic}
             selectedThemeId={activeTheme.themeId}
             progress={progress}
+            compilerMode={compilerMode}
+            studyGuide={studyGuide?.topicId === activeTopic.topicId ? studyGuide : null}
+            isLoadingStudy={isLoadingStudy}
             onBack={() =>
               navigateWithTransition(() => {
                 setView('menu');

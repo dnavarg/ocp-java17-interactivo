@@ -1,4 +1,5 @@
 import { useState, useId } from 'react';
+import { STUDY_AVAILABLE } from '../data/study';
 import ConfirmDialog from './ConfirmDialog';
 
 export default function TopicMenu({ topicsMeta, progress, onSelectTopic, onResetProgress }) {
@@ -73,9 +74,14 @@ export default function TopicMenu({ topicsMeta, progress, onSelectTopic, onReset
               >
                 <div className="topic-card-top">
                   <h2 className="topic-card-title">{topic.title}</h2>
-                  <span className="pill">
-                    {total} {total === 1 ? 'pregunta' : 'preguntas'}
-                  </span>
+                  <div className="topic-card-badges">
+                    {STUDY_AVAILABLE.has(topic.topicId) && (
+                      <span className="pill study-pill">📖 Guía</span>
+                    )}
+                    <span className="pill">
+                      {total} {total === 1 ? 'pregunta' : 'preguntas'}
+                    </span>
+                  </div>
                 </div>
                 <p className="topic-card-desc">{topic.description}</p>
                 <div className="topic-card-foot">
