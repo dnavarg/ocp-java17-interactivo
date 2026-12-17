@@ -1,92 +1,153 @@
 # Arquitectura y Diagramas de Flujo — Java 17 OCP Lab
 
-Este documento describe la arquitectura de la aplicación en **React + Vite** (desplegable en **GitHub Pages**) y el flujo exacto de estudio diseñado para entrenar preguntas de compilación paso a paso.
+Este documento describe la arquitectura real de **Java 17 OCP Lab (1Z0-829)** en **React + Vite** (desplegada en **GitHub Pages**) y los flujos de estudio, bloqueo anti-spoilers y compilación Java 17.
+
+> Todos los diagramas utilizan una paleta **Dual-Mode** (`theme: 'base'`) para mantenerse legibles tanto sobre fondo oscuro como sobre fondo claro.
 
 ---
 
-## 1. Arquitectura de Navegación y Componentes
+## 1. Arquitectura de Componentes, Datos y Motores
 
 ```mermaid
-%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E8EAF6', 'primaryTextColor': '#1A237E', 'primaryBorderColor': '#6366F1', 'lineColor': '#7C8DA4', 'edgeLabelBackground': '#F1F5F9', 'tertiaryColor': '#F1F5F9', 'tertiaryTextColor': '#0F172A', 'clusterBkg': '#F8FAFC', 'clusterBorder': '#94A3B8', 'titleColor': '#0F172A', 'fontSize': '14px'}}}%%
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E8EAF6', 'primaryTextColor': '#1A237E', 'primaryBorderColor': '#6366F1', 'lineColor': '#94A3B8', 'edgeLabelBackground': '#F1F5F9', 'tertiaryColor': '#F1F5F9', 'tertiaryTextColor': '#0F172A', 'clusterBkg': '#F8FAFC', 'clusterBorder': '#94A3B8', 'titleColor': '#0F172A', 'textColor': '#0F172A', 'fontSize': '14px'}}}%%
 flowchart TD
     classDef entrypoint fill:#ECEFF1,stroke:#455A64,stroke-width:1.5px,color:#263238,font-weight:bold
     classDef orchestrator fill:#E3F2FD,stroke:#1565C0,stroke-width:2px,color:#0D47A1,font-weight:bold
     classDef module fill:#E8EAF6,stroke:#3949AB,stroke-width:1.5px,color:#1A237E
+    classDef core fill:#EDE7F6,stroke:#5E35B1,stroke-width:1px,color:#311B92
     classDef storage fill:#F3E5F5,stroke:#6A1B9A,stroke-width:1.5px,color:#4A148C
-    classDef terminal fill:#E8F5E9,stroke:#2E7D32,stroke-width:1.5px,color:#1B5E20,font-weight:bold
+    classDef external fill:#FFF3E0,stroke:#E65100,stroke-width:1.5px,color:#BF360C,stroke-dasharray:4 2
 
-    HOME["Menu Principal por Topicos"]:::entrypoint
-    TOPIC["Vista de Topico y Temas"]:::orchestrator
-    QSET["Lista de Preguntas del Tema"]:::module
-    SOLVER["Pantalla de Pregunta"]:::orchestrator
-    DATA[("JSONs por Topico en src/data")]:::storage
-    PROGRESS[("localStorage Progreso")]:::storage
-    GHPAGES(["Build Static en GitHub Pages"]):::terminal
+    APP["App.jsx + Header.jsx"]:::entrypoint
+    MENU["TopicMenu.jsx (15 Capitulos)"]:::orchestrator
+    FREE["FreePlayground.jsx"]:::module
+    TVIEW["TopicView.jsx"]:::orchestrator
+    STUDY["StudyModule.jsx + CompilerFlowDiagram"]:::module
+    QWORK["QuestionWorkspace.jsx + CompilerStepper"]:::module
+    RICH["RichText.jsx + javaHighlight.jsx"]:::core
+    QDATA[("src/data/index.js + 15 JSONs")]:::storage
+    SDATA[("src/data/study/index.js + 15 JS")]:::storage
+    STORE[("storage.js (localStorage)")]:::storage
+    JCOMP["javaCompiler.js"]:::core
+    CLOUD["Godbolt / Wandbox API"]:::external
+    LOCAL["server/java-runner.mjs"]:::external
 
-    HOME -->|"selecciona topico"| TOPIC
-    TOPIC -->|"selecciona tema"| QSET
-    QSET -->|"elige pregunta"| SOLVER
-    DATA -->|"carga preguntas"| QSET
-    SOLVER -->|"guarda resultado"| PROGRESS
-    HOME -.->|"lee avance"| PROGRESS
-    SOLVER -.->|"publicado via Vite"| GHPAGES
+    APP -->|"menu principal"| MENU
+    APP -->|"modo libre"| FREE
+    MENU -->|"loadTopicData()"| TVIEW
+    TVIEW -->|"tab Contenido estudiable"| STUDY
+    TVIEW -->|"tab Banco de preguntas"| QWORK
+    STUDY -.->|"abre pregunta relacionada"| QWORK
+    QWORK -->|"renderiza explicaciones"| RICH
+    QDATA -->|"carga diferida (165)"| TVIEW
+    SDATA -->|"carga diferida (46)"| STUDY
+    QWORK -->|"saveQuestionResult()"| STORE
+    APP -.->|"loadProgress() y tema"| STORE
+    QWORK -->|"compileAndRunJava()"| JCOMP
+    STUDY -->|"compileAndRunJava()"| JCOMP
+    FREE -->|"compileAndRunJava()"| JCOMP
+    JCOMP -.->|"modo nube"| CLOUD
+    JCOMP -.->|"modo local"| LOCAL
 
-    linkStyle default stroke:#7C8DA4,stroke-width:2px
+    linkStyle default stroke:#94A3B8,stroke-width:2px
     linkStyle 5 stroke:#6366F1,stroke-width:2px,stroke-dasharray:4 2
-    linkStyle 6 stroke:#6366F1,stroke-width:2px,stroke-dasharray:4 2
+    linkStyle 10 stroke:#6366F1,stroke-width:2px,stroke-dasharray:4 2
+    linkStyle 14 stroke:#F59E0B,stroke-width:2px,stroke-dasharray:4 2
+    linkStyle 15 stroke:#F59E0B,stroke-width:2px,stroke-dasharray:4 2
 ```
 
 ---
 
 ## 2. Flujo Interactivo dentro de una Pregunta
 
-Representa la secuencia exacta desde que el usuario abre una pregunta hasta que usa el compilador paso a paso después de hacer **Submit**:
+Representa la secuencia exacta dentro de `QuestionWorkspace.jsx`, incluyendo la mezcla aleatoria de opciones sin letras, el bloqueo preventivo del **Live Java 17 Sandbox** y el desbloqueo del **Interactive Compiler — Paso a Paso** tras responder:
 
 ```mermaid
-%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E8EAF6', 'primaryTextColor': '#1A237E', 'primaryBorderColor': '#6366F1', 'lineColor': '#7C8DA4', 'edgeLabelBackground': '#F1F5F9', 'tertiaryColor': '#F1F5F9', 'tertiaryTextColor': '#0F172A', 'fontSize': '14px'}}}%%
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E8EAF6', 'primaryTextColor': '#1A237E', 'primaryBorderColor': '#6366F1', 'actorBkg': '#E8EAF6', 'actorBorder': '#6366F1', 'actorTextColor': '#1A237E', 'actorLineColor': '#94A3B8', 'signalColor': '#94A3B8', 'signalTextColor': '#3B82F6', 'labelBoxBkgColor': '#E2E8F0', 'labelBoxBorderColor': '#64748B', 'labelTextColor': '#0F172A', 'loopTextColor': '#3B82F6', 'activationBkgColor': '#DBEAFE', 'activationBorderColor': '#3B82F6', 'noteBkgColor': '#FEF3C7', 'noteTextColor': '#78350F', 'noteBorderColor': '#F59E0B', 'fontSize': '14px'}}}%%
 sequenceDiagram
     participant U as Usuario
-    participant Q as Panel Pregunta EN
-    participant A as Panel Respuestas
-    participant P as Playground Codigo
-    participant C as Compilador Paso a Paso
+    participant QW as QuestionWorkspace
+    participant SB as Live Sandbox
+    participant JC as javaCompiler.js
+    participant CS as CompilerStepper
+    participant ST as storage.js
 
-    U->>Q: Lee enunciado en ingles
-    opt Quiere probar la idea antes
-        U->>P: Edita o ejecuta codigo de ejemplo
-        P-->>U: Muestra salida o pista rapida
+    U->>+QW: Abre pregunta
+    QW-->>U: Mezcla opciones sin letras (SB y CS bloqueados)
+    opt Pide pista antes de responder
+        U->>+SB: Pulsa Desbloquear sandbox (pista)
+        U->>SB: Pulsa Compilar y ejecutar
+        SB->>+JC: compileAndRunJava(code, mode)
+        JC-->>-SB: Salida javac / stdout / error
+        SB-->>-U: Muestra resultado en modo pista
     end
-    U->>A: Selecciona opcion(es) y pulsa Submit
-    A->>A: Evalua respuesta correcta vs elegida
-    A-->>U: Muestra resultado (Correcto / Incorrecto)
-    A->>C: Desbloquea explicacion paso a paso
+    U->>QW: Elige opcion(es) y pulsa Submit Answer
+    QW->>ST: saveQuestionResult(id, selected, correct)
+    QW-->>U: Banner Correcto / Incorrecto + badges
+    QW->>SB: Desbloquea Live Sandbox
+    QW->>+CS: Desbloquea explicacion paso a paso
     loop Navegacion linea por linea
-        U->>C: Pulsa Siguiente / Anterior
-        C-->>U: Resalta linea + estado javac + regla
+        U->>CS: Pulsa Siguiente / Anterior
+        CS-->>U: Resalta linea + estado javac + RichText
     end
+    deactivate CS
+    deactivate QW
 ```
 
 ---
 
-## 3. Ciclo de Estados de la Pantalla de Pregunta
+## 3. Ciclo de Estados de `QuestionWorkspace.jsx`
 
 ```mermaid
-%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E8EAF6', 'primaryTextColor': '#1A237E', 'primaryBorderColor': '#6366F1', 'lineColor': '#7C8DA4', 'edgeLabelBackground': '#F1F5F9', 'tertiaryColor': '#F1F5F9', 'tertiaryTextColor': '#0F172A', 'fontSize': '14px'}}}%%
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E8EAF6', 'primaryTextColor': '#1A237E', 'primaryBorderColor': '#6366F1', 'lineColor': '#94A3B8', 'edgeLabelBackground': '#F1F5F9', 'labelBackgroundColor': '#F1F5F9', 'tertiaryColor': '#F1F5F9', 'tertiaryTextColor': '#0F172A', 'textColor': '#0F172A', 'transitionColor': '#94A3B8', 'transitionLabelColor': '#0F172A', 'stateBkg': '#E8EAF6', 'stateLabelColor': '#1A237E', 'specialStateColor': '#94A3B8', 'compositeBackground': '#F8FAFC', 'compositeTitleBackground': '#E2E8F0', 'altBackground': '#F8FAFC', 'fontSize': '14px'}}}%%
 stateDiagram-v2
-    [*] --> SinResponder: Abre pregunta
-    SinResponder --> OpcionMarcada: Elige A, B, C o D
-    OpcionMarcada --> SinResponder: Cambia o limpia
-    OpcionMarcada --> Evaluada: Pulsa Submit
-    Evaluada --> ExplicandoPasoAPaso: Inicia Compilador Interactivo
+    [*] --> SinResponder: Abre pregunta (opciones mezcladas)
+    SinResponder --> ModoPista: Pulsa Desbloquear sandbox (pista)
+    ModoPista --> OpcionMarcada: Selecciona respuesta(s)
+    SinResponder --> OpcionMarcada: Selecciona respuesta(s)
+    OpcionMarcada --> SinResponder: Desmarca seleccion
+    OpcionMarcada --> Evaluada: Pulsa Submit Answer
+    Evaluada --> ExplicandoPasoAPaso: Activa Sandbox y CompilerStepper
     ExplicandoPasoAPaso --> ExplicandoPasoAPaso: Siguiente / Anterior paso
+    Evaluada --> SinResponder: Intentar de nuevo (remezcla y rebloquea)
     ExplicandoPasoAPaso --> [*]: Siguiente pregunta o volver al tema
 ```
 
 ---
 
-## 4. Despliegue en GitHub Pages (React + Vite)
+## 4. Pipeline de Compilación Java 17 (`javaCompiler.js`)
 
-- **Build:** `npm run build` genera `dist/` con HTML/CSS/JS estáticos.
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E8EAF6', 'primaryTextColor': '#1A237E', 'primaryBorderColor': '#6366F1', 'lineColor': '#94A3B8', 'edgeLabelBackground': '#F1F5F9', 'tertiaryColor': '#F1F5F9', 'tertiaryTextColor': '#0F172A', 'clusterBkg': '#F8FAFC', 'clusterBorder': '#94A3B8', 'titleColor': '#0F172A', 'textColor': '#0F172A', 'fontSize': '14px'}}}%%
+flowchart LR
+    classDef entrypoint fill:#ECEFF1,stroke:#455A64,stroke-width:1.5px,color:#263238,font-weight:bold
+    classDef orchestrator fill:#E3F2FD,stroke:#1565C0,stroke-width:2px,color:#0D47A1,font-weight:bold
+    classDef core fill:#EDE7F6,stroke:#5E35B1,stroke-width:1px,color:#311B92
+    classDef external fill:#FFF3E0,stroke:#E65100,stroke-width:1.5px,color:#BF360C,stroke-dasharray:4 2
+    classDef terminal fill:#E8F5E9,stroke:#2E7D32,stroke-width:1.5px,color:#1B5E20,font-weight:bold
+
+    RAW["Codigo Java libre"]:::entrypoint -->|"imports y class prog"| PREP["prepareJavaSource()"]:::core
+    PREP --> CACHE{"Cache LRU (50)"}:::orchestrator
+    CACHE -->|"hit (0 ms)"| OUT(["Salida en UI"]):::terminal
+    CACHE -->|"miss"| MODE{"compilerMode"}:::orchestrator
+    MODE -->|"local"| LOCAL["server/java-runner.mjs"]:::external
+    MODE -->|"cloud"| GODBOLT["Godbolt (--release 17)"]:::external
+    GODBOLT -.->|"si falla"| WANDBOX["Wandbox API (fallback)"]:::external
+    LOCAL -->|"remapCompilerLines()"| OUT
+    GODBOLT -->|"remapCompilerLines()"| OUT
+    WANDBOX -->|"remapCompilerLines()"| OUT
+
+    linkStyle default stroke:#94A3B8,stroke-width:2px
+    linkStyle 6 stroke:#F59E0B,stroke-width:2px,stroke-dasharray:4 2
+```
+
+---
+
+## 5. Desarrollo Local y Despliegue en GitHub Pages
+
+- **Comandos locales:**
+  - `npm run dev` — inicia Vite en modo desarrollo.
+  - `npm run runner` — levanta `server/java-runner.mjs` (`http://127.0.0.1:3001/compile`) usando el JDK 17 local (`java --source 17` + fallback `javac`/`java`).
+  - `npm run build` — genera `dist/` con chunks separados por capítulo (`src/data/*.json` y `src/data/study/*.js`).
 - **Configuración Vite:** `base: '/ocp-java17-interactivo/'` en `vite.config.js`.
-- **Navegación:** Manejo por estado de React (sin rutas complejas de servidor) para evitar errores 404 al recargar en GitHub Pages.
-- **Automatización:** Workflow de GitHub Actions que ejecuta `npm ci`, `npm run build` y publica `dist/` en cada `git push` a `main`.
+- **Automatización:** Workflow `Deploy to GitHub Pages` (GitHub Actions) que ejecuta `npm ci`, `npm run build` y publica `dist/` automáticamente en cada `git push` a `main`.
