@@ -1,5 +1,9 @@
+const GODBOLT_URL = 'https://godbolt.org/api/compiler/java2100/compile';
 const WANDBOX_URL = 'https://wandbox.org/api/compile.json';
 const LOCAL_RUNNER_URL = 'http://127.0.0.1:3001/compile';
+
+const MAX_CACHE_ENTRIES = 50;
+const RESULT_CACHE = new Map();
 
 const DEFAULT_IMPORTS = [
   'import java.util.*;',
@@ -29,16 +33,14 @@ const METHOD_DECL_RE =
 
 /**
  * Strips comments/strings/text-blocks for structural analysis while tracking brace depth.
- * Returns depth-0 type declarations and any trailing loose code after the last depth-0 type.
+ * Returns depth-0 type declarations and a masked source string.
  */
 function analyzeJavaStructure(source) {
   const n = source.length;
   let i = 0;
   let depth = 0;
-  let lineStart = 0;
   let activeType = null;
   const topTypes = [];
-  const lineDepthAtStart = [];
   const maskedChars = new Array(n).fill(' ');
 
   let state = 'code'; // 'code' | 'line_comment' | 'block_comment' | 'string' | 'char' | 'textblock'
@@ -47,15 +49,10 @@ function analyzeJavaStructure(source) {
     const ch = source[i];
     const next = source[i + 1];
 
-    if (i === lineStart) {
-      lineDepthAtStart.push({ pos: i, depth });
-    }
-
     if (state === 'line_comment') {
       if (ch === '\n') {
         maskedChars[i] = '\n';
         state = 'code';
-        lineStart = i + 1;
       }
       i++;
       continue;
@@ -69,7 +66,6 @@ function analyzeJavaStructure(source) {
       }
       if (ch === '\n') {
         maskedChars[i] = '\n';
-        lineStart = i + 1;
       }
       i++;
       continue;
@@ -87,7 +83,6 @@ function analyzeJavaStructure(source) {
       }
       if (ch === '\n') {
         maskedChars[i] = '\n';
-        lineStart = i + 1;
       }
       i++;
       continue;
@@ -104,13 +99,11 @@ function analyzeJavaStructure(source) {
       } else if (ch === '\n') {
         maskedChars[i] = '\n';
         state = 'code';
-        lineStart = i + 1;
       }
       i++;
       continue;
     }
 
-    // Normal code state
     if (ch === '/' && next === '/') {
       state = 'line_comment';
       i += 2;
@@ -150,11 +143,8 @@ function analyzeJavaStructure(source) {
         topTypes.push(activeType);
         activeType = null;
       }
-    } else if (ch === '\n') {
-      lineStart = i + 1;
     }
 
-    // Detect depth-0 type declaration at the start of a statement/line
     if (depth === 0 && !activeType) {
       const atLineBoundary = i === 0 || source[i - 1] === '\n' || source[i - 1] === ';';
       if (atLineBoundary) {
@@ -196,8 +186,9 @@ function stripTopLevelPublicModifiers(code, topTypes) {
 }
 
 /**
- * Prepares free-form Java 17 code for compilation in prog.java.
- * Handles bare snippets, bare methods, multi-type declarations, mixed types+statements, and main() variants.
+ * Prepares free-form Java 17 code for single-file compilation.
+ * Uses package-private `class prog` placed first so Godbolt (example.java),
+ * Wandbox (prog.java), and single-JVM `java --source 17 prog.java` all execute cleanly.
  */
 export function prepareJavaSource(rawCode) {
   const lines = rawCode.replace(/\r\n/g, '\n').split('\n');
@@ -222,7 +213,7 @@ export function prepareJavaSource(rawCode) {
 
   const { topTypes, masked } = analyzeJavaStructure(body);
 
-  // Case 1: No top-level type declarations -> either bare methods or bare statements
+  // Case 1: No top-level type declarations -> bare methods or bare statements
   if (topTypes.length === 0) {
     const looksLikeMethod = body
       .split('\n')
@@ -238,7 +229,7 @@ export function prepareJavaSource(rawCode) {
         ? ''
         : '\n    public static void main(String[] args) {\n        System.out.println("Compiled successfully (Java 17)");\n    }';
       return {
-        fullSource: `${importHeader}\npublic class prog {\n${indented}${mainStub}\n}`,
+        fullSource: `${importHeader}\nclass prog {\n${indented}${mainStub}\n}`,
         lineOffset: importSet.size + 1,
       };
     }
@@ -246,11 +237,11 @@ export function prepareJavaSource(rawCode) {
     const indented = body
       .split('\n')
       .map((l) => `        ${l}`)
-      .join('\n');
+        .join('\n');
     return {
       fullSource: [
         importHeader,
-        'public class prog {',
+        'class prog {',
         '    public static void main(String[] args) throws Exception {',
         indented,
         '    }',
@@ -270,31 +261,36 @@ export function prepareJavaSource(rawCode) {
       .split('\n')
       .map((l) => `        ${l}`)
       .join('\n');
+    const progWrapper = [
+      'class prog {',
+      '    public static void main(String[] args) throws Exception {',
+      indentedTrailing,
+      '    }',
+      '}',
+    ].join('\n');
+    const wrapperLineCount = progWrapper.split('\n').length;
     return {
-      fullSource: `${importHeader}\n${typesCode}\n\npublic class prog {\n    public static void main(String[] args) throws Exception {\n${indentedTrailing}\n    }\n}`,
-      lineOffset: importSet.size,
+      fullSource: `${importHeader}\n${progWrapper}\n\n${typesCode}`,
+      lineOffset: importSet.size + wrapperLineCount + 1,
     };
   }
 
   const sanitizedBody = stripTopLevelPublicModifiers(body, topTypes);
   const progType = topTypes.find((t) => t.name === 'prog');
-  const progHasMain = progType ? MAIN_SIG_RE.test(masked.slice(progType.start, progType.end)) : false;
+  const progHasMain = progType
+    ? MAIN_SIG_RE.test(masked.slice(progType.start, progType.end))
+    : false;
 
-  if (progType && progHasMain) {
-    // Restore `public` on prog class so it's the public entry point
-    const withPublicProg = sanitizedBody.replace(
-      /\bclass\s+prog\b/,
-      'public class prog',
-    );
+  if (progType && progHasMain && topTypes[0].name === 'prog') {
     return {
-      fullSource: `${importHeader}\n${withPublicProg}`,
+      fullSource: `${importHeader}\n${sanitizedBody}`,
       lineOffset: importSet.size,
     };
   }
 
-  // If user defined `class prog` without main, rename it to avoid duplicate class `prog`
+  // Avoid duplicate `prog` if user declared `class prog` without main or not first
   let finalBody = sanitizedBody;
-  if (progType && !progHasMain) {
+  if (progType) {
     finalBody = finalBody.replace(/\bclass\s+prog\b/, 'class UserProg');
   }
 
@@ -308,50 +304,88 @@ export function prepareJavaSource(rawCode) {
   }
 
   const progEntry = mainClassName
-    ? `public class prog {\n    public static void main(String[] args) throws Exception {\n        ${mainClassName}.main(args);\n    }\n}`
-    : `public class prog {\n    public static void main(String[] args) {\n        System.out.println("Compiled successfully (Java 17)");\n    }\n}`;
+    ? `class prog {\n    public static void main(String[] args) throws Exception {\n        ${mainClassName}.main(args);\n    }\n}`
+    : `class prog {\n    public static void main(String[] args) {\n        System.out.println("Compiled successfully (Java 17)");\n    }\n}`;
 
+  const entryLines = progEntry.split('\n').length;
   return {
-    fullSource: `${importHeader}\n${finalBody}\n\n${progEntry}`,
-    lineOffset: importSet.size,
+    fullSource: `${importHeader}\n${progEntry}\n\n${finalBody}`,
+    lineOffset: importSet.size + entryLines + 1,
   };
 }
 
 function remapCompilerLines(text, lineOffset) {
-  if (!text || !lineOffset) return text;
-  return text.replace(/prog\.java:(\d+):/g, (_, ln) => {
+  if (!text) return text;
+  const clean = text.replace(/\x1B\[[0-9;]*m/g, '');
+  if (!lineOffset) return clean;
+  return clean.replace(/(?:prog\.java|<source>):(\d+):/g, (_, ln) => {
     const adjusted = Math.max(1, Number(ln) - lineOffset);
     return `line ${adjusted}:`;
   });
 }
 
-/**
- * Compiles and executes Java 17 code via Wandbox (cloud) or local JDK runner.
- */
-export async function compileAndRunJava(rawCode, { mode = 'cloud', signal } = {}) {
-  const { fullSource, lineOffset } = prepareJavaSource(rawCode);
-  const startedAt = performance.now();
+function setCachedResult(key, value) {
+  if (RESULT_CACHE.size >= MAX_CACHE_ENTRIES) {
+    const oldestKey = RESULT_CACHE.keys().next().value;
+    RESULT_CACHE.delete(oldestKey);
+  }
+  RESULT_CACHE.set(key, value);
+}
 
-  if (mode === 'local') {
-    const res = await fetch(LOCAL_RUNNER_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ code: fullSource }),
-      signal,
-    });
-    if (!res.ok) {
-      throw new Error(`Local runner HTTP ${res.status}`);
-    }
-    const data = await res.json();
-    return {
-      ...data,
-      compilerError: remapCompilerLines(data.compilerError || '', lineOffset),
-      compilerWarning: remapCompilerLines(data.compilerWarning || '', lineOffset),
-      durationMs: Math.round(performance.now() - startedAt),
-      engine: 'Local JDK (javac 17)',
-    };
+async function runWithGodbolt(fullSource, lineOffset, signal, startedAt) {
+  const res = await fetch(GODBOLT_URL, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+    },
+    body: JSON.stringify({
+      source: fullSource,
+      options: {
+        userArguments: '--release 17',
+        compilerOptions: { executorRequest: true },
+        executeParameters: { args: [], stdin: '' },
+      },
+    }),
+    signal,
+  });
+
+  if (!res.ok) {
+    throw new Error(`Godbolt API HTTP ${res.status}`);
   }
 
+  const data = await res.json();
+  const buildCode = data.buildResult?.code ?? data.code ?? 1;
+  const compiled = buildCode === 0;
+  const buildStderr = (data.buildResult?.stderr || [])
+    .map((l) => l.text)
+    .join('\n')
+    .trim();
+  const stdout = (data.stdout || [])
+    .map((l) => l.text)
+    .join('\n')
+    .trimEnd();
+  const stderr = (data.stderr || [])
+    .map((l) => l.text)
+    .join('\n')
+    .trimEnd();
+  const exitCode = Number(data.code ?? (compiled ? 0 : 1));
+  const remappedBuildMsg = remapCompilerLines(buildStderr, lineOffset);
+
+  return {
+    ok: compiled && exitCode === 0,
+    compiled,
+    exitCode,
+    compilerError: compiled ? '' : remappedBuildMsg,
+    compilerWarning: compiled && remappedBuildMsg ? remappedBuildMsg : '',
+    stdout,
+    stderr: compiled ? stderr : '',
+    durationMs: Math.round(performance.now() - startedAt),
+    engine: 'Nube rápida (Godbolt Java 17)',
+  };
+}
+
+async function runWithWandbox(fullSource, lineOffset, signal, startedAt) {
   const res = await fetch(WANDBOX_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -374,10 +408,11 @@ export async function compileAndRunJava(rawCode, { mode = 'cloud', signal } = {}
   const hasExplicitStatus = data.status !== undefined && data.status !== null && data.status !== '';
   const exitCode = hasExplicitStatus ? Number(data.status) : (rawCompilerMsg ? 1 : 0);
 
-  // Separate fatal compilation errors from non-fatal compiler warnings
   const compiled =
     rawCompilerMsg.length === 0 ||
-    (hasExplicitStatus && (exitCode === 0 || stdout.length > 0 || stderr.length > 0) && !/\berror:/i.test(rawCompilerMsg));
+    (hasExplicitStatus &&
+      (exitCode === 0 || stdout.length > 0 || stderr.length > 0) &&
+      !/\berror:/i.test(rawCompilerMsg));
 
   const remappedMsg = remapCompilerLines(rawCompilerMsg, lineOffset);
 
@@ -390,6 +425,59 @@ export async function compileAndRunJava(rawCode, { mode = 'cloud', signal } = {}
     stdout,
     stderr,
     durationMs: Math.round(performance.now() - startedAt),
-    engine: 'Nube (OpenJDK --release 17)',
+    engine: 'Nube fallback (Wandbox Java 17)',
   };
+}
+
+/**
+ * Compiles and executes Java 17 code via Godbolt (primary, ~1.5s), Wandbox (fallback),
+ * or local JDK runner, with bounded in-memory caching.
+ */
+export async function compileAndRunJava(rawCode, { mode = 'cloud', signal } = {}) {
+  const { fullSource, lineOffset } = prepareJavaSource(rawCode);
+  const cacheKey = `${mode}:${fullSource}`;
+
+  const cached = RESULT_CACHE.get(cacheKey);
+  if (cached) {
+    return {
+      ...cached,
+      durationMs: 0,
+      engine: cached.engine.includes('(caché)') ? cached.engine : `${cached.engine} (caché)`,
+    };
+  }
+
+  const startedAt = performance.now();
+
+  if (mode === 'local') {
+    const res = await fetch(LOCAL_RUNNER_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: fullSource }),
+      signal,
+    });
+    if (!res.ok) {
+      throw new Error(`Local runner HTTP ${res.status}`);
+    }
+    const data = await res.json();
+    const result = {
+      ...data,
+      compilerError: remapCompilerLines(data.compilerError || '', lineOffset),
+      compilerWarning: remapCompilerLines(data.compilerWarning || '', lineOffset),
+      durationMs: Math.round(performance.now() - startedAt),
+      engine: 'Local JDK (javac 17)',
+    };
+    setCachedResult(cacheKey, result);
+    return result;
+  }
+
+  let result;
+  try {
+    result = await runWithGodbolt(fullSource, lineOffset, signal, startedAt);
+  } catch (err) {
+    if (err.name === 'AbortError') throw err;
+    result = await runWithWandbox(fullSource, lineOffset, signal, startedAt);
+  }
+
+  setCachedResult(cacheKey, result);
+  return result;
 }

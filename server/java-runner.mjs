@@ -17,6 +17,9 @@ const ALLOWED_ORIGINS = new Set([
   'https://dnavarg.github.io',
 ]);
 
+const FIRST_CLASS_PROG_RE =
+  /^(?:\s*(?:import\s+[^;]+;|\/\/[^\n]*|\/\*[\s\S]*?\*\/)\s*)*(?:public\s+)?class\s+prog\b/;
+
 const server = http.createServer(async (req, res) => {
   const origin = req.headers.origin;
   if (origin) {
@@ -76,6 +79,53 @@ const server = http.createServer(async (req, res) => {
     const sourcePath = path.join(tempDir, 'prog.java');
     await fs.writeFile(sourcePath, code, 'utf8');
 
+    // Fast path: single-JVM JEP 330 execution when `class prog` is the first class
+    if (FIRST_CLASS_PROG_RE.test(code)) {
+      try {
+        const { stdout, stderr } = await execFileAsync(
+          'java',
+          ['-Dfile.encoding=UTF-8', '--source', '17', 'prog.java'],
+          { cwd: tempDir, timeout: 5000 },
+        );
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(
+          JSON.stringify({
+            ok: true,
+            compiled: true,
+            exitCode: 0,
+            compilerError: '',
+            compilerWarning: '',
+            stdout: stdout.trimEnd(),
+            stderr: stderr.trimEnd(),
+          }),
+        );
+        return;
+      } catch (err) {
+        const timedOut = Boolean(err.killed || err.signal === 'SIGTERM' || err.code === 'ETIMEDOUT');
+        const stderrText = (err.stderr || err.message || '').trim();
+        const isCompileError =
+          !timedOut && /prog\.java:\d+:\s*error:|error: compilation failed/i.test(stderrText);
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(
+          JSON.stringify({
+            ok: false,
+            compiled: !isCompileError,
+            exitCode: typeof err.code === 'number' ? err.code : 1,
+            compilerError: isCompileError ? stderrText : '',
+            compilerWarning: '',
+            stdout: (err.stdout || '').trimEnd(),
+            stderr: timedOut
+              ? 'Tiempo límite excedido (5s). Posible bucle infinito.'
+              : isCompileError
+                ? ''
+                : stderrText,
+          }),
+        );
+        return;
+      }
+    }
+
+    // Standard 2-step fallback when another class precedes `prog`
     let compilerWarning = '';
     try {
       const { stderr: javacWarn } = await execFileAsync(
