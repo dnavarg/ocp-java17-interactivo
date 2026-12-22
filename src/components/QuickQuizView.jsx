@@ -14,7 +14,8 @@ export default function QuickQuizView({
 }) {
   const [reviewFilter, setReviewFilter] = useState('all'); // 'all' | 'missed'
 
-  const { items, currentIndex, sessionAnswers, finished } = quiz;
+  const { items, currentIndex, sessionAnswers, finished, title = 'Test Rápido', returnView } = quiz;
+  const isExamTopicsSession = returnView === 'examtopics';
   const total = items.length;
   const answeredCount = useMemo(
     () => items.filter((it) => Boolean(sessionAnswers[it.question.id])).length,
@@ -59,7 +60,7 @@ export default function QuickQuizView({
             ← Volver a Tópicos
           </button>
           <h1 id="quick-summary-heading" className="breadcrumb-title" tabIndex={-1}>
-            Resumen del Test Rápido
+            Resumen — {title}
           </h1>
         </div>
 
@@ -82,7 +83,7 @@ export default function QuickQuizView({
           </div>
           <div className="summary-actions">
             <button type="button" className="btn-primary" onClick={onNewQuiz}>
-              🔄 Nuevo Test Rápido
+              {isExamTopicsSession ? '← Volver a ExamTopics' : '🔄 Nuevo Test Rápido'}
             </button>
             <button type="button" className="btn-ghost" onClick={onGoHome}>
               Ir al Menú Principal
@@ -180,7 +181,7 @@ export default function QuickQuizView({
       <div className="quiz-strip" role="region" aria-label="Progreso del Test Rápido">
         <div className="quiz-strip-top">
           <div className="quiz-strip-stats">
-            <span className="panel-label">Test Rápido</span>
+            <span className="panel-label">{title}</span>
             <span className="quiz-strip-meta">
               Respondidas <strong>{answeredCount}/{total}</strong> · Aciertos{' '}
               <strong>{correctInSession}</strong>
@@ -214,7 +215,7 @@ export default function QuickQuizView({
 
       <QuestionWorkspace
         topicTitle={currentItem.topicTitle}
-        themeTitle="Test Rápido"
+        themeTitle={title}
         question={currentItem.question}
         questionIndex={currentIndex}
         totalInTheme={total}
@@ -222,7 +223,7 @@ export default function QuickQuizView({
         hasPrevQuestion={currentIndex > 0}
         hasNextQuestion={true}
         compilerMode={compilerMode}
-        backLabel="← Configurar otro test"
+        backLabel={isExamTopicsSession ? '← Volver a ExamTopics' : '← Configurar otro test'}
         nextLabel={isLast ? 'Ver resultados del Test →' : 'Siguiente pregunta →'}
         onBack={onNewQuiz}
         onSubmitAnswer={onSubmitAnswer}

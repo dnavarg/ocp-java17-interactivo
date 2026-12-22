@@ -16,6 +16,7 @@ import TopicView from './components/TopicView';
 import QuestionWorkspace from './components/QuestionWorkspace';
 import QuickQuizSetup from './components/QuickQuizSetup';
 import QuickQuizView from './components/QuickQuizView';
+import ExamTopicsView from './components/ExamTopicsView';
 
 const FreePlayground = lazy(() => import('./components/FreePlayground'));
 
@@ -33,8 +34,12 @@ function parseHash() {
   if (!raw || raw === 'menu' || raw === 'main-content') return { view: 'menu' };
   if (raw === 'free') return { view: 'free' };
   if (raw === 'quick-quiz') return { view: 'quick-setup' };
+  if (raw === 'examtopics') return { view: 'examtopics' };
   const parts = raw.split('/').map(safeDecode);
   if (parts.some((p) => p === null)) return { view: 'menu' };
+  if (parts[0] === 'examtopics' && parts[1]) {
+    return { view: 'examtopics-question', questionId: parts[1] };
+  }
   if (parts[0] === 'topic' && parts[1]) {
     return { view: 'topic', topicId: parts[1], themeId: parts[2] || null };
   }
@@ -44,9 +49,13 @@ function parseHash() {
   return { view: 'menu' };
 }
 
-function buildHash(view, topicId, themeId, questionId) {
+function buildHash(view, topicId, themeId, questionId, examTopicsQuestionId) {
   if (view === 'free') return '#free';
   if (view === 'quick-setup' || view === 'quick-quiz') return '#quick-quiz';
+  if (view === 'examtopics') return '#examtopics';
+  if (view === 'examtopics-question' && examTopicsQuestionId) {
+    return `#examtopics/${encodeURIComponent(examTopicsQuestionId)}`;
+  }
   if (view === 'topic' && topicId) {
     return themeId
       ? `#topic/${encodeURIComponent(topicId)}/${encodeURIComponent(themeId)}`
@@ -81,6 +90,13 @@ export default function App() {
   const [quickQuiz, setQuickQuiz] = useState(null);
   const [isLoadingQuiz, setIsLoadingQuiz] = useState(false);
   const [quizLoadError, setQuizLoadError] = useState('');
+  const [examTopicsItems, setExamTopicsItems] = useState(null);
+  const [isLoadingExamTopics, setIsLoadingExamTopics] = useState(false);
+  const [examTopicsError, setExamTopicsError] = useState('');
+  const [examTopicsFilter, setExamTopicsFilter] = useState('all');
+  const [examTopicsQuestionId, setExamTopicsQuestionId] = useState(
+    initialRoute.view === 'examtopics-question' ? initialRoute.questionId : null,
+  );
   const isPopStateRef = useRef(false);
   const hasInitializedHashRef = useRef(false);
   const quizReqRef = useRef(0);
@@ -154,9 +170,61 @@ export default function App() {
     };
   }, [view, selectedTopicId]);
 
+  // Lazy-load all 50 ExamTopics 1Z0-829 questions only when entering the ExamTopics section
+  useEffect(() => {
+    if ((view !== 'examtopics' && view !== 'examtopics-question') || examTopicsItems) return;
+    let cancelled = false;
+    setIsLoadingExamTopics(true);
+    setExamTopicsError('');
+
+    const topicIds = TOPICS_META.filter((t) =>
+      t.questionIds.some((id) => id.startsWith('ocp17-q')),
+    ).map((t) => t.topicId);
+
+    Promise.all(topicIds.map((id) => loadTopicData(id)))
+      .then((topics) => {
+        if (cancelled) return;
+        const collected = [];
+        for (const topicObj of topics) {
+          for (const theme of topicObj.themes) {
+            for (const q of theme.questions) {
+              if (q.id.startsWith('ocp17-q')) {
+                collected.push({
+                  topicId: topicObj.topicId,
+                  topicTitle: topicObj.title,
+                  themeId: theme.themeId,
+                  themeTitle: theme.title,
+                  question: q,
+                });
+              }
+            }
+          }
+        }
+        collected.sort((a, b) => Number(a.question.id.slice(7)) - Number(b.question.id.slice(7)));
+        setExamTopicsItems(collected);
+        setIsLoadingExamTopics(false);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setExamTopicsError('No se pudieron cargar las preguntas de ExamTopics.');
+          setIsLoadingExamTopics(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [view, examTopicsItems]);
+
   // Sync URL hash with browser history (pushState for user navigation, replaceState on initial mount / popstate)
   useEffect(() => {
-    const nextHash = buildHash(view, selectedTopicId, selectedThemeId, selectedQuestionId);
+    const nextHash = buildHash(
+      view,
+      selectedTopicId,
+      selectedThemeId,
+      selectedQuestionId,
+      examTopicsQuestionId,
+    );
     if (!hasInitializedHashRef.current) {
       hasInitializedHashRef.current = true;
       if (window.location.hash !== nextHash) {
@@ -171,7 +239,7 @@ export default function App() {
     if (window.location.hash !== nextHash) {
       window.history.pushState(null, '', nextHash);
     }
-  }, [view, selectedTopicId, selectedThemeId, selectedQuestionId]);
+  }, [view, selectedTopicId, selectedThemeId, selectedQuestionId, examTopicsQuestionId]);
 
   // Listen to browser back/forward hashchange / popstate
   useEffect(() => {
@@ -182,7 +250,11 @@ export default function App() {
       setView(route.view);
       if (route.topicId) setSelectedTopicId(route.topicId);
       if (route.themeId !== undefined) setSelectedThemeId(route.themeId);
-      if (route.questionId !== undefined) setSelectedQuestionId(route.questionId);
+      if (route.view === 'examtopics-question' && route.questionId) {
+        setExamTopicsQuestionId(route.questionId);
+      } else if (route.questionId !== undefined) {
+        setSelectedQuestionId(route.questionId);
+      }
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
@@ -248,12 +320,23 @@ export default function App() {
       ? activeTheme.questions[safeQuestionIdx]
       : null;
 
+  const activeExamTopicsIdx = examTopicsItems
+    ? examTopicsItems.findIndex((it) => it.question.id === examTopicsQuestionId)
+    : -1;
+  const safeExamTopicsIdx = activeExamTopicsIdx >= 0 ? activeExamTopicsIdx : 0;
+  const activeExamTopicsItem =
+    examTopicsItems && examTopicsItems.length > 0 ? examTopicsItems[safeExamTopicsIdx] : null;
+
   // Dynamic document.title per view
   useEffect(() => {
     if (view === 'free') {
       document.title = 'Compilador Libre | Java 17 OCP Lab';
     } else if (view === 'quick-setup' || view === 'quick-quiz') {
       document.title = 'Test Rápido | Java 17 OCP Lab';
+    } else if (view === 'examtopics') {
+      document.title = 'Banco ExamTopics 1Z0-829 | Java 17 OCP Lab';
+    } else if (view === 'examtopics-question' && activeExamTopicsItem) {
+      document.title = `${activeExamTopicsItem.question.title} · ExamTopics 1Z0-829 | Java 17 OCP Lab`;
     } else if (view === 'question' && activeQuestion && activeTopic) {
       document.title = `${activeQuestion.title} · ${activeTopic.title} | Java 17 OCP Lab`;
     } else if (view === 'topic' && activeTopic) {
@@ -342,20 +425,64 @@ export default function App() {
       previousView === 'question' ||
       previousView === 'topic' ||
       previousView === 'quick-setup' ||
-      previousView === 'quick-quiz'
+      previousView === 'quick-quiz' ||
+      previousView === 'examtopics' ||
+      previousView === 'examtopics-question'
         ? previousView
         : 'menu';
     const focusId =
-      targetView === 'question' || targetView === 'quick-quiz'
+      targetView === 'question' || targetView === 'quick-quiz' || targetView === 'examtopics-question'
         ? 'workspace-heading'
         : targetView === 'quick-setup'
           ? 'quick-setup-heading'
-          : targetView === 'topic'
-            ? 'topic-heading'
-            : 'menu-heading';
+          : targetView === 'examtopics'
+            ? 'examtopics-heading'
+            : targetView === 'topic'
+              ? 'topic-heading'
+              : 'menu-heading';
     navigateWithTransition(() => {
       setView(targetView);
     }, focusId);
+  };
+
+  const handleOpenExamTopics = () => {
+    navigateWithTransition(() => {
+      setView('examtopics');
+    }, 'examtopics-heading');
+  };
+
+  const handleSelectExamTopicsQuestion = (questionId) => {
+    navigateWithTransition(() => {
+      setExamTopicsQuestionId(questionId);
+      setView('examtopics-question');
+    }, 'workspace-heading');
+  };
+
+  const handleStartExamTopicsSession = ({ onlyPending, shuffle }) => {
+    if (!examTopicsItems || examTopicsItems.length === 0) return;
+    const pool = onlyPending
+      ? examTopicsItems.filter((it) => !progress[it.question.id]?.isCorrect)
+      : [...examTopicsItems];
+    if (pool.length === 0) return;
+
+    if (shuffle) {
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+    }
+
+    navigateWithTransition(() => {
+      setQuickQuiz({
+        items: pool,
+        currentIndex: 0,
+        sessionAnswers: {},
+        finished: false,
+        title: 'ExamTopics 1Z0-829',
+        returnView: 'examtopics',
+      });
+      setView('quick-quiz');
+    }, 'workspace-heading');
   };
 
   const handleOpenQuickQuiz = () => {
@@ -487,7 +614,62 @@ export default function App() {
             progress={progress}
             onSelectTopic={handleSelectTopic}
             onOpenQuickQuiz={handleOpenQuickQuiz}
+            onOpenExamTopics={handleOpenExamTopics}
             onResetProgress={() => setProgress(clearProgress())}
+          />
+        )}
+
+        {view === 'examtopics' && (
+          <ExamTopicsView
+            items={examTopicsItems}
+            isLoading={isLoadingExamTopics}
+            loadError={examTopicsError}
+            progress={progress}
+            statusFilter={examTopicsFilter}
+            onStatusFilterChange={setExamTopicsFilter}
+            onBack={() =>
+              navigateWithTransition(() => {
+                setView('menu');
+              }, 'menu-heading')
+            }
+            onSelectQuestion={handleSelectExamTopicsQuestion}
+            onStartQuizSession={handleStartExamTopicsSession}
+          />
+        )}
+
+        {view === 'examtopics-question' && isLoadingExamTopics && !activeExamTopicsItem && (
+          <p className="loading-state" role="status">
+            Cargando pregunta de ExamTopics...
+          </p>
+        )}
+
+        {view === 'examtopics-question' && activeExamTopicsItem && (
+          <QuestionWorkspace
+            topicTitle={activeExamTopicsItem.topicTitle}
+            themeTitle="ExamTopics 1Z0-829"
+            question={activeExamTopicsItem.question}
+            questionIndex={safeExamTopicsIdx}
+            totalInTheme={examTopicsItems.length}
+            savedResult={progress[activeExamTopicsItem.question.id]}
+            hasPrevQuestion={safeExamTopicsIdx > 0}
+            hasNextQuestion={safeExamTopicsIdx + 1 < examTopicsItems.length}
+            compilerMode={compilerMode}
+            backLabel="← Volver a ExamTopics"
+            onBack={handleOpenExamTopics}
+            onSubmitAnswer={handleSubmitAnswer}
+            onPrevQuestion={() => {
+              if (safeExamTopicsIdx <= 0) return;
+              navigateWithTransition(() => {
+                setExamTopicsQuestionId(examTopicsItems[safeExamTopicsIdx - 1].question.id);
+              }, 'workspace-heading');
+            }}
+            onNextQuestion={() => {
+              const nextIdx = safeExamTopicsIdx + 1;
+              if (nextIdx >= examTopicsItems.length) return;
+              navigateWithTransition(() => {
+                setExamTopicsQuestionId(examTopicsItems[nextIdx].question.id);
+              }, 'workspace-heading');
+            }}
           />
         )}
 
@@ -531,7 +713,9 @@ export default function App() {
                 );
               }, 'workspace-heading')
             }
-            onNewQuiz={handleOpenQuickQuiz}
+            onNewQuiz={
+              quickQuiz.returnView === 'examtopics' ? handleOpenExamTopics : handleOpenQuickQuiz
+            }
             onGoHome={() =>
               navigateWithTransition(() => {
                 setView('menu');
@@ -624,7 +808,9 @@ export default function App() {
                   ? '← Volver a la pregunta'
                   : previousView === 'quick-quiz' || previousView === 'quick-setup'
                     ? '← Volver al Test Rápido'
-                    : previousView === 'topic'
+                    : previousView === 'examtopics' || previousView === 'examtopics-question'
+                      ? '← Volver a ExamTopics'
+                      : previousView === 'topic'
                       ? '← Volver al capítulo'
                       : '← Volver a Tópicos'
               }

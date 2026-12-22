@@ -7,6 +7,7 @@ export default function TopicMenu({
   progress,
   onSelectTopic,
   onOpenQuickQuiz,
+  onOpenExamTopics,
   onResetProgress,
 }) {
   const [query, setQuery] = useState('');
@@ -22,6 +23,14 @@ export default function TopicMenu({
           t.description.toLowerCase().includes(normalizedQuery),
       )
     : topicsMeta;
+
+  const examTopicsIds = topicsMeta.flatMap((t) =>
+    t.questionIds.filter((id) => id.startsWith('ocp17-q')),
+  );
+  const examTopicsTotal = examTopicsIds.length;
+  const examTopicsSolved = examTopicsIds.filter((id) => progress[id]?.isCorrect).length;
+  const examTopicsPct =
+    examTopicsTotal > 0 ? Math.round((examTopicsSolved / examTopicsTotal) * 100) : 0;
 
   return (
     <section className="topic-menu" aria-labelledby="menu-heading">
@@ -73,6 +82,29 @@ export default function TopicMenu({
         </button>
       </div>
 
+      <div className="examtopics-banner">
+        <div className="quick-quiz-banner-text">
+          <h2 className="quick-quiz-banner-title">
+            📝 Banco ExamTopics 1Z0-829 ({examTopicsTotal} preguntas)
+          </h2>
+          <p className="quick-quiz-banner-desc">
+            Practica exclusivamente las {examTopicsTotal} preguntas reales de ExamTopics (#1 a #50)
+            en orden, filtradas por estado o en modo aleatorio.
+          </p>
+          <div className="examtopics-banner-progress">
+            <span>
+              Dominadas: <strong>{examTopicsSolved}/{examTopicsTotal}</strong> ({examTopicsPct}%)
+            </span>
+            <div className="mini-bar" aria-hidden="true">
+              <div className="mini-bar-fill" style={{ width: `${examTopicsPct}%` }} />
+            </div>
+          </div>
+        </div>
+        <button type="button" className="btn-secondary" onClick={onOpenExamTopics}>
+          Practicar ExamTopics →
+        </button>
+      </div>
+
       {filteredTopics.length === 0 ? (
         <p className="empty-filter-msg">
           No se encontraron capítulos que coincidan con “{query}”.
@@ -84,7 +116,15 @@ export default function TopicMenu({
             const solved = topic.questionIds.filter((id) => progress[id]?.isCorrect).length;
             const pct = total > 0 ? Math.round((solved / total) * 100) : 0;
 
-            return (
+            const examTopicsIds = topicsMeta.flatMap((t) =>
+    t.questionIds.filter((id) => id.startsWith('ocp17-q')),
+  );
+  const examTopicsTotal = examTopicsIds.length;
+  const examTopicsSolved = examTopicsIds.filter((id) => progress[id]?.isCorrect).length;
+  const examTopicsPct =
+    examTopicsTotal > 0 ? Math.round((examTopicsSolved / examTopicsTotal) * 100) : 0;
+
+  return (
               <button
                 key={topic.topicId}
                 type="button"

@@ -91,7 +91,9 @@ for (let idx = 0; idx < jsonFiles.length; idx++) {
 }
 
 assert.equal(totalQuestions, 165, `Expected 165 questions, got ${totalQuestions}`);
-console.log(`   OK: ${totalQuestions} questions across 15 chapters validated.`);
+const examTopicsCount = [...seenIds].filter((id) => id.startsWith('ocp17-q')).length;
+assert.equal(examTopicsCount, 50, `Expected 50 ExamTopics questions, got ${examTopicsCount}`);
+console.log(`   OK: ${totalQuestions} questions (${examTopicsCount} ExamTopics) across 15 chapters validated.`);
 
 console.log('2. Validating 15 study guides & relatedQuestions...');
 const studyFiles = fs
