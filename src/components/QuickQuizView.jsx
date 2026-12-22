@@ -5,6 +5,7 @@ export default function QuickQuizView({
   quiz,
   compilerMode,
   onSubmitAnswer,
+  onRetryAnswer,
   onSelectIndex,
   onFinish,
   onReviewQuestion,
@@ -150,12 +151,16 @@ export default function QuickQuizView({
                       className="question-row"
                       onClick={() => onReviewQuestion(idx)}
                     >
-                      <span className="q-index">#{idx + 1}</span>
-                      <span className="q-title">
-                        {item.question.title} ·{' '}
-                        <span className="summary-q-topic">{item.topicTitle}</span>
-                      </span>
-                      <span className={`status-badge ${statusClass}`}>{statusText}</span>
+                      <div className="question-row-main">
+                        <span className="question-num">#{idx + 1}</span>
+                        <span className="question-row-title">
+                          {item.question.title} ·{' '}
+                          <span className="summary-q-topic">{item.topicTitle}</span>
+                        </span>
+                      </div>
+                      <div className="question-row-meta">
+                        <span className={`status-badge ${statusClass}`}>{statusText}</span>
+                      </div>
                     </button>
                   </li>
                 );
@@ -221,6 +226,7 @@ export default function QuickQuizView({
         nextLabel={isLast ? 'Ver resultados del Test →' : 'Siguiente pregunta →'}
         onBack={onNewQuiz}
         onSubmitAnswer={onSubmitAnswer}
+        onRetryAnswer={onRetryAnswer}
         onPrevQuestion={() => onSelectIndex(currentIndex - 1)}
         onNextQuestion={() => (isLast ? onFinish() : onSelectIndex(currentIndex + 1))}
       />

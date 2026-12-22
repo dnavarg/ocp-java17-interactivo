@@ -5,7 +5,7 @@ const LOCAL_RUNNER_URL = 'http://127.0.0.1:3001/compile';
 const MAX_CACHE_ENTRIES = 50;
 const RESULT_CACHE = new Map();
 
-const DEFAULT_IMPORTS = [
+const BASE_DEFAULT_IMPORTS = [
   'import java.util.*;',
   'import java.util.function.*;',
   'import java.util.stream.*;',
@@ -19,17 +19,135 @@ const DEFAULT_IMPORTS = [
   'import java.time.format.*;',
   'import java.time.temporal.*;',
   'import java.text.*;',
-  'import java.sql.*;',
 ];
 
+const JDBC_SYMBOL_RE =
+  /\b(?:Connection|DriverManager|Statement|PreparedStatement|CallableStatement|ResultSet|SQLException|Savepoint|Types|TYPE_SCROLL_|CONCUR_)\b/;
+
 const TYPE_DECL_RE =
-  /^(?:(?:public|private|protected|abstract|final|static|sealed|non-sealed)\s+)*(?:class|interface|record|enum)\s+([A-Za-z_]\w*)/;
+  /^(?:@[A-Za-z_]\w*(?:\s*\([^)]*\))?\s+)*(?:(?:public|private|protected|abstract|final|static|sealed|non-sealed)\s+)*(?:class|interface|record|enum)\s+([A-Za-z_]\w*)/;
 
 const MAIN_SIG_RE =
-  /\b(?:(?:public|private|protected)\s+)?static\s+(?:(?:public|private|protected)\s+)?void\s+main\s*\(\s*String(?:\s*\[\s*\]|\s*\.\.\.)?\s+\w+(?:\s*\[\s*\])?\s*\)/;
+  /\b(?:public\s+static|static\s+public)\s+void\s+main\s*\(\s*String(?:\s*\[\s*\]|\s*\.\.\.)?\s+\w+(?:\s*\[\s*\]\s*)?\)/;
 
 const METHOD_DECL_RE =
-  /^(?:(?:public|private|protected|static|final|abstract|synchronized|native|strictfp)\s+)*(?:<[^>{};]+>\s+)?[A-Za-z_][\w.<>\[\]?,\s]*\s+[A-Za-z_]\w*\s*\([^;{}]*\)\s*(?:throws\s+[^{};]+)?\{/;
+  /^(?:@[A-Za-z_]\w*(?:\s*\([^)]*\))?\s+)*(?:(?:public|private|protected|static|final|abstract|synchronized|native|strictfp)\s+)*(?:<[^>{};]+>\s+)?[A-Za-z_][\w.<>\[\]?,\s]*\s+[A-Za-z_]\w*\s*\([^;{}]*\)\s*(?:throws\s+[^{};]+)?\{/;
+
+/**
+ * Splits raw user Java source into leading package/import declarations and body entries
+ * while tracking comments, string literals, and text blocks so embedded `import`/`package`
+ * text is never misparsed, and out-of-order `package` after `import`/code is preserved for javac.
+ */
+function splitHeaderAndBody(rawCode) {
+  const lines = rawCode.replace(/\r\n/g, '\n').split('\n');
+  const userImports = [];
+  const bodyEntries = [];
+
+  let state = 'code'; // 'code' | 'block_comment' | 'textblock' | 'string' | 'char'
+  let seenImportOrCode = false;
+
+  for (let idx = 0; idx < lines.length; idx++) {
+    const line = lines[idx];
+    const trimmed = line.trim();
+    const startsInCode = state === 'code';
+
+    // Scan line to compute state at end of line
+    let i = 0;
+    const n = line.length;
+    while (i < n) {
+      const ch = line[i];
+      const next = line[i + 1];
+
+      if (state === 'block_comment') {
+        if (ch === '*' && next === '/') {
+          state = 'code';
+          i += 2;
+        } else {
+          i++;
+        }
+        continue;
+      }
+
+      if (state === 'textblock') {
+        if (ch === '\\') {
+          i += 2;
+        } else if (line.startsWith('"""', i)) {
+          state = 'code';
+          i += 3;
+        } else {
+          i++;
+        }
+        continue;
+      }
+
+      if (state === 'string' || state === 'char') {
+        const quote = state === 'string' ? '"' : "'";
+        if (ch === '\\') {
+          i += 2;
+        } else if (ch === quote) {
+          state = 'code';
+          i++;
+        } else {
+          i++;
+        }
+        continue;
+      }
+
+      // state === 'code'
+      if (ch === '/' && next === '/') {
+        break;
+      }
+      if (ch === '/' && next === '*') {
+        state = 'block_comment';
+        i += 2;
+        continue;
+      }
+      if (ch === '"' && line.startsWith('"""', i)) {
+        state = 'textblock';
+        i += 3;
+        continue;
+      }
+      if (ch === '"' || ch === "'") {
+        state = ch === '"' ? 'string' : 'char';
+        i++;
+        continue;
+      }
+      i++;
+    }
+
+    if (state === 'string' || state === 'char') {
+      state = 'code';
+    }
+
+    if (startsInCode && !seenImportOrCode && /^package\s+[A-Za-z_][\w.]*\s*;$/.test(trimmed)) {
+      continue;
+    }
+
+    if (
+      startsInCode &&
+      /^import\s+(?:static\s+)?[A-Za-z_][\w.*]*\s*;$/.test(trimmed)
+    ) {
+      userImports.push(trimmed);
+      seenImportOrCode = true;
+      continue;
+    }
+
+    if (startsInCode && trimmed.length > 0 && !trimmed.startsWith('//') && !trimmed.startsWith('/*')) {
+      seenImportOrCode = true;
+    }
+
+    bodyEntries.push({ text: line, origLine: idx + 1 });
+  }
+
+  while (bodyEntries.length > 0 && bodyEntries[0].text.trim() === '') {
+    bodyEntries.shift();
+  }
+  while (bodyEntries.length > 0 && bodyEntries[bodyEntries.length - 1].text.trim() === '') {
+    bodyEntries.pop();
+  }
+
+  return { userImports, bodyEntries };
+}
 
 /**
  * Strips comments/strings/text-blocks for structural analysis while tracking brace depth.
@@ -146,7 +264,8 @@ function analyzeJavaStructure(source) {
     }
 
     if (depth === 0 && !activeType) {
-      const atLineBoundary = i === 0 || source[i - 1] === '\n' || source[i - 1] === ';';
+      const prevCh = i > 0 ? source[i - 1] : '';
+      const atLineBoundary = i === 0 || prevCh === '\n' || prevCh === ';' || prevCh === '}';
       if (atLineBoundary) {
         const rest = source.slice(i).replace(/^\s+/, '');
         const wsOffset = source.slice(i).length - rest.length;
@@ -173,11 +292,27 @@ function analyzeJavaStructure(source) {
 
 function hasTopLevelMethodDecl(masked) {
   let depth = 0;
-  for (const ln of masked.split('\n')) {
-    if (depth === 0 && METHOD_DECL_RE.test(ln.trim())) {
-      return true;
+  let buffer = '';
+
+  for (const rawLn of masked.split('\n')) {
+    const trimmed = rawLn.trim();
+    if (depth === 0) {
+      if (!trimmed) {
+        buffer = '';
+      } else {
+        buffer = buffer ? `${buffer} ${trimmed}` : trimmed;
+        if (METHOD_DECL_RE.test(buffer)) {
+          return true;
+        }
+        if (buffer.includes(';') || buffer.includes('{')) {
+          buffer = '';
+        }
+      }
+    } else {
+      buffer = '';
     }
-    for (const ch of ln) {
+
+    for (const ch of rawLn) {
       if (ch === '{') depth++;
       else if (ch === '}') depth = Math.max(0, depth - 1);
     }
@@ -199,31 +334,39 @@ function stripTopLevelPublicModifiers(code, topTypes) {
   return out;
 }
 
+function getLineNumberForIndex(str, idx) {
+  let count = 0;
+  for (let i = 0; i < idx && i < str.length; i++) {
+    if (str[i] === '\n') count++;
+  }
+  return count;
+}
+
+function buildLineMap(importCount, prefixLines, bodyEntries, startEntryIdx = 0) {
+  const lineMap = new Map();
+  const baseLine = importCount + prefixLines;
+  for (let k = startEntryIdx; k < bodyEntries.length; k++) {
+    lineMap.set(baseLine + (k - startEntryIdx) + 1, bodyEntries[k].origLine);
+  }
+  return lineMap;
+}
+
 /**
  * Prepares free-form Java 17 code for single-file compilation.
  * Uses package-private `class prog` placed first so Godbolt (example.java),
  * Wandbox (prog.java), and single-JVM `java --source 17 prog.java` all execute cleanly.
  */
 export function prepareJavaSource(rawCode) {
-  const lines = rawCode.replace(/\r\n/g, '\n').split('\n');
-  const userImports = [];
-  const bodyLines = [];
+  const { userImports, bodyEntries } = splitHeaderAndBody(rawCode);
+  const body = bodyEntries.map((e) => e.text).join('\n');
 
-  for (const line of lines) {
-    const trimmed = line.trim();
-    if (trimmed.startsWith('package ')) {
-      continue;
-    }
-    if (trimmed.startsWith('import ')) {
-      userImports.push(trimmed);
-    } else {
-      bodyLines.push(line);
-    }
+  const defaults = [...BASE_DEFAULT_IMPORTS];
+  if (JDBC_SYMBOL_RE.test(body)) {
+    defaults.push('import java.sql.*;');
   }
 
-  const importSet = new Set([...DEFAULT_IMPORTS, ...userImports]);
+  const importSet = new Set([...defaults, ...userImports]);
   const importHeader = Array.from(importSet).join('\n');
-  const body = bodyLines.join('\n').trim();
 
   const { topTypes, masked } = analyzeJavaStructure(body);
 
@@ -233,23 +376,18 @@ export function prepareJavaSource(rawCode) {
 
     if (looksLikeMethod) {
       const hasMain = MAIN_SIG_RE.test(masked);
-      const indented = body
-        .split('\n')
-        .map((l) => `    ${l}`)
-        .join('\n');
+      const indented = bodyEntries.map((e) => `    ${e.text}`).join('\n');
       const mainStub = hasMain
         ? ''
         : '\n    public static void main(String[] args) {\n        System.out.println("Compiled successfully (Java 17)");\n    }';
       return {
         fullSource: `${importHeader}\nclass prog {\n${indented}${mainStub}\n}`,
         lineOffset: importSet.size + 1,
+        lineMap: buildLineMap(importSet.size, 1, bodyEntries, 0),
       };
     }
 
-    const indented = body
-      .split('\n')
-      .map((l) => `        ${l}`)
-        .join('\n');
+    const indented = bodyEntries.map((e) => `        ${e.text}`).join('\n');
     return {
       fullSource: [
         importHeader,
@@ -260,52 +398,64 @@ export function prepareJavaSource(rawCode) {
         '}',
       ].join('\n'),
       lineOffset: importSet.size + 2,
+      lineMap: buildLineMap(importSet.size, 2, bodyEntries, 0),
     };
   }
 
-  // Case 2: Has top-level types. Check for trailing loose statements outside any type.
+  // Case 2: Has top-level types. Check for trailing loose statements/methods outside any type.
   const lastTypeEnd = topTypes[topTypes.length - 1].end;
-  const trailing = body.slice(lastTypeEnd).trim();
+  const trailingRaw = body.slice(lastTypeEnd).trim();
+  const trailingMasked = masked.slice(lastTypeEnd).trim();
   const typesCode = stripTopLevelPublicModifiers(body.slice(0, lastTypeEnd), topTypes);
 
-  if (trailing.length > 0 && !MAIN_SIG_RE.test(masked.slice(0, lastTypeEnd))) {
-    const trailingMasked = masked.slice(lastTypeEnd);
+  if (trailingMasked.length > 0 && !MAIN_SIG_RE.test(masked.slice(0, lastTypeEnd))) {
     const trailingHasMain = MAIN_SIG_RE.test(trailingMasked);
-    const trailingIsMethod =
-      trailingHasMain ||
-      trailing.split('\n').some((ln) => METHOD_DECL_RE.test(ln.trim()));
+    const trailingIsMethod = trailingHasMain || hasTopLevelMethodDecl(trailingMasked);
+    const trailingStartChar = body.indexOf(trailingRaw, lastTypeEnd);
+    const trailingStartEntryIdx = getLineNumberForIndex(body, trailingStartChar >= 0 ? trailingStartChar : lastTypeEnd);
+    const typeEntries = bodyEntries.slice(0, trailingStartEntryIdx);
+    const trailingEntries = bodyEntries.slice(trailingStartEntryIdx);
 
+    let progWrapper;
+    let trailingPrefixLines;
     if (trailingIsMethod) {
-      const indentedTrailing = trailing
+      const indentedTrailing = trailingRaw
         .split('\n')
         .map((l) => `    ${l}`)
         .join('\n');
       const mainStub = trailingHasMain
         ? ''
         : '\n    public static void main(String[] args) {\n        System.out.println("Compiled successfully (Java 17)");\n    }';
-      const progWrapper = `class prog {\n${indentedTrailing}${mainStub}\n}`;
-      const wrapperLineCount = progWrapper.split('\n').length;
-      return {
-        fullSource: `${importHeader}\n${progWrapper}\n\n${typesCode}`,
-        lineOffset: importSet.size + wrapperLineCount + 1,
-      };
+      progWrapper = `class prog {\n${indentedTrailing}${mainStub}\n}`;
+      trailingPrefixLines = 1;
+    } else {
+      const indentedTrailing = trailingRaw
+        .split('\n')
+        .map((l) => `        ${l}`)
+        .join('\n');
+      progWrapper = [
+        'class prog {',
+        '    public static void main(String[] args) throws Exception {',
+        indentedTrailing,
+        '    }',
+        '}',
+      ].join('\n');
+      trailingPrefixLines = 2;
     }
 
-    const indentedTrailing = trailing
-      .split('\n')
-      .map((l) => `        ${l}`)
-      .join('\n');
-    const progWrapper = [
-      'class prog {',
-      '    public static void main(String[] args) throws Exception {',
-      indentedTrailing,
-      '    }',
-      '}',
-    ].join('\n');
     const wrapperLineCount = progWrapper.split('\n').length;
+    const lineMap = new Map();
+    for (let k = 0; k < trailingEntries.length; k++) {
+      lineMap.set(importSet.size + trailingPrefixLines + k + 1, trailingEntries[k].origLine);
+    }
+    for (let k = 0; k < typeEntries.length; k++) {
+      lineMap.set(importSet.size + wrapperLineCount + 1 + k + 1, typeEntries[k].origLine);
+    }
+
     return {
       fullSource: `${importHeader}\n${progWrapper}\n\n${typesCode}`,
       lineOffset: importSet.size + wrapperLineCount + 1,
+      lineMap,
     };
   }
 
@@ -319,13 +469,14 @@ export function prepareJavaSource(rawCode) {
     return {
       fullSource: `${importHeader}\n${sanitizedBody}`,
       lineOffset: importSet.size,
+      lineMap: buildLineMap(importSet.size, 0, bodyEntries, 0),
     };
   }
 
   // Avoid duplicate `prog` if user declared `class prog` without main or not first
   let finalBody = sanitizedBody;
   if (progType) {
-    finalBody = finalBody.replace(/\bclass\s+prog\b/, 'class UserProg');
+    finalBody = finalBody.replace(/\bprog\b/g, 'UserProg');
   }
 
   let mainClassName = null;
@@ -345,15 +496,26 @@ export function prepareJavaSource(rawCode) {
   return {
     fullSource: `${importHeader}\n${progEntry}\n\n${finalBody}`,
     lineOffset: importSet.size + entryLines + 1,
+    lineMap: buildLineMap(importSet.size, entryLines + 1, bodyEntries, 0),
   };
 }
 
-function remapCompilerLines(text, lineOffset) {
+export function remapCompilerLines(text, lineOffsetOrMap, maybeLineMap) {
   if (!text) return text;
   const clean = text.replace(/\x1B\[[0-9;]*m/g, '');
-  if (!lineOffset) return clean;
-  return clean.replace(/(?:prog\.java|<source>):(\d+):/g, (_, ln) => {
-    const adjusted = Math.max(1, Number(ln) - lineOffset);
+  const lineMap =
+    lineOffsetOrMap instanceof Map
+      ? lineOffsetOrMap
+      : maybeLineMap instanceof Map
+        ? maybeLineMap
+        : null;
+  const lineOffset = typeof lineOffsetOrMap === 'number' ? lineOffsetOrMap : 0;
+
+  if (!lineOffset && !lineMap) return clean;
+  return clean.replace(/(?:(?:\/app\/)?example\.java|prog\.java|<source>):(\d+):/g, (_, ln) => {
+    const num = Number(ln);
+    const mapped = lineMap?.get(num);
+    const adjusted = mapped ?? Math.max(1, num - lineOffset);
     return `line ${adjusted}:`;
   });
 }
@@ -366,7 +528,7 @@ function setCachedResult(key, value) {
   RESULT_CACHE.set(key, value);
 }
 
-async function runWithGodbolt(fullSource, lineOffset, signal, startedAt) {
+async function runWithGodbolt(fullSource, lineOffset, lineMap, signal, startedAt) {
   const res = await fetch(GODBOLT_URL, {
     method: 'POST',
     headers: {
@@ -404,7 +566,7 @@ async function runWithGodbolt(fullSource, lineOffset, signal, startedAt) {
     .join('\n')
     .trimEnd();
   const exitCode = Number(data.code ?? (compiled ? 0 : 1));
-  const remappedBuildMsg = remapCompilerLines(buildStderr, lineOffset);
+  const remappedBuildMsg = remapCompilerLines(buildStderr, lineOffset, lineMap);
 
   return {
     ok: compiled && exitCode === 0,
@@ -419,7 +581,7 @@ async function runWithGodbolt(fullSource, lineOffset, signal, startedAt) {
   };
 }
 
-async function runWithWandbox(fullSource, lineOffset, signal, startedAt) {
+async function runWithWandbox(fullSource, lineOffset, lineMap, signal, startedAt) {
   const res = await fetch(WANDBOX_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -448,7 +610,7 @@ async function runWithWandbox(fullSource, lineOffset, signal, startedAt) {
       (exitCode === 0 || stdout.length > 0 || stderr.length > 0) &&
       !/\berror:/i.test(rawCompilerMsg));
 
-  const remappedMsg = remapCompilerLines(rawCompilerMsg, lineOffset);
+  const remappedMsg = remapCompilerLines(rawCompilerMsg, lineOffset, lineMap);
 
   return {
     ok: compiled && exitCode === 0,
@@ -468,7 +630,7 @@ async function runWithWandbox(fullSource, lineOffset, signal, startedAt) {
  * or local JDK runner, with bounded in-memory caching.
  */
 export async function compileAndRunJava(rawCode, { mode = 'cloud', signal } = {}) {
-  const { fullSource, lineOffset } = prepareJavaSource(rawCode);
+  const { fullSource, lineOffset, lineMap } = prepareJavaSource(rawCode);
   const cacheKey = `${mode}:${fullSource}`;
 
   const cached = RESULT_CACHE.get(cacheKey);
@@ -495,8 +657,8 @@ export async function compileAndRunJava(rawCode, { mode = 'cloud', signal } = {}
     const data = await res.json();
     const result = {
       ...data,
-      compilerError: remapCompilerLines(data.compilerError || '', lineOffset),
-      compilerWarning: remapCompilerLines(data.compilerWarning || '', lineOffset),
+      compilerError: remapCompilerLines(data.compilerError || '', lineOffset, lineMap),
+      compilerWarning: remapCompilerLines(data.compilerWarning || '', lineOffset, lineMap),
       durationMs: Math.round(performance.now() - startedAt),
       engine: 'Local JDK (javac 17)',
     };
@@ -506,10 +668,10 @@ export async function compileAndRunJava(rawCode, { mode = 'cloud', signal } = {}
 
   let result;
   try {
-    result = await runWithGodbolt(fullSource, lineOffset, signal, startedAt);
+    result = await runWithGodbolt(fullSource, lineOffset, lineMap, signal, startedAt);
   } catch (err) {
     if (err.name === 'AbortError') throw err;
-    result = await runWithWandbox(fullSource, lineOffset, signal, startedAt);
+    result = await runWithWandbox(fullSource, lineOffset, lineMap, signal, startedAt);
   }
 
   setCachedResult(cacheKey, result);

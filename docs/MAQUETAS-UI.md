@@ -8,8 +8,10 @@ Diseño pensado para ser **limpio, sin distracciones** y con soporte para **tema
 
 ```text
 +-----------------------------------------------------------------------------+
-|  Java 17 OCP Lab (1Z0-829)   [Nube | Local] [Free Playground] [Tema] [Reset]|
+|  Java 17 OCP Lab (1Z0-829)   [Nube | Local] [Compilador Libre] [Tema] [Reset]|
 |                                                        Progreso: 42 / 165   |
++-----------------------------------------------------------------------------+
+|  [ ⚡ Test Rápido (10 a 25 preguntas) ]        [ Configurar Test Rápido -> ]|
 +-----------------------------------------------------------------------------+
 |  Selecciona un Capitulo para estudiar o practicar:                          |
 |                                                                             |
@@ -114,4 +116,11 @@ Al enviar la respuesta se desbloquean tanto el **Live Java 17 Sandbox** como el 
 
 ## Pantalla 5: `Free Playground`
 
-Espacio libre accesible desde la barra superior para experimentar con plantillas Java 17 (`Hello Java 17`, `Records & Sealed`, `Streams & Collectors`, `Try-with-resources`, `Switch Expression`) usando el motor seleccionado (**Nube** o **Local**).
+Espacio libre accesible desde la barra superior (`⚡ Compilador Libre`) para experimentar con plantillas Java 17 (`Switch & var`, `Records`, `Sealed Classes`, `Streams & Collectors`, `Try-with-resources`) usando el motor seleccionado (**Nube** o **Local**).
+
+---
+
+## Pantalla 6: `Test Rápido` (`QuickQuizSetup` + `QuickQuizView`)
+
+1. **Configurador (`QuickQuizSetup.jsx`):** permite elegir entre **10 y 25 preguntas** (atajos `10`, `15`, `20`, `25` o slider), decidir si incluir preguntas ya aprobadas o solo pendientes/falladas, y escoger entre todos los capítulos (15) o un subconjunto específico.
+2. **Sesión y Resumen (`QuickQuizView.jsx`):** barra superior con numeración clicable (`1..N`), reutilización de `QuestionWorkspace` sin revelar respuestas previas, y resumen final con porcentaje, referencia OCP (`>= 68%`), desglose por capítulo y filtro de falladas/pendientes.

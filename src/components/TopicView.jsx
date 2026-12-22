@@ -16,19 +16,37 @@ export default function TopicView({
   compilerMode,
   studyGuide,
   isLoadingStudy,
+  activeTab: controlledTab,
+  statusFilter: controlledFilter,
+  onTabChange,
+  onStatusFilterChange,
   onBack,
   onSelectTheme,
   onSelectQuestion,
 }) {
   const hasStudy = STUDY_AVAILABLE.has(topic.topicId);
-  const [activeTab, setActiveTab] = useState(hasStudy ? 'study' : 'practice');
-  const [statusFilter, setStatusFilter] = useState('all');
+  const [localTab, setLocalTab] = useState(hasStudy ? 'study' : 'practice');
+  const [localFilter, setLocalFilter] = useState('all');
+  const activeTab = controlledTab ?? localTab;
+  const statusFilter = controlledFilter ?? localFilter;
+  const setActiveTab = (next) => {
+    setLocalTab(next);
+    onTabChange?.(next);
+  };
+  const setStatusFilter = (next) => {
+    setLocalFilter(next);
+    onStatusFilterChange?.(next);
+  };
   const studyTabRef = useRef(null);
   const practiceTabRef = useRef(null);
 
   useEffect(() => {
-    setActiveTab(STUDY_AVAILABLE.has(topic.topicId) ? 'study' : 'practice');
-    setStatusFilter('all');
+    if (!controlledTab) {
+      setLocalTab(STUDY_AVAILABLE.has(topic.topicId) ? 'study' : 'practice');
+    }
+    if (!controlledFilter) {
+      setLocalFilter('all');
+    }
   }, [topic.topicId]);
 
   const activeTheme =
@@ -78,6 +96,7 @@ export default function TopicView({
           role="tab"
           className="topic-tab"
           aria-selected={activeTab === 'study'}
+          aria-controls="panel-study"
           tabIndex={activeTab === 'study' ? 0 : -1}
           onClick={() => setActiveTab('study')}
         >
@@ -91,6 +110,7 @@ export default function TopicView({
           role="tab"
           className="topic-tab"
           aria-selected={activeTab === 'practice'}
+          aria-controls="panel-practice"
           tabIndex={activeTab === 'practice' ? 0 : -1}
           onClick={() => setActiveTab('practice')}
         >
@@ -99,7 +119,7 @@ export default function TopicView({
       </div>
 
       {activeTab === 'study' ? (
-        <div role="tabpanel" aria-labelledby="tab-study">
+        <div id="panel-study" role="tabpanel" aria-labelledby="tab-study">
           {isLoadingStudy ? (
             <p className="loading-state" role="status">
               Cargando guía interactiva...
@@ -115,11 +135,11 @@ export default function TopicView({
             />
           ) : (
             <div className="study-coming-soon">
-              <h2>Contenido estudiable en preparación</h2>
+              <h2>No se pudo cargar la guía interactiva</h2>
               <p>
-                Actualmente el prototipo completo de <strong>Contenido estudiable</strong> con
-                analogías, diagramas interactivos de <code>javac</code> y sandbox en vivo está
-                disponible en el capítulo <strong>03. Making Decisions</strong>.
+                Ocurrió un error al cargar el <strong>Contenido estudiable</strong> de{' '}
+                <strong>{topic.title}</strong>. Puedes recargar la página o ir directamente al
+                banco de preguntas.
               </p>
               <button
                 type="button"
@@ -132,7 +152,7 @@ export default function TopicView({
           )}
         </div>
       ) : (
-        <div role="tabpanel" aria-labelledby="tab-practice">
+        <div id="panel-practice" role="tabpanel" aria-labelledby="tab-practice">
           <div className="topic-split">
             <aside className="themes-sidebar" aria-label="Temas del tópico">
               <h2 className="panel-label">Temas del tópico</h2>

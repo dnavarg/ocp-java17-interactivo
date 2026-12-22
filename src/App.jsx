@@ -1,7 +1,7 @@
-import { useState, useEffect, useMemo, lazy, Suspense, useCallback } from 'react';
+import { useState, useEffect, useMemo, lazy, Suspense, useCallback, useRef } from 'react';
 import { flushSync } from 'react-dom';
 import { TOPICS_META, ALL_QUESTION_IDS, loadTopicData } from './data';
-import { loadStudyGuide } from './data/study';
+import { loadStudyGuide, STUDY_AVAILABLE } from './data/study';
 import {
   loadProgress,
   saveQuestionResult,
@@ -19,13 +19,22 @@ import QuickQuizView from './components/QuickQuizView';
 
 const FreePlayground = lazy(() => import('./components/FreePlayground'));
 
+function safeDecode(str) {
+  try {
+    return decodeURIComponent(str);
+  } catch {
+    return null;
+  }
+}
+
 function parseHash() {
   if (typeof window === 'undefined') return { view: 'menu' };
   const raw = window.location.hash.replace(/^#/, '');
-  if (!raw || raw === 'menu') return { view: 'menu' };
+  if (!raw || raw === 'menu' || raw === 'main-content') return { view: 'menu' };
   if (raw === 'free') return { view: 'free' };
   if (raw === 'quick-quiz') return { view: 'quick-setup' };
-  const parts = raw.split('/').map(decodeURIComponent);
+  const parts = raw.split('/').map(safeDecode);
+  if (parts.some((p) => p === null)) return { view: 'menu' };
   if (parts[0] === 'topic' && parts[1]) {
     return { view: 'topic', topicId: parts[1], themeId: parts[2] || null };
   }
@@ -62,10 +71,21 @@ export default function App() {
   );
   const [loadedTopic, setLoadedTopic] = useState(null);
   const [isLoadingTopic, setIsLoadingTopic] = useState(false);
+  const [topicLoadError, setTopicLoadError] = useState('');
   const [studyGuide, setStudyGuide] = useState(null);
   const [isLoadingStudy, setIsLoadingStudy] = useState(false);
+  const [topicTab, setTopicTab] = useState(() =>
+    STUDY_AVAILABLE.has(initialRoute.topicId || TOPICS_META[0].topicId) ? 'study' : 'practice',
+  );
+  const [topicStatusFilter, setTopicStatusFilter] = useState('all');
   const [quickQuiz, setQuickQuiz] = useState(null);
   const [isLoadingQuiz, setIsLoadingQuiz] = useState(false);
+  const [quizLoadError, setQuizLoadError] = useState('');
+  const isPopStateRef = useRef(false);
+  const hasInitializedHashRef = useRef(false);
+  const quizReqRef = useRef(0);
+  const viewRef = useRef(view);
+  viewRef.current = view;
 
   const [progress, setProgress] = useState(() => loadProgress());
   const [compilerMode, setCompilerMode] = useState('cloud');
@@ -77,54 +97,87 @@ export default function App() {
       : false,
   );
 
-  // Load chapter JSON & optional study guide dynamically when viewing a topic or question
+  // Load chapter JSON & optional study guide dynamically only when topic changes or isn't cached
   useEffect(() => {
     if (view !== 'topic' && view !== 'question') return;
     let cancelled = false;
-    setIsLoadingTopic(true);
-    setIsLoadingStudy(true);
-    loadTopicData(selectedTopicId)
-      .then((data) => {
-        if (!cancelled) {
-          setLoadedTopic(data);
-          if (!selectedThemeId && data.themes.length > 0) {
-            setSelectedThemeId(data.themes[0].themeId);
+
+    if (loadedTopic?.topicId === selectedTopicId) {
+      setTopicLoadError('');
+      setIsLoadingTopic(false);
+      if (!selectedThemeId && loadedTopic.themes.length > 0) {
+        setSelectedThemeId(loadedTopic.themes[0].themeId);
+      }
+    } else {
+      setIsLoadingTopic(true);
+      setTopicLoadError('');
+      loadTopicData(selectedTopicId)
+        .then((data) => {
+          if (!cancelled) {
+            setLoadedTopic(data);
+            if (!selectedThemeId && data.themes.length > 0) {
+              setSelectedThemeId(data.themes[0].themeId);
+            }
+            setIsLoadingTopic(false);
           }
-          setIsLoadingTopic(false);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setIsLoadingTopic(false);
-      });
-    loadStudyGuide(selectedTopicId)
-      .then((guide) => {
-        if (!cancelled) {
-          setStudyGuide(guide);
-          setIsLoadingStudy(false);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setStudyGuide(null);
-          setIsLoadingStudy(false);
-        }
-      });
+        })
+        .catch(() => {
+          if (!cancelled) {
+            setLoadedTopic(null);
+            setTopicLoadError(`No se pudo cargar el capítulo "${selectedTopicId}".`);
+            setIsLoadingTopic(false);
+          }
+        });
+    }
+
+    if (studyGuide?.topicId !== selectedTopicId) {
+      setIsLoadingStudy(true);
+      loadStudyGuide(selectedTopicId)
+        .then((guide) => {
+          if (!cancelled) {
+            setStudyGuide(guide);
+            setIsLoadingStudy(false);
+          }
+        })
+        .catch(() => {
+          if (!cancelled) {
+            setStudyGuide(null);
+            setIsLoadingStudy(false);
+          }
+        });
+    } else {
+      setIsLoadingStudy(false);
+    }
+
     return () => {
       cancelled = true;
     };
   }, [view, selectedTopicId]);
 
-  // Sync URL hash
+  // Sync URL hash with browser history (pushState for user navigation, replaceState on initial mount / popstate)
   useEffect(() => {
     const nextHash = buildHash(view, selectedTopicId, selectedThemeId, selectedQuestionId);
+    if (!hasInitializedHashRef.current) {
+      hasInitializedHashRef.current = true;
+      if (window.location.hash !== nextHash) {
+        window.history.replaceState(null, '', nextHash);
+      }
+      return;
+    }
+    if (isPopStateRef.current) {
+      isPopStateRef.current = false;
+      return;
+    }
     if (window.location.hash !== nextHash) {
-      window.history.replaceState(null, '', nextHash);
+      window.history.pushState(null, '', nextHash);
     }
   }, [view, selectedTopicId, selectedThemeId, selectedQuestionId]);
 
-  // Listen to browser back/forward hashchange
+  // Listen to browser back/forward hashchange / popstate
   useEffect(() => {
     const onHashChange = () => {
+      if (window.location.hash === '#main-content') return;
+      isPopStateRef.current = true;
       const route = parseHash();
       setView(route.view);
       if (route.topicId) setSelectedTopicId(route.topicId);
@@ -189,10 +242,11 @@ export default function App() {
   const activeQuestionIdx = activeTheme
     ? activeTheme.questions.findIndex((q) => q.id === selectedQuestionId)
     : -1;
+  const safeQuestionIdx = activeQuestionIdx >= 0 ? activeQuestionIdx : 0;
   const activeQuestion =
-    activeTheme && activeQuestionIdx >= 0
-      ? activeTheme.questions[activeQuestionIdx]
-      : activeTheme?.questions[0] ?? null;
+    activeTheme && activeTheme.questions.length > 0
+      ? activeTheme.questions[safeQuestionIdx]
+      : null;
 
   // Dynamic document.title per view
   useEffect(() => {
@@ -232,6 +286,10 @@ export default function App() {
 
   const handleSelectTopic = (topicId) => {
     navigateWithTransition(() => {
+      if (topicId !== selectedTopicId) {
+        setTopicTab(STUDY_AVAILABLE.has(topicId) ? 'study' : 'practice');
+        setTopicStatusFilter('all');
+      }
       setSelectedTopicId(topicId);
       setSelectedThemeId(null);
       setSelectedQuestionId(null);
@@ -254,15 +312,15 @@ export default function App() {
   };
 
   const handlePrevQuestion = () => {
-    if (!activeTheme || activeQuestionIdx <= 0) return;
+    if (!activeTheme || safeQuestionIdx <= 0) return;
     navigateWithTransition(() => {
-      setSelectedQuestionId(activeTheme.questions[activeQuestionIdx - 1].id);
+      setSelectedQuestionId(activeTheme.questions[safeQuestionIdx - 1].id);
     }, 'workspace-heading');
   };
 
   const handleNextQuestion = () => {
     if (!activeTheme) return;
-    const nextIdx = activeQuestionIdx + 1;
+    const nextIdx = safeQuestionIdx + 1;
     if (nextIdx < activeTheme.questions.length) {
       navigateWithTransition(() => {
         setSelectedQuestionId(activeTheme.questions[nextIdx].id);
@@ -301,6 +359,9 @@ export default function App() {
   };
 
   const handleOpenQuickQuiz = () => {
+    quizReqRef.current += 1;
+    setIsLoadingQuiz(false);
+    setQuizLoadError('');
     navigateWithTransition(() => {
       setView('quick-setup');
     }, 'quick-setup-heading');
@@ -326,10 +387,14 @@ export default function App() {
     const picked = pool.slice(0, count);
     if (picked.length === 0) return;
 
+    const reqId = ++quizReqRef.current;
     setIsLoadingQuiz(true);
+    setQuizLoadError('');
     try {
       const uniqueTopicIds = Array.from(new Set(picked.map((p) => p.topicId)));
       const loadedTopics = await Promise.all(uniqueTopicIds.map((id) => loadTopicData(id)));
+      if (reqId !== quizReqRef.current || viewRef.current !== 'quick-setup') return;
+
       const topicMap = new Map(loadedTopics.map((t) => [t.topicId, t]));
 
       const items = [];
@@ -362,8 +427,14 @@ export default function App() {
           setView('quick-quiz');
         }, 'workspace-heading');
       }
+    } catch {
+      if (reqId === quizReqRef.current) {
+        setQuizLoadError('No se pudieron cargar las preguntas seleccionadas. Intenta nuevamente.');
+      }
     } finally {
-      setIsLoadingQuiz(false);
+      if (reqId === quizReqRef.current) {
+        setIsLoadingQuiz(false);
+      }
     }
   };
 
@@ -380,6 +451,15 @@ export default function App() {
           }
         : prev,
     );
+  };
+
+  const handleQuickRetryAnswer = (questionId) => {
+    setQuickQuiz((prev) => {
+      if (!prev || !prev.sessionAnswers[questionId]) return prev;
+      const nextSession = { ...prev.sessionAnswers };
+      delete nextSession[questionId];
+      return { ...prev, sessionAnswers: nextSession };
+    });
   };
 
   return (
@@ -416,8 +496,11 @@ export default function App() {
             topicsMeta={TOPICS_META}
             progress={progress}
             isStarting={isLoadingQuiz}
+            loadError={quizLoadError}
             onBack={() =>
               navigateWithTransition(() => {
+                quizReqRef.current += 1;
+                setIsLoadingQuiz(false);
                 setView('menu');
               }, 'menu-heading')
             }
@@ -430,6 +513,7 @@ export default function App() {
             quiz={quickQuiz}
             compilerMode={compilerMode}
             onSubmitAnswer={handleQuickSubmitAnswer}
+            onRetryAnswer={handleQuickRetryAnswer}
             onSelectIndex={(idx) =>
               navigateWithTransition(() => {
                 setQuickQuiz((prev) => (prev ? { ...prev, currentIndex: idx } : prev));
@@ -462,6 +546,25 @@ export default function App() {
           </p>
         )}
 
+        {(view === 'topic' || view === 'question') && !isLoadingTopic && topicLoadError && !activeTopic && (
+          <div className="error-fallback-card" role="alert">
+            <h2>No se pudo abrir este capítulo</h2>
+            <p>{topicLoadError}</p>
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={() =>
+                navigateWithTransition(() => {
+                  setTopicLoadError('');
+                  setView('menu');
+                }, 'menu-heading')
+              }
+            >
+              ← Volver al Menú Principal
+            </button>
+          </div>
+        )}
+
         {view === 'topic' && activeTopic && activeTheme && (
           <TopicView
             topic={activeTopic}
@@ -470,6 +573,10 @@ export default function App() {
             compilerMode={compilerMode}
             studyGuide={studyGuide?.topicId === activeTopic.topicId ? studyGuide : null}
             isLoadingStudy={isLoadingStudy}
+            activeTab={topicTab}
+            statusFilter={topicStatusFilter}
+            onTabChange={setTopicTab}
+            onStatusFilterChange={setTopicStatusFilter}
             onBack={() =>
               navigateWithTransition(() => {
                 setView('menu');
@@ -485,13 +592,11 @@ export default function App() {
             topicTitle={activeTopic.title}
             themeTitle={activeTheme.title}
             question={activeQuestion}
-            questionIndex={activeQuestionIdx >= 0 ? activeQuestionIdx : 0}
+            questionIndex={safeQuestionIdx}
             totalInTheme={activeTheme.questions.length}
             savedResult={progress[activeQuestion.id]}
-            hasPrevQuestion={activeQuestionIdx > 0}
-            hasNextQuestion={
-              activeQuestionIdx >= 0 && activeQuestionIdx + 1 < activeTheme.questions.length
-            }
+            hasPrevQuestion={safeQuestionIdx > 0}
+            hasNextQuestion={safeQuestionIdx + 1 < activeTheme.questions.length}
             compilerMode={compilerMode}
             onBack={() =>
               navigateWithTransition(() => {

@@ -6,6 +6,7 @@ export default function QuickQuizSetup({
   topicsMeta,
   progress,
   isStarting,
+  loadError = '',
   onBack,
   onStartQuiz,
 }) {
@@ -95,6 +96,7 @@ export default function QuickQuizSetup({
                 key={n}
                 type="button"
                 className={`preset-btn ${count === n ? 'is-active' : ''}`}
+                aria-pressed={count === n}
                 onClick={() => setCount(n)}
               >
                 {n} preguntas
@@ -164,6 +166,7 @@ export default function QuickQuizSetup({
               <button
                 type="button"
                 className={`scope-toggle-btn ${scopeMode === 'all' ? 'is-active' : ''}`}
+                aria-pressed={scopeMode === 'all'}
                 onClick={() => setScopeMode('all')}
               >
                 Todos los capítulos ({topicsMeta.length})
@@ -171,6 +174,7 @@ export default function QuickQuizSetup({
               <button
                 type="button"
                 className={`scope-toggle-btn ${scopeMode === 'custom' ? 'is-active' : ''}`}
+                aria-pressed={scopeMode === 'custom'}
                 onClick={() => setScopeMode('custom')}
               >
                 Elegir capítulos específicos
@@ -230,6 +234,11 @@ export default function QuickQuizSetup({
         {/* Resumen y CTA */}
         <div className="setup-footer">
           <div className="setup-summary">
+            {loadError && (
+              <p className="setup-warn" role="alert">
+                {loadError}
+              </p>
+            )}
             {scopeMode === 'custom' && selectedTopicIds.length === 0 ? (
               <p className="setup-warn">Selecciona al menos un capítulo para armar el test.</p>
             ) : availableCount === 0 ? (
@@ -239,8 +248,10 @@ export default function QuickQuizSetup({
               </p>
             ) : availableCount < count ? (
               <p className="setup-note">
-                Hay <strong>{availableCount}</strong> preguntas disponibles con estos filtros; el
-                test se armará con <strong>{availableCount}</strong> preguntas aleatorias.
+                Hay <strong>{availableCount}</strong>{' '}
+                {availableCount === 1 ? 'pregunta disponible' : 'preguntas disponibles'} con estos
+                filtros; el test se armará con <strong>{availableCount}</strong>{' '}
+                {availableCount === 1 ? 'pregunta aleatoria' : 'preguntas aleatorias'}.
               </p>
             ) : (
               <p className="setup-note">
@@ -252,8 +263,8 @@ export default function QuickQuizSetup({
 
           <button type="submit" className="btn-primary" disabled={!canStart}>
             {isStarting
-              ? '⏳ Armado del test...'
-              : `▶ Iniciar Test Rápido (${effectiveCount} preguntas)`}
+              ? '⏳ Armando el test...'
+              : `▶ Iniciar Test Rápido (${effectiveCount} ${effectiveCount === 1 ? 'pregunta' : 'preguntas'})`}
           </button>
         </div>
       </form>

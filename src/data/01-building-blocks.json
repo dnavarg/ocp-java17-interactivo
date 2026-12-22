@@ -421,7 +421,7 @@
           "difficulty": "easy",
           "multiSelect": false,
           "source": "OCP 17 Lab",
-          "questionEn": "Which order of elements in a .java file compiles cleanly?",
+          "questionEn": "What is the result of compiling the following .java file?",
           "code": [
             "// Header comment",
             "import java.util.*;",

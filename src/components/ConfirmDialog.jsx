@@ -79,9 +79,9 @@ export default function ConfirmDialog({
       aria-describedby={descId}
       onClose={handleClose}
     >
-      <h1 id={titleId} className="confirm-dialog-title">
+      <h2 id={titleId} className="confirm-dialog-title">
         {title}
-      </h1>
+      </h2>
       <p id={descId} className="confirm-dialog-msg">
         {message}
       </p>

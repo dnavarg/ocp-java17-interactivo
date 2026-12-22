@@ -175,7 +175,7 @@
             }
           ],
           "correctAnswers": [
-            "A"
+            "B"
           ],
           "playground": {
             "code": [
@@ -184,15 +184,16 @@
               "    System.out.println(x);",
               "}"
             ],
-            "expectedOutput": "42",
+            "expectedOutput": "Error de compilación en línea 2 (Java 17)",
             "hint": "En Java 17 (a diferencia de Java 16 preview), el pattern variable SÍ puede ser del mismo tipo que la expresión (Number)."
           },
           "compilerSteps": [
             {
               "line": 2,
-              "title": "Java 17 permite mismo tipo",
-              "javacStatus": "OK",
-              "explanation": "n instanceof Number x es válido en Java 17 y asigna 42 a x."
+              "title": "Patrón incondicional prohibido en Java 17",
+              "javacStatus": "ERROR",
+              "explanation": "En Java 17 (JEP 394 / JLS §15.20.2), el tipo del patrón en `instanceof` debe ser un **subtipo estricto** de la expresión. Como `n` ya es `Number`, `n instanceof Number x` no compila (`expression type Number is a subtype of pattern type Number`). Solo pasó a permitirse en Java 21.",
+              "examTrap": "Sin variable de patrón (`n instanceof Number`) sí compila, pero con variable (`n instanceof Number x`) exige un subtipo estricto como `Integer`."
             }
           ]
         },

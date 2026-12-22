@@ -91,7 +91,9 @@ export default function CompilerStepper({ code, steps, isUnlocked }) {
             <span className={`javac-pill ${statusClass}`}>
               javac: {activeStep.javacStatus}
             </span>
-            <h3 className="explain-title">{activeStep.title}</h3>
+            <h3 className="explain-title">
+              <RichText text={activeStep.title} inline />
+            </h3>
           </div>
           <div className="explain-text">
             <RichText text={activeStep.explanation} />

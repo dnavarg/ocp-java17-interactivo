@@ -5,7 +5,7 @@
   "themes": [
     {
       "themeId": "ch08-practica",
-      "title": "Práctica & Trampas (8)",
+      "title": "Práctica & Trampas (10)",
       "questions": [
         {
           "id": "ch08-q01",
@@ -286,7 +286,7 @@
           "difficulty": "easy",
           "multiSelect": false,
           "source": "OCP 17 Lab",
-          "questionEn": "What is the single abstract method of BooleanSupplier and DoubleToIntFunction?",
+          "questionEn": "What is the output of the following code using BooleanSupplier and DoubleToIntFunction?",
           "code": [
             "BooleanSupplier bs = () -> true;",
             "DoubleToIntFunction fn = d -> (int) d;",

@@ -513,7 +513,7 @@
               "explanation": "Esta pregunta explora el overloading de métodos y los literales numéricos."
             },
             {
-              "line": 7,
+              "line": 10,
               "title": "Análisis del código",
               "javacStatus": "OK",
               "explanation": "1. `0b1101_1010` es un literal binario. En Java, los literales enteros se tratan como `int` por defecto a menos que se les añada `L` (para `long`).\n2. El compilador busca el método más específico que coincida con el argumento, que en este caso es `print(int i)`.\n3. El resultado es \"Hello\".",

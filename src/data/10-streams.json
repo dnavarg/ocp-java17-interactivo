@@ -633,16 +633,16 @@
               "explanation": "Se tiene una lista de `Product` (cuyas instancias son todas `ElectricProduct`)."
             },
             {
-              "line": 10,
+              "line": 21,
               "title": "Primer stream",
               "javacStatus": "OK",
               "explanation": "```java\np.stream()\n    .filter(a -> a instanceof ElectricProduct)\n    .collect(Collectors.summarizingDouble(a -> a.price));\n```\n- Todos los elementos son `ElectricProduct`, así que todos pasan el filtro.\n- `Collectors.summarizingDouble` calcula estadísticas sobre los precios: {100, 90, 200, 300}.\n- `sts.getMax()` devuelve el valor máximo: `300.0`."
             },
             {
-              "line": 18,
+              "line": 23,
               "title": "Segundo stream",
               "javacStatus": "OK",
-              "explanation": "**Segundo stream**\n```java\np.stream()\n    .filter(a -> a instanceof Product)\n    .collect(Collectors.mapping(p2 -> p2.name, Collectors.joining(\",\")));\n```\n- Todos los elementos son `Product` (o subclase), así que todos pasan el filtro.\n- `Collectors.mapping` extrae el nombre de cada producto y `Collectors.joining(\",\")` los concatena separados por coma.\n- Resultado: `\"CellPhone,Toycar,Motor,Fan\"`.\n\n**Resultado final**\nSe imprime:\n```java\n300.0\nCellPhone,Toycar,Motor,Fan\n```",
+              "explanation": "**Segundo stream**\n```java\np.stream()\n    .filter(a -> a instanceof Product)\n    .collect(Collectors.mapping(p2 -> p2.name, Collectors.joining(\",\")));\n```\n- Todos los elementos son `Product` (o subclase), así que todos pasan el filtro.\n- `Collectors.mapping` extrae el nombre de cada producto y `Collectors.joining(\",\")` los concatena separados por coma.\n- Resultado: `\"CellPhone,ToyCar,Motor,Fan\"`.\n\n**Resultado final**\nSe imprime:\n```java\n300.0\nCellPhone,ToyCar,Motor,Fan\n```",
               "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
             }
           ]

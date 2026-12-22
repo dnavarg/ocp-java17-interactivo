@@ -13,7 +13,14 @@ export default function Header({
 
   return (
     <header className="app-header">
-      <a href="#main-content" className="skip-link visually-hidden">
+      <a
+        href="#main-content"
+        className="skip-link visually-hidden"
+        onClick={(e) => {
+          e.preventDefault();
+          document.getElementById('main-content')?.focus();
+        }}
+      >
         Saltar al contenido principal
       </a>
       <div className="app-header-inner">

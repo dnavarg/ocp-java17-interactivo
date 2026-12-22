@@ -15,9 +15,12 @@
           "source": "OCP 17 Lab",
           "questionEn": "Which line causes a compilation error?",
           "code": [
-            "String a = \"\"\"\n  hello\"\"\";",
+            "String a = \"\"\"",
+            "  hello\"\"\";",
             "String b = \"\"\"hello\"\"\";",
-            "String c = \"\"\"\n  hello\n  \"\"\";",
+            "String c = \"\"\"",
+            "  hello",
+            "  \"\"\";",
             "System.out.println(a.length() + \" \" + c.length());"
           ],
           "options": [
@@ -27,11 +30,11 @@
             },
             {
               "key": "B",
-              "text": "Line 2"
+              "text": "Line 3"
             },
             {
               "key": "C",
-              "text": "Line 3"
+              "text": "Line 4"
             },
             {
               "key": "D",
@@ -43,9 +46,12 @@
           ],
           "playground": {
             "code": [
-              "String a = \"\"\"\n  hello\"\"\";",
+              "String a = \"\"\"",
+              "  hello\"\"\";",
               "String b = \"\"\"hello\"\"\";",
-              "String c = \"\"\"\n  hello\n  \"\"\";",
+              "String c = \"\"\"",
+              "  hello",
+              "  \"\"\";",
               "System.out.println(a.length() + \" \" + c.length());"
             ],
             "expectedOutput": "Compilation fails at line 2",
@@ -53,7 +59,7 @@
           },
           "compilerSteps": [
             {
-              "line": 2,
+              "line": 3,
               "title": "Falta salto tras \"\"\"",
               "javacStatus": "ERROR",
               "explanation": "illegal text block open delimiter sequence, missing line terminator."

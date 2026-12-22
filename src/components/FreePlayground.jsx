@@ -80,6 +80,7 @@ export default function FreePlayground({ compilerMode, backLabel = '← Volver',
   const [runError, setRunError] = useState('');
   const editorId = useId();
   const abortRef = useRef(null);
+  const reqIdRef = useRef(0);
 
   useEffect(() => {
     return () => abortRef.current?.abort();
@@ -89,6 +90,7 @@ export default function FreePlayground({ compilerMode, backLabel = '← Volver',
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
+    const reqId = ++reqIdRef.current;
 
     setIsCompiling(true);
     setRunError('');
@@ -97,9 +99,10 @@ export default function FreePlayground({ compilerMode, backLabel = '← Volver',
         mode: compilerMode,
         signal: controller.signal,
       });
+      if (reqId !== reqIdRef.current) return;
       setRunResult(res);
     } catch (err) {
-      if (err.name === 'AbortError') return;
+      if (err.name === 'AbortError' || reqId !== reqIdRef.current) return;
       setRunResult(null);
       setRunError(
         compilerMode === 'local'
@@ -107,7 +110,9 @@ export default function FreePlayground({ compilerMode, backLabel = '← Volver',
           : `Error al contactar el compilador: ${err.message}`,
       );
     } finally {
-      setIsCompiling(false);
+      if (reqId === reqIdRef.current) {
+        setIsCompiling(false);
+      }
     }
   };
 
@@ -130,6 +135,9 @@ export default function FreePlayground({ compilerMode, backLabel = '← Volver',
             type="button"
             className="btn-ghost btn-sm"
             onClick={() => {
+              abortRef.current?.abort();
+              reqIdRef.current += 1;
+              setIsCompiling(false);
               setCode(s.code);
               setRunResult(null);
               setRunError('');

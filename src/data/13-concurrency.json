@@ -376,7 +376,7 @@
               "explanation": "1. **Hilo `t1` (`Runnable r1`):** Lee y modifica el campo `volatile int x` de la instancia `t` (inicialmente `1`). Mientras `t.x < 3`, imprime `t1 : <valor> : ` e incrementa `t.x++`. Ejecuta exactamente 2 iteraciones (`1` y `2`).\n2. **Hilo `t2` (`Runnable r2`):** Lee y modifica `AtomicInteger xObj` (inicialmente `1`) usando `get()` y `getAndIncrement()`. También ejecuta exactamente 2 iteraciones (`1` y `2`)."
             },
             {
-              "line": 14,
+              "line": 24,
               "title": "Por qué el orden es impredecible",
               "javacStatus": "OK",
               "explanation": "- Aunque `volatile` garantiza visibilidad entre hilos y `AtomicInteger` garantiza operaciones atómicas individuales, **ambos hilos corren en paralelo sin sincronización entre sí**.\n- El planificador de hilos del sistema operativo decide en qué momento se intercalan `t1` y `t2`, por lo que la salida siempre contiene `t1 : 1`, `t1 : 2`, `t2 : 1` y `t2 : 2`, pero **en orden aleatorio**.",

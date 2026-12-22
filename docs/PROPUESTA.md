@@ -22,6 +22,7 @@ La documentación técnica está organizada en cuatro archivos dentro de `docs/`
 ## Capacidades Implementadas
 
 - **15 capítulos completos del examen 1Z0-829:** desde `01. Building Blocks` hasta `15. JDBC`, con al menos **10 preguntas por capítulo** (`165` preguntas en total: `50` preguntas oficiales de `ExamTopics 1Z0-829` y `115` de `OCP 17 Lab`).
+- **Test Rápido (Quick Quiz):** modo configurable desde el menú principal (`QuickQuizSetup.jsx` + `QuickQuizView.jsx`) para practicar con **10 a 25 preguntas** aleatorias de todo el banco o de capítulos específicos, eligiendo si repetir o no las ya aprobadas, con barra de navegación numerada y resumen final por capítulo.
 - **Contenido estudiable por capítulo (`46` lecciones):** analogías simples, reglas clave, tablas comparativas, diagramas interactivos de cómo decide `javac` (`CompilerFlowDiagram.jsx`), trampas típicas de Oracle, enlaces directos a las preguntas relacionadas del banco y sandbox ejecutable por lección.
 - **Entrenamiento anti-memorización:**
   - Mezcla aleatoria de opciones (Fisher-Yates) al abrir o reintentar una pregunta.

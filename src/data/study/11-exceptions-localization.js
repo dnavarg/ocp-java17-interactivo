@@ -198,7 +198,7 @@ export default {
             code: [
               '// Default: en_US | Solicitado: fr_CA',
               '// Disponibles: Zoo.properties, Zoo_en.properties, Zoo_fr.properties',
-              'ResourceBundle.getBundle("Zoo", Locale.of("fr", "CA")); // Usa Zoo_fr!',
+              'ResourceBundle.getBundle("Zoo", new Locale.Builder().setLanguage("fr").setRegion("CA").build()); // Usa Zoo_fr!',
             ],
             nodes: [
               { id: 'rb1', kind: 'start', title: '1. Zoo_fr_CA', sub: 'No existe → baja' },

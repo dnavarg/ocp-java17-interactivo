@@ -34,6 +34,7 @@ export default function QuestionWorkspace({
   nextLabel = 'Siguiente pregunta →',
   onBack,
   onSubmitAnswer,
+  onRetryAnswer,
   onPrevQuestion,
   onNextQuestion,
 }) {
@@ -70,6 +71,15 @@ export default function QuestionWorkspace({
     return () => abortRef.current?.abort();
   }, []);
 
+  // Sync if savedResult is cleared externally (e.g. another tab cleared progress)
+  useEffect(() => {
+    if (!savedResult && submitted) {
+      setSelected([]);
+      setSubmitted(false);
+      setSandboxUnlocked(false);
+    }
+  }, [savedResult]);
+
   const highlightedCode = useMemo(() => highlightJavaLines(question.code), [question.code]);
 
   const handleOptionChange = (key) => {
@@ -98,6 +108,9 @@ export default function QuestionWorkspace({
   };
 
   const handleRetry = () => {
+    abortRef.current?.abort();
+    reqIdRef.current += 1;
+    setIsCompiling(false);
     setDisplayedOptions((prev) =>
       shuffleOptions(question.options, prev.map((o) => o.key).join(',')),
     );
@@ -108,6 +121,7 @@ export default function QuestionWorkspace({
     setRunResult(null);
     setRunError('');
     setShowHint(false);
+    onRetryAnswer?.(question.id);
   };
 
   const handleRunPlayground = async () => {
@@ -141,12 +155,18 @@ export default function QuestionWorkspace({
   };
 
   const handleCopyQuestionCode = () => {
+    abortRef.current?.abort();
+    reqIdRef.current += 1;
+    setIsCompiling(false);
     setPlaygroundCode(question.code.join('\n'));
     setRunResult(null);
     setRunError('');
   };
 
   const handleResetPlayground = () => {
+    abortRef.current?.abort();
+    reqIdRef.current += 1;
+    setIsCompiling(false);
     setPlaygroundCode(question.playground.code.join('\n'));
     setRunResult(null);
     setRunError('');

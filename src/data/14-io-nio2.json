@@ -5,7 +5,7 @@
   "themes": [
     {
       "themeId": "ch14-practica",
-      "title": "Práctica & Trampas (3)",
+      "title": "Práctica & Trampas (4)",
       "questions": [
         {
           "id": "ch14-q01",
@@ -373,7 +373,7 @@
           "code": [
             "try {",
             "    Path p = new File(\"data.txt\").toPath();",
-            "    Stream lines = Files.lines(p);",
+            "    Stream<String> lines = Files.lines(p);",
             "    String data = lines.collect(Collectors.joining(\"-\"));",
             "    System.out.println(data);",
             "    String data2 = Files.readAllLines(p).get(3);",
@@ -426,7 +426,7 @@
               "title": "Análisis de `Files.lines()` y `Files.readAllLines()`",
               "javacStatus": "OK",
               "explanation": "1. `Files.lines(p)` abre un `Stream<String>` con las 3 líneas del archivo (`\"text1\"`, `\"text2\"`, `\"text3\"`).\n2. `Collectors.joining(\"-\")` las une e imprime **`text1-text2-text3`**.\n3. Luego `Files.readAllLines(p)` devuelve una `List<String>` de tamaño **3** (índices válidos: `0`, `1` y `2`).\n4. Al llamar a `.get(3)`, se lanza **`IndexOutOfBoundsException`** (una `RuntimeException` no capturada por `catch (IOException ex)`).",
-              "examTrap": "Nota: en el fragmento del PDF aparece `Stream lines` sin genérico `<String>` (con `javac` estricto necesita `Stream<String>` para que `Collectors.joining(\"-\")` infiera `CharSequence`)."
+              "examTrap": "Recuerda que `Files.lines(p)` devuelve `Stream<String>` y `Files.readAllLines(p)` devuelve `List<String>` con índice base 0 (el índice `3` queda fuera de rango en 3 líneas)."
             }
           ]
         },
@@ -805,7 +805,7 @@
               "explanation": "- `Software` implementa `Serializable` y su constructor imprime `\"Software \"`.\n- `Game` extiende `Software` (hereda la serialización) y su constructor imprime `\"Game \"`."
             },
             {
-              "line": 19,
+              "line": 24,
               "title": "Ejecución paso a paso",
               "javacStatus": "OK",
               "explanation": "1. `new Game(\"Chess\", 2)` invoca al constructor de `Software` (que imprime `\"Software \"`) y luego al de `Game` (que imprime `\"Game \"`).\n2. La serialización del objeto `Game` es exitosa porque `Game` hereda la interfaz `Serializable` de `Software`.\n3. Durante la deserialización:\n- El primer constructor de clase no serializable en la jerarquía es el de `Object`, que se invoca sin argumentos.\n- Los constructores de `Software` y `Game` **no se invocan** durante la deserialización.\n- Los campos `title` y `players` se restauran mediante reflexión desde el stream.\n4. `s.toString()` ejecuta el `toString()` de `Game`, que llama a `super.toString()` (el de `Object`, que devuelve algo como `Game@hash`) y concatena `\" \" + players`.\n\nResultado: Se imprime `\"Software \"` (con salto de línea), `\"Game \"` (sin salto), y luego la representación del objeto deserializado.",

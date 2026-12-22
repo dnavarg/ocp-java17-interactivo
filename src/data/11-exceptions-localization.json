@@ -5,7 +5,7 @@
   "themes": [
     {
       "themeId": "ch11-practica",
-      "title": "Práctica & Trampas (3)",
+      "title": "Práctica & Trampas (7)",
       "questions": [
         {
           "id": "ch11-q01",
@@ -370,7 +370,7 @@
           "difficulty": "medium",
           "multiSelect": false,
           "source": "OCP 17 Lab",
-          "questionEn": "Given default Locale = en_US and requested Locale = fr_CA, which bundle is checked FIRST by ResourceBundle.getBundle(\"Zoo\", Locale.of(\"fr\", \"CA\"))?",
+          "questionEn": "Given default Locale = en_US and requested Locale = fr_CA, which bundle is checked FIRST by ResourceBundle.getBundle(\"Zoo\", new Locale.Builder().setLanguage(\"fr\").setRegion(\"CA\").build())?",
           "code": [
             "// Available files:",
             "// Zoo.properties",
@@ -460,27 +460,30 @@
             }
           ],
           "correctAnswers": [
-            "D"
+            "B"
           ],
           "playground": {
             "code": [
               "Locale.setDefault(Locale.US);",
               "Locale currentLocale = new Locale.Builder().setLanguage(\"en\").build();",
-              "System.out.println(\"Default Locale: \" + Locale.getDefault());",
-              "System.out.println(\"Requested Locale: \" + currentLocale);",
-              "System.out.println(\"Orden de busqueda: Captions_en -> Captions_en_US (si fuera en_US) -> Captions\");",
-              "System.out.println(\"Resultado esperado en examen: User name (EN)\");"
+              "",
+              "try {",
+              "    ResourceBundle captions = ResourceBundle.getBundle(\"Captions.properties\", currentLocale);",
+              "    System.out.println(captions.getString(\"user\"));",
+              "} catch (MissingResourceException e) {",
+              "    System.out.println(\"Excepción real: \" + e);",
+              "}"
             ],
-            "expectedOutput": "Ejecuta en el sandbox para comprobar el resultado real con javac 17.",
+            "expectedOutput": "MissingResourceException",
             "hint": "Pregunta #44 de ExamTopics 1Z0-829. Presiona Submit Answer para ver la explicación paso a paso."
           },
           "compilerSteps": [
             {
-              "line": 1,
-              "title": "Orden de resolución de `ResourceBundle`",
-              "javacStatus": "OK",
-              "explanation": "1. Se establece `Locale.setDefault(Locale.US)` (`en_US`) y se solicita `currentLocale = en` (solo idioma, sin país).\n2. `ResourceBundle.getBundle(\"Captions\", currentLocale)` busca primero el recurso correspondiente al `Locale` solicitado: **`Captions_en.properties`**.\n3. Como `Captions_en.properties` existe y define `user = User name (EN)`, retorna inmediatamente **`User name (EN)`** sin tener que recurrir al `Locale` por defecto ni al archivo base `Captions.properties`.",
-              "examTrap": "Nota: en Java real pasar `\"Captions.properties\"` (con extensión) en lugar de `\"Captions\"` lanzaría `MissingResourceException`. Es un typo conocido del dump de ExamTopics; tanto la clave oficial como el 100% de la comunidad esperan `User name (EN)`."
+              "line": 4,
+              "title": "Base name con extensión `.properties`",
+              "javacStatus": "RUNTIME",
+              "explanation": "En `ResourceBundle.getBundle(\"Captions.properties\", currentLocale)`, el primer argumento debe ser el **nombre base** (`\"Captions\"`), sin extensión.\n\nAl incluir `.properties`, Java interpreta el punto como separador de paquete (`Captions/properties_en.properties`) y lanza **`MissingResourceException`** en tiempo de ejecución.",
+              "examTrap": "Si la llamada fuera `ResourceBundle.getBundle(\"Captions\", currentLocale)` (sin `.properties`), Java encontraría `Captions_en.properties` e imprimiría `User name (EN)`."
             }
           ]
         },
@@ -566,7 +569,7 @@
               "explanation": "Tenemos una jerarquía de excepciones:\n- `StockException` extiende `Exception`\n- `OutofStockException` extiende `StockException`"
             },
             {
-              "line": 7,
+              "line": 14,
               "title": "Flujo de ejecución",
               "javacStatus": "OK",
               "explanation": "1. `main()` invoca a `m()`, que declara `throws OutofStockException`.\n2. Dentro de `m()`, se lanza `new StockException(\"Raised.\")`.\n3. El `catch (Exception e)` captura la `StockException` porque `StockException` extiende `Exception`.\n4. Dentro del `catch`, se lanza una nueva `OutofStockException(e.getMessage())`, cuyo mensaje es `\"Raised.\"`.\n5. Como `m()` declara `throws OutofStockException`, la nueva excepción puede propagarse sin problemas.\n6. `main()` también declara `throws OutofStockException`, por lo que la excepción se propaga a la JVM."

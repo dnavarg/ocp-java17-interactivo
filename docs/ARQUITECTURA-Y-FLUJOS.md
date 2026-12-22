@@ -20,6 +20,8 @@ flowchart TD
 
     APP["App.jsx + Header.jsx"]:::entrypoint
     MENU["TopicMenu.jsx (15 Capitulos)"]:::orchestrator
+    QSETUP["QuickQuizSetup.jsx (10-25)"]:::module
+    QQUIZ["QuickQuizView.jsx"]:::orchestrator
     FREE["FreePlayground.jsx"]:::module
     TVIEW["TopicView.jsx"]:::orchestrator
     STUDY["StudyModule.jsx + CompilerFlowDiagram"]:::module
@@ -34,12 +36,16 @@ flowchart TD
 
     APP -->|"menu principal"| MENU
     APP -->|"modo libre"| FREE
+    MENU -->|"test rapido"| QSETUP
+    QSETUP -->|"inicia sesion"| QQUIZ
+    QQUIZ -->|"renderiza pregunta"| QWORK
     MENU -->|"loadTopicData()"| TVIEW
     TVIEW -->|"tab Contenido estudiable"| STUDY
     TVIEW -->|"tab Banco de preguntas"| QWORK
     STUDY -.->|"abre pregunta relacionada"| QWORK
     QWORK -->|"renderiza explicaciones"| RICH
     QDATA -->|"carga diferida (165)"| TVIEW
+    QDATA -->|"carga diferida"| QQUIZ
     SDATA -->|"carga diferida (46)"| STUDY
     QWORK -->|"saveQuestionResult()"| STORE
     APP -.->|"loadProgress() y tema"| STORE
@@ -50,10 +56,10 @@ flowchart TD
     JCOMP -.->|"modo local"| LOCAL
 
     linkStyle default stroke:#94A3B8,stroke-width:2px
-    linkStyle 5 stroke:#6366F1,stroke-width:2px,stroke-dasharray:4 2
-    linkStyle 10 stroke:#6366F1,stroke-width:2px,stroke-dasharray:4 2
-    linkStyle 14 stroke:#F59E0B,stroke-width:2px,stroke-dasharray:4 2
-    linkStyle 15 stroke:#F59E0B,stroke-width:2px,stroke-dasharray:4 2
+    linkStyle 8 stroke:#6366F1,stroke-width:2px,stroke-dasharray:4 2
+    linkStyle 14 stroke:#6366F1,stroke-width:2px,stroke-dasharray:4 2
+    linkStyle 18 stroke:#F59E0B,stroke-width:2px,stroke-dasharray:4 2
+    linkStyle 19 stroke:#F59E0B,stroke-width:2px,stroke-dasharray:4 2
 ```
 
 ---
@@ -147,7 +153,8 @@ flowchart LR
 
 - **Comandos locales:**
   - `npm run dev` — inicia Vite en modo desarrollo.
-  - `npm run runner` — levanta `server/java-runner.mjs` (`http://127.0.0.1:3001/compile`) usando el JDK 17 local (`java --source 17` + fallback `javac`/`java`).
+  - `npm run runner` — levanta `server/java-runner.mjs` (`http://127.0.0.1:3001/compile`) usando el JDK 17 local (`java -Xmx128m --source 17` + fallback `javac`/`java`).
+  - `npm test` — ejecuta `scripts/validate.mjs` (integridad de los 15 JSONs, enlaces `relatedQuestions`, tests unitarios de `javaCompiler.js`, `javaTokenizer.js` y `richTextParser.js`, y compilación `javac --release 17`).
   - `npm run build` — genera `dist/` con chunks separados por capítulo (`src/data/*.json` y `src/data/study/*.js`).
 - **Configuración Vite:** `base: '/ocp-java17-interactivo/'` en `vite.config.js`.
-- **Automatización:** Workflow `Deploy to GitHub Pages` (GitHub Actions) que ejecuta `npm ci`, `npm run build` y publica `dist/` automáticamente en cada `git push` a `main`.
+- **Automatización:** Workflow `Deploy to GitHub Pages` (GitHub Actions) que ejecuta `npm ci`, `npm test`, `npm run build` y publica `dist/` automáticamente en cada `git push` a `main`.

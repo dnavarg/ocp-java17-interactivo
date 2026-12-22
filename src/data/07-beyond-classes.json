@@ -436,7 +436,7 @@
               "explanation": "Esta pregunta trata sobre las restricciones de los campos en un `record` de Java."
             },
             {
-              "line": 7,
+              "line": 2,
               "title": "Análisis del código",
               "javacStatus": "OK",
               "explanation": "En Java, un `record` es una estructura de datos inmutable que solo permite campos estáticos (`static`) además de los componentes definidos en el encabezado del record. Cualquier otro campo de instancia adicional no está permitido.\n\nPor lo tanto, para declarar `regNo` dentro del record `Product`, este debe ser declarado como `static`.",
@@ -516,7 +516,7 @@
               "explanation": "Esta pregunta trata sobre `Enum` en Java, específicamente sobre `ordinal()` y la sobreescritura de `toString()`."
             },
             {
-              "line": 7,
+              "line": 9,
               "title": "Análisis del código",
               "javacStatus": "OK",
               "explanation": "1. `Forecast.SUNNY.ordinal()`: El ordinal de `SUNNY` (primero en la definición) es 0.\n2. `Forecast.valueOf(\"cloudy\".toUpperCase())`: Busca el enum `CLOUDY`.\n3. `toString()`: Ha sido sobreescrito en el enum para devolver siempre \"SNOWY\", independientemente de la constante.\n\nResultado: `0` y `SNOWY`.",
@@ -578,7 +578,7 @@
               "explanation": "Esta pregunta evalúa el uso de interfaces `sealed` y las restricciones de herencia."
             },
             {
-              "line": 3,
+              "line": 1,
               "title": "Análisis",
               "javacStatus": "OK",
               "explanation": "Una interfaz `sealed` permite especificar qué clases o interfaces pueden implementarla o extenderla usando la cláusula `permits`. Las subclases permitidas deben ser declaradas explícitamente como `final`, `sealed` o `non-sealed`. En este caso, `Story` y `Art` son `non-sealed`, lo que permite que otras clases las extiendan libremente.",

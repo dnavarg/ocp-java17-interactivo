@@ -211,6 +211,9 @@ export default function StudyModule({
               type="button"
               className="btn-ghost btn-sm"
               onClick={() => {
+                abortRef.current?.abort();
+                reqIdRef.current += 1;
+                setIsCompiling(false);
                 setSandboxCode(lesson.sandboxCode.join('\n'));
                 setRunResult(null);
                 setRunError('');
@@ -270,6 +273,9 @@ export default function StudyModule({
               )}
               {runResult.stdout && <pre className="output-pre">{runResult.stdout}</pre>}
               {runResult.stderr && <pre className="output-pre is-err">{runResult.stderr}</pre>}
+              {runResult.ok && !runResult.stdout && !runResult.stderr && (
+                <p className="output-note">(Ejecutado sin salida por consola)</p>
+              )}
             </div>
           )}
         </div>
