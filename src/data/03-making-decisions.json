@@ -682,17 +682,36 @@
           },
           "compilerSteps": [
             {
-              "line": 1,
-              "title": "Análisis — Pregunta #20",
+              "line": 3,
+              "title": "Constante en compilación `final int x = 2`",
               "javacStatus": "OK",
-              "explanation": "Esta pregunta analiza el flujo de control con `switch` y `while`."
+              "explanation": "Como `x` es `final int` y se inicializa en la misma línea con un literal (`2`), es una **constante en tiempo de compilación** (JLS §15.29).\n\nPor eso `case 0+x:` (que vale `2`) compila perfectamente dentro del `switch`."
             },
             {
-              "line": 9,
-              "title": "Análisis del código",
+              "line": 5,
+              "title": "Entrada al bucle `while (y < 3)` y `fall-through` en el `switch`",
               "javacStatus": "OK",
-              "explanation": "1. `x` = 2, `y` = 2.\n2. `while(2 < 3)`:\n- `switch(2)`:\n- `case 2` (0+x): Coincide. `y` se incrementa a 3.\n- `case 1`: `fall-through`, `y` se incrementa a 4.\n3. `while(4 < 3)`: Falso, termina el bucle.\n4. Se imprime 4.",
-              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
+              "explanation": "`y` inicia en `2`. Como `2 < 3` es `true`, entra al `while` y luego al `switch (2)`:\n1. Coincide con `case 0+x:` (`2`) y ejecuta `y++` → `y` pasa a **`3`**.\n2. **No hay `break;`**: el flujo cae (*fall-through*) directamente dentro de `case 1:` y vuelve a ejecutar `y++` → `y` pasa a **`4`**."
+            },
+            {
+              "line": 13,
+              "title": "Salida del bucle e impresión final",
+              "javacStatus": "OK",
+              "explanation": "Al volver a evaluar la condición del bucle `while (y < 3)`, `4 < 3` es `false`.\n\nSale del `while` y la línea 13 imprime **`4`**.",
+              "examTrap": "En un `switch` clásico con `:`, la ausencia de `break;` provoca *fall-through* incluso hacia etiquetas `case` con valores distintos que ya no vuelven a comprobarse."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §14.11 The switch Statement",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-14.html#jls-14.11"
+            },
+            {
+              "label": "JLS SE 17 — §15.29 Constant Expressions",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-15.html#jls-15.29"
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 3: Making Decisions"
             }
           ]
         },
@@ -749,16 +768,35 @@
           "compilerSteps": [
             {
               "line": 1,
-              "title": "Análisis — Pregunta #21",
+              "title": "*Unboxing* de `Integer rank = 4` en el selector del `switch`",
               "javacStatus": "OK",
-              "explanation": "Esta pregunta trata sobre la sintaxis de expresiones `switch` introducida en versiones recientes de Java."
+              "explanation": "El `switch` acepta tipos envoltorio (*wrapper*) como `Integer`, `Byte`, `Short` y `Character` aplicando **unboxing automático** a `int` (JLS §14.11).\n\nComo `rank` vale `4` (no `null`), el selector evalúa a `4`."
             },
             {
-              "line": 5,
-              "title": "Análisis del código",
+              "line": 3,
+              "title": "Múltiples constantes en un `case` con sintaxis flecha (`->`)",
               "javacStatus": "OK",
-              "explanation": "El código utiliza la sintaxis de flecha `->` en la estructura `switch`:\n```java\nswitch (rank) {\n    case 1, 4 -> System.out.println(\"Range1\");\n    // ...\n}\n```\n\nLa sintaxis de flecha `->` tiene una característica clave: **no permite el fall-through** (caída a través de casos). Solo se ejecuta el bloque de código correspondiente al caso coincidente y luego se sale automáticamente del `switch`.\n\nComo `rank` es 4, coincide con `case 1, 4` y solo se imprime \"Range1\".",
-              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
+              "explanation": "`case 1,4 -> System.out.println(\"Range1\");` agrupa múltiples etiquetas en una sola rama (disponible desde Java 14 / JEP 361).\n\n`4` coincide con este caso y ejecuta la impresión **`Range1`**."
+            },
+            {
+              "line": 4,
+              "title": "Sin *fall-through* en `switch` con flecha (`->`)",
+              "javacStatus": "OK",
+              "explanation": "A diferencia del `switch` tradicional con `:`, las ramas con flecha (`->`) **no hacen *fall-through***.\n\nAl terminar la sentencia de `case 1,4`, el `switch` finaliza inmediatamente sin ejecutar `Range2`, `Range3` ni `default`.",
+              "examTrap": "Aunque `switch` soporta `Integer`, si `rank` valiera `null` lanzaría `NullPointerException` en el unboxing al entrar al `switch`."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §14.11 The switch Statement & Switch Labels",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-14.html#jls-14.11"
+            },
+            {
+              "label": "OpenJDK JEP 361 — Switch Expressions",
+              "url": "https://openjdk.org/jeps/361"
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 3: Making Decisions"
             }
           ]
         }

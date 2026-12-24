@@ -428,12 +428,7 @@
           "multiSelect": false,
           "source": "ExamTopics 1Z0-829",
           "questionEn": "Which statement is true about modules?",
-          "code": [
-            "// Conceptual JPMS question:",
-            "// Named module: JAR with module-info.java on --module-path",
-            "// Automatic module: regular JAR on --module-path",
-            "// Unnamed module: JAR/classes on --class-path"
-          ],
+          "code": [],
           "options": [
             {
               "key": "A",
@@ -472,16 +467,36 @@
           "compilerSteps": [
             {
               "line": 1,
-              "title": "Análisis — Pregunta #15",
+              "title": "Los 3 tipos de módulos en JPMS (Java Platform Module System)",
               "javacStatus": "OK",
-              "explanation": "Esta pregunta sobre el sistema de módulos de Java (JPMS)."
+              "explanation": "Java 17 clasifica cualquier JAR o directorio de clases según tenga `module-info.class` y según la ruta donde se ubique:\n- **Named module:** tiene `module-info.class` (y está en `--module-path`).\n- **Automatic module:** JAR tradicional *sin* `module-info.class` colocado en `--module-path`.\n- **Unnamed module:** cualquier JAR o clase colocado en `--class-path`."
             },
             {
-              "line": 3,
-              "title": "Análisis",
+              "line": 1,
+              "title": "Qué vive en `--module-path` vs `--class-path`",
               "javacStatus": "OK",
-              "explanation": "- **Named modules:** JARs con `module-info.java` en el module path.\n- **Automatic modules:** JARs sin `module-info.java` puestos en el module path.\n- **Unnamed module:** Todo lo que esté en el classpath.\n\nPor lo tanto, el *module path* contiene tanto módulos nombrados como módulos automáticos.",
-              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
+              "explanation": "En **`--module-path`** coexisten exclusivamente los **módulos con nombre (*named*)** y los **módulos automáticos (*automatic*)**.\n\nLos **unnamed modules** jamás están en el *module path*; pertenecen únicamente al `--class-path`."
+            },
+            {
+              "line": 1,
+              "title": "Descarte de opciones incorrectas",
+              "javacStatus": "OK",
+              "explanation": "Cualquier enunciado que ubique *unnamed modules* en el *module path* o que restrinja el *module path* a un solo tipo (*only automatic* / *only named*) es falso.\n\nPor tanto, la única afirmación verdadera es: **`Automatic and named modules are on the module path.`**",
+              "examTrap": "Un módulo *automático* sí puede leer al módulo *sin nombre* (`unnamed`), pero el módulo *automático* reside físicamente en `--module-path`, no en `--class-path`."
+            }
+          ],
+          "theoretical": true,
+          "references": [
+            {
+              "label": "JLS SE 17 — §7.7 Module Declarations & Module Path",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-7.html#jls-7.7"
+            },
+            {
+              "label": "JDK 17 Javadoc — java.lang.ModuleFinder",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/module/ModuleFinder.html"
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 12: Modules"
             }
           ]
         },
@@ -492,11 +507,7 @@
           "multiSelect": false,
           "source": "ExamTopics 1Z0-829",
           "questionEn": "Assume you have an automatic module from the module path display-ascii-0.2.jar.\nWhich name is given to the automatic module based on the given JAR file?",
-          "code": [
-            "// Conceptual JPMS question:",
-            "// Automatic module name derivation from JAR filename:",
-            "// display-ascii-0.2.jar"
-          ],
+          "code": [],
           "options": [
             {
               "key": "A",
@@ -530,10 +541,32 @@
           "compilerSteps": [
             {
               "line": 1,
-              "title": "Reglas de `ModuleFinder` para módulos automáticos",
+              "title": "Paso 1 y 2: Quitar `.jar` y el sufijo de versión",
               "javacStatus": "OK",
-              "explanation": "Cuando colocas un JAR tradicional (sin `module-info.class` ni `Automatic-Module-Name` en `MANIFEST.MF`) en `--module-path`, Java deriva su nombre así:\n\n1. Elimina la extensión `.jar` → `display-ascii-0.2`\n2. Elimina el sufijo de versión (`-0.2`) → `display-ascii`\n3. Reemplaza toda secuencia de caracteres no alfanuméricos (como `-`) por un punto `.` → **`display.ascii`**\n4. Colapsa puntos consecutivos y elimina puntos al inicio o final.",
-              "examTrap": "Ojo: la caja verde del PDF de ExamTopics marca `display-ascii` por error, pero tanto la especificación de Java 17 como el 100% de los votos de la comunidad confirman `display.ascii`."
+              "explanation": "Cuando un JAR sin `module-info.class` ni atributo `Automatic-Module-Name` en `MANIFEST.MF` se coloca en `--module-path`, `ModuleFinder` deriva su nombre automático así:\n1. Elimina `.jar` → `display-ascii-0.2`\n2. Elimina la versión final (`-0.2`, coincidiendo con `-(\\d+(\\.|$))`) → **`display-ascii`**."
+            },
+            {
+              "line": 1,
+              "title": "Paso 3 y 4: Reemplazar caracteres no alfanuméricos por `.`",
+              "javacStatus": "OK",
+              "explanation": "3. Toda secuencia de caracteres no alfanuméricos (como el guion `-`) se reemplaza por un punto `.` → **`display.ascii`**.\n4. Se colapsan puntos repetidos (`..` → `.`) y se eliminan puntos al inicio o final."
+            },
+            {
+              "line": 1,
+              "title": "Por qué los demás nombres son inválidos en Java",
+              "javacStatus": "OK",
+              "explanation": "Un nombre de módulo en Java sigue las reglas de identificadores cualificados (como paquetes), por lo que **no puede contener guiones (`-`) ni números de versión sueltos**.\n\nPor eso `display-ascii`, `display-ascii-0` y `display-ascii-0.2` son inválidos; el nombre correcto es **`display.ascii`**.",
+              "examTrap": "En la caja verde del PDF de ExamTopics aparece marcada `display-ascii` por error, pero tanto `ModuleFinder.of(...)` en Java 17 como el 100% de la comunidad confirman `display.ascii`."
+            }
+          ],
+          "theoretical": true,
+          "references": [
+            {
+              "label": "JDK 17 Javadoc — ModuleFinder.of(Path...) (Automatic module naming rules)",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/module/ModuleFinder.html#of(java.nio.file.Path...)"
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 12: Modules (Automatic Modules)"
             }
           ]
         },
@@ -544,10 +577,7 @@
           "multiSelect": false,
           "source": "ExamTopics 1Z0-829",
           "questionEn": "Which statement is true about migration?",
-          "code": [
-            "// Conceptual JPMS question:",
-            "// Top-down vs Bottom-up module migration"
-          ],
+          "code": [],
           "options": [
             {
               "key": "A",
@@ -580,10 +610,32 @@
           "compilerSteps": [
             {
               "line": 1,
-              "title": "Migración Top-Down vs Bottom-Up en JPMS",
+              "title": "Estrategia de migración *Top-Down*",
               "javacStatus": "OK",
-              "explanation": "- **Top-down migration:** Se mueven **todos** los JARs al `--module-path` desde el inicio (`Every module is moved to the module path in a top-down migration.`). Las dependencias que aún no tienen `module-info.java` pasan a ser *automatic modules*, y tú empiezas convirtiendo en *named modules* los módulos de más alto nivel.\n- **Bottom-up migration:** Se dejan en `--class-path` (*unnamed modules*) los módulos superiores y se van migrando primero las dependencias requeridas más bajas hacia `--module-path`.",
-              "examTrap": "Ojo: la caja verde del PDF de ExamTopics marca la definición de bottom-up por error, pero el 100% de los votos de la comunidad y Java 17 confirman `Every module is moved to the module path in a top-down migration.`."
+              "explanation": "En una migración **Top-Down** (de arriba hacia abajo):\n1. **Todos los JARs se mueven al `--module-path` desde el primer día.**\n2. Los que todavía no tienen `module-info.java` se convierten automáticamente en *automatic modules* (que pueden leerse entre sí y también leer el *unnamed module* si hiciera falta).\n3. Empiezas modularizando los módulos de más alto nivel (tu aplicación) y bajas gradualmente hacia las dependencias."
+            },
+            {
+              "line": 1,
+              "title": "Estrategia de migración *Bottom-Up* (contraste)",
+              "javacStatus": "OK",
+              "explanation": "En una migración **Bottom-Up** (de abajo hacia arriba):\n- Los módulos requeridos (de nivel más bajo) migran primero al `--module-path`.\n- Los módulos superiores que dependen de ellos permanecen temporalmente en `--class-path` como *unnamed modules*."
+            },
+            {
+              "line": 1,
+              "title": "Descarte de los distractores",
+              "javacStatus": "OK",
+              "explanation": "- *Every module is moved to the module path in a bottom-up migration*: falso (en bottom-up los superiores quedan en classpath).\n- *Unnamed modules are automatic modules in top-down*: falso (no hay unnamed modules si todo está en `--module-path`).\n- *Required modules migrate before dependents in top-down*: falso, esa es la definición de **bottom-up**.\n\nCorrecta: **`Every module is moved to the module path in a top-down migration.`**",
+              "examTrap": "La caja verde del PDF de ExamTopics marca por error la definición de bottom-up; el 100% de la comunidad y la guía oficial OCP 17 confirman la estrategia top-down."
+            }
+          ],
+          "theoretical": true,
+          "references": [
+            {
+              "label": "OpenJDK — State of the Module System (Migration)",
+              "url": "https://openjdk.org/projects/jigsaw/spec/sotms/#migration"
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 12: Modules (Migrating an Application)"
             }
           ]
         },
@@ -669,10 +721,35 @@
           "compilerSteps": [
             {
               "line": 1,
-              "title": "Análisis — Pregunta #39",
+              "title": "Paquete del SPI (`com.transport.vehicle.cars`) vs implementación",
               "javacStatus": "OK",
-              "explanation": "**Análisis de las respuestas correctas**\n\nEn arquitecturas modulares con Java 9+, el archivo `module-info.java` requiere una sintaxis muy estricta para desacoplar las interfaces de sus implementaciones utilizando el patrón `ServiceLoader`.\n\n**1. `exports com.transport.vehicle.cars;**`\n\n- **¿Por qué es necesaria?** Por defecto, los módulos en Java están fuertemente encapsulados y nadie fuera del módulo puede ver su contenido. Para que otros módulos puedan consumir tu servicio, necesitan conocer la interfaz (`Car`). La directiva `exports` hace visible un **paquete completo** hacia el exterior.\n\n**2. `provides com.transport.vehicle.cars.Car with com.transport.vehicle.cars.impl.CarImpl;**`\n\n- **¿Por qué es necesaria?** Esta es la declaración formal del proveedor de servicios. Le indica a la máquina virtual: *\"Cuando algún consumidor solicite la interfaz `Car`, entrégale una instancia de la clase interna `CarImpl`\"*.\n- La estructura de la sintaxis siempre debe ser: `provides <Interfaz_Completa> with <Implementación_Completa>;`. Fíjate que el paquete `.impl` no se exporta; se mantiene privado y seguro, exponiendo solo el servicio.\n\n**¿Por qué las demás opciones caen por su propio peso?**\n\nPara afianzar el concepto, es útil saber exactamente por qué las trampas de la pregunta son incorrectas:\n\n- **Uso incorrecto de `requires`:** Las opciones que usan `requires` están mal porque esta directiva se utiliza para declarar dependencias hacia **otros módulos** (ej. `requires java.sql;`), no hacia paquetes o clases internas.\n- **Exportar clases específicas:** La opción `export com.transport.vehicle.cars.Car;` falla porque la directiva `exports` solo acepta nombres de paquetes, jamás nombres de interfaces o clases individuales.\n- **Sintaxis inventada:** La opción que usa la estructura `provides ... to ...` es una trampa de sintaxis. En JPMS, la palabra reservada correcta para asociar la implementación es siempre `with`. La palabra `to` existe, pero se usa junto a `exports` (ej. `exports paquete to modulo_especifico;`).",
-              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
+              "explanation": "En el patrón **Service Provider Interface (SPI)** de JPMS:\n- La interfaz de servicio `Car` vive en `com.transport.vehicle.cars`.\n- La implementación `CarImpl` vive en `com.transport.vehicle.cars.impl`."
+            },
+            {
+              "line": 3,
+              "title": "Exponer la interfaz con `exports` (sin nombre de clase)",
+              "javacStatus": "OK",
+              "explanation": "Los módulos consumidores necesitan ver la interfaz `Car`, así que `module-info.java` debe exportar su **paquete**:\n`exports com.transport.vehicle.cars;`\n\n- `exports ...Car;` es inválido (`exports` solo acepta paquetes, no clases).\n- `exports com.transport.vehicle;` no exporta subpaquetes (en JPMS los paquetes no son jerárquicos).\n- `requires` es para consumir módulos externos, no para exponer un SPI propio."
+            },
+            {
+              "line": 12,
+              "title": "Registrar el proveedor con `provides <SPI> with <Impl>`",
+              "javacStatus": "OK",
+              "explanation": "Para que `ServiceLoader` descubra `CarImpl` como implementación de `Car`, la directiva correcta es **`provides ... with ...`** (nunca `provides ... to ...` ni en orden inverso):\n\n`provides com.transport.vehicle.cars.Car with com.transport.vehicle.cars.impl.CarImpl;`",
+              "examTrap": "No es necesario hacer `exports` del paquete de implementación (`...cars.impl`) cuando se usa `provides ... with ...`; `ServiceLoader` puede instanciar `CarImpl` sin exponerlo públicamente."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §7.7.2 Exported Packages & §7.7.4 Service Implementation",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-7.html#jls-7.7.4"
+            },
+            {
+              "label": "JDK 17 Javadoc — java.util.ServiceLoader",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/ServiceLoader.html"
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 12: Modules (Services)"
             }
           ]
         }

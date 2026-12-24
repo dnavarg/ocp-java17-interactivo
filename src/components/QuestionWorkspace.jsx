@@ -38,13 +38,15 @@ export default function QuestionWorkspace({
   onPrevQuestion,
   onNextQuestion,
 }) {
+  const isTheoretical =
+    Boolean(question.theoretical) || !question.code || question.code.length === 0;
   const [displayedOptions, setDisplayedOptions] = useState(() =>
     shuffleOptions(question.options),
   );
   const [selected, setSelected] = useState(savedResult?.selected ?? []);
   const [submitted, setSubmitted] = useState(Boolean(savedResult));
   const [sandboxUnlocked, setSandboxUnlocked] = useState(false);
-  const [playgroundCode, setPlaygroundCode] = useState(question.playground.code.join('\n'));
+  const [playgroundCode, setPlaygroundCode] = useState(question.playground?.code?.join('\n') ?? '');
   const [runResult, setRunResult] = useState(null);
   const [isCompiling, setIsCompiling] = useState(false);
   const [runError, setRunError] = useState('');
@@ -60,7 +62,7 @@ export default function QuestionWorkspace({
     setSelected(savedResult?.selected ?? []);
     setSubmitted(Boolean(savedResult));
     setSandboxUnlocked(false);
-    setPlaygroundCode(question.playground.code.join('\n'));
+    setPlaygroundCode(question.playground?.code?.join('\n') ?? '');
     setRunResult(null);
     setRunError('');
     setIsCompiling(false);
@@ -80,7 +82,10 @@ export default function QuestionWorkspace({
     }
   }, [savedResult]);
 
-  const highlightedCode = useMemo(() => highlightJavaLines(question.code), [question.code]);
+  const highlightedCode = useMemo(
+    () => (isTheoretical ? [] : highlightJavaLines(question.code || [])),
+    [isTheoretical, question.code],
+  );
 
   const handleOptionChange = (key) => {
     if (submitted) return;
@@ -117,7 +122,7 @@ export default function QuestionWorkspace({
     setSelected([]);
     setSubmitted(false);
     setSandboxUnlocked(false);
-    setPlaygroundCode(question.playground.code.join('\n'));
+    setPlaygroundCode(question.playground?.code?.join('\n') ?? '');
     setRunResult(null);
     setRunError('');
     setShowHint(false);
@@ -158,7 +163,7 @@ export default function QuestionWorkspace({
     abortRef.current?.abort();
     reqIdRef.current += 1;
     setIsCompiling(false);
-    setPlaygroundCode(question.code.join('\n'));
+    setPlaygroundCode((question.code || []).join('\n'));
     setRunResult(null);
     setRunError('');
   };
@@ -167,7 +172,7 @@ export default function QuestionWorkspace({
     abortRef.current?.abort();
     reqIdRef.current += 1;
     setIsCompiling(false);
-    setPlaygroundCode(question.playground.code.join('\n'));
+    setPlaygroundCode(question.playground?.code?.join('\n') ?? '');
     setRunResult(null);
     setRunError('');
   };
@@ -194,6 +199,7 @@ export default function QuestionWorkspace({
         <div className="card-header-row">
           <span className="panel-label">Question (EN)</span>
           <div className="question-header-meta">
+            {isTheoretical && <span className="pill study-pill">📘 Teórica</span>}
             {question.source && <span className="source-badge">{question.source}</span>}
             <span className="topic-crumb">{topicTitle}</span>
           </div>
@@ -204,18 +210,20 @@ export default function QuestionWorkspace({
             <span className="multi-hint"> (Choose all that apply)</span>
           )}
         </div>
-        <div className="code-frame" role="region" aria-label="Código de la pregunta">
-          {highlightedCode.map((tokens, idx) => (
-            <div key={idx} className="code-line">
-              <span className="line-num">{idx + 1}</span>
-              <code className="line-text">{tokens}</code>
-            </div>
-          ))}
-        </div>
+        {!isTheoretical && highlightedCode.length > 0 && (
+          <div className="code-frame" role="region" aria-label="Código de la pregunta">
+            {highlightedCode.map((tokens, idx) => (
+              <div key={idx} className="code-line">
+                <span className="line-num">{idx + 1}</span>
+                <code className="line-text">{tokens}</code>
+              </div>
+            ))}
+          </div>
+        )}
       </article>
 
-      {/* MIDDLE SPLIT: Left Answers | Right Live Java 17 Compiler */}
-      <div className="middle-split">
+      {/* MIDDLE SPLIT: Left Answers | Right Live Java 17 Compiler (hidden on purely theoretical questions) */}
+      <div className={`middle-split ${isTheoretical ? 'is-single-col' : ''}`}>
         <form className="answers-panel" onSubmit={handleSubmit}>
           <fieldset className="answers-fieldset">
             <legend className="panel-label">Answers</legend>
@@ -308,7 +316,8 @@ export default function QuestionWorkspace({
           )}
         </form>
 
-        <div className={`playground-panel ${!isSandboxOpen ? 'is-locked' : ''}`}>
+        {!isTheoretical && (
+          <div className={`playground-panel ${!isSandboxOpen ? 'is-locked' : ''}`}>
           {!isSandboxOpen ? (
             <>
               <div className="card-header-row">
@@ -430,14 +439,17 @@ export default function QuestionWorkspace({
               )}
             </>
           )}
-        </div>
+          </div>
+        )}
       </div>
 
-      {/* BOTTOM: Interactive Step-by-Step Compiler */}
+      {/* BOTTOM: Interactive Step-by-Step Compiler / Conceptual Analyzer */}
       <CompilerStepper
         code={question.code}
         steps={question.compilerSteps}
         isUnlocked={submitted}
+        isTheoretical={isTheoretical}
+        references={question.references}
       />
     </section>
   );

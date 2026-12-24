@@ -673,17 +673,32 @@
           },
           "compilerSteps": [
             {
-              "line": 1,
-              "title": "Análisis — Pregunta #9",
+              "line": 7,
+              "title": "Creación de los dos objetos en el Heap",
               "javacStatus": "OK",
-              "explanation": "Esta pregunta analiza la elegibilidad para la recolección de basura (Garbage Collection - GC)."
+              "explanation": "- Línea 7: `t1` apunta al objeto `App(\"t1\")` (llamémoslo **Obj1**).\n- Línea 8: `t2` apunta al objeto `App(\"t2\")` (llamémoslo **Obj2**).\n\nEn este punto hay 2 referencias activas apuntando a 2 objetos distintos."
             },
             {
-              "line": 7,
-              "title": "Análisis del código",
+              "line": 9,
+              "title": "Reasignación `t1 = t2;` — Obj1 queda huérfano",
               "javacStatus": "OK",
-              "explanation": "1. `t1` apunta a objeto A.\n2. `t2` apunta a objeto B.\n3. `t1 = t2`: `t1` ahora apunta a objeto B. El objeto A pierde su única referencia y es elegible para GC.\n4. `t1 = null`: `t1` ya no apunta a nada, pero `t2` sigue apuntando al objeto B.\n\nSolo el objeto originalmente referenciado por `t1` (objeto A) es elegible para GC.",
-              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
+              "explanation": "Al ejecutar `t1 = t2;`, la variable `t1` deja de apuntar a **Obj1** y pasa a apuntar a **Obj2**.\n\n**Obj1** (`\"t1\"`) ya no tiene ninguna referencia viva en el programa → es **elegible para Garbage Collection**."
+            },
+            {
+              "line": 10,
+              "title": "Anulación `t1 = null;` — Obj2 sigue vivo por `t2`",
+              "javacStatus": "OK",
+              "explanation": "Al ejecutar `t1 = null;`, solo se borra la referencia `t1`. Sin embargo, **`t2` sigue apuntando a Obj2 (`\"t2\"`)** hasta que termine `main`.\n\nPor eso, cuando se imprime `\"GC\"` en la línea 11, **solo uno** de los objetos previamente referenciados por `t1` (**Obj1**) es elegible para recolección de basura.",
+              "examTrap": "Que `t1` haya apuntado sucesivamente a dos objetos no hace que ambos queden elegibles al hacer `t1 = null`: siempre debes contar cuántas variables activas apuntan todavía a cada objeto del Heap."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §12.6.1 Implementing Finalization & Reachability",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-12.html#jls-12.6.1"
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 1: Building Blocks (Garbage Collection)"
             }
           ]
         },
@@ -755,11 +770,32 @@
           },
           "compilerSteps": [
             {
-              "line": 1,
-              "title": "Paso por valor y ocultamiento de variables (*shadowing*) en `App`",
+              "line": 5,
+              "title": "Variable local `x = 1000` en `main` y paso por valor",
               "javacStatus": "OK",
-              "explanation": "1. En `main`, la variable local `int x = 1000` se pasa **por valor** a `t.myMethod(x)`.\n2. Dentro de `myMethod(int x)`:\n- El parámetro `x` oculta al atributo de instancia `this.x` (`100`).\n- `x++` incrementa solo la copia local del parámetro a `1001` y lo imprime (`1001`).\n- `System.out.println(this.x)` accede explícitamente al campo de la instancia `t`, que sigue siendo `100`.\n3. Al volver a `main`, la variable local `x` nunca fue modificada y sigue valiendo `1000`.",
-              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
+              "explanation": "En la línea 2, la instancia `App` tiene un campo `this.x = 100`. En `main`, la variable local `int x = 1000` oculta el contexto estático y se pasa **por valor** (se copia `1000`) al invocar `t.myMethod(x)`."
+            },
+            {
+              "line": 10,
+              "title": "Ocultamiento (*Shadowing*) en `myMethod(int x)`",
+              "javacStatus": "OK",
+              "explanation": "Dentro de `myMethod(int x)`, el parámetro `x` hace *shadowing* sobre el atributo `this.x`:\n- Línea 11: `x++` incrementa únicamente el parámetro local de `1000` a **`1001`**.\n- Línea 12: `System.out.println(x)` imprime **`1001`**.\n- Línea 13: `System.out.println(this.x)` accede al campo de la instancia `t`, que sigue siendo **`100`**."
+            },
+            {
+              "line": 8,
+              "title": "La variable local `x` en `main` permanece intacta",
+              "javacStatus": "OK",
+              "explanation": "Al regresar a `main`, los cambios hechos sobre el parámetro por valor dentro de `myMethod` no afectan a la variable local `x` de `main`.\n\nLa línea 8 imprime **`1000`**. Salida completa: `1001`, `100`, `1000`.",
+              "examTrap": "Java siempre pasa los argumentos por valor (para primitivos copia el valor numérico; para objetos copia la referencia). Reasignar o incrementar un parámetro primitivo jamás modifica la variable del llamador."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §6.4 Shadowing & Obscuring",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-6.html#jls-6.4"
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 1: Building Blocks & Cap. 5: Methods"
             }
           ]
         },
@@ -830,16 +866,35 @@
           "compilerSteps": [
             {
               "line": 1,
-              "title": "Guiones bajos en literales vs cadenas",
-              "javacStatus": "OK",
-              "explanation": "- `Integer s2 = 10_00;` es un **literal numérico válido** en Java (`1000`).\n- En cambio, `String s = \"10_00\";` contiene un carácter `'_'` no numérico. Tanto `Integer.parseInt(s)` como `Integer.valueOf(s)` **lanzan `NumberFormatException`** en tiempo de ejecución."
+              "title": "Por qué `parseInt(\"10_00\")` y `valueOf(\"10_00\")` fallan en runtime",
+              "javacStatus": "RUNTIME",
+              "explanation": "Aunque `10_00` es un literal numérico válido en el código fuente (`Integer s2 = 10_00;` vale `1000`), la cadena `String s = \"10_00\";` contiene el carácter `'_'`.\n\nTanto `Integer.parseInt(s)` como `Integer.valueOf(s)` solo aceptan dígitos (y un signo `+`/`-` inicial), por lo que ambos **lanzan `NumberFormatException`**."
             },
             {
               "line": 3,
-              "title": "Evaluación de las alternativas",
+              "title": "Opciones inválidas de tipos (`250 + s` e `Integer(s2)`)",
+              "javacStatus": "ERROR",
+              "explanation": "- `Integer res = 250 + s;`: al sumar `int + String`, Java concatena en un **`String`** (`\"25010_00\"`), incompatible con `Integer`.\n- `Integer res = 250 + Integer(s2);`: falta `new` (y en Java 17 `new Integer(int)` está además `@Deprecated(forRemoval=true)`), no compila como llamada a método."
+            },
+            {
+              "line": 3,
+              "title": "Las dos opciones correctas que imprimen `1250`",
               "javacStatus": "OK",
-              "explanation": "- `Integer res = 250 + s2;` → **Correcta**: hace *unboxing* de `s2` (`1000`), suma `250 + 1000 = 1250` y aplica *autoboxing* a `Integer`.\n- `Integer res = 250; res += s2;` → **Correcta en el examen oficial** (equivalente a `res = res + s2`, da `1250`).\n- `250 + s` concatena un `String` (`\"25010_00\"`), incompatible con `Integer`.\n- `Integer(s2)` sin `new` ni siquiera compila.",
-              "examTrap": "En el PDF de ExamTopics aparece escrito `res =+ s2;` por un typo de transcripción (en Java real `=+` es asignación + operador unario `+` y daría `1000`), pero en la pregunta oficial es `res += s2;`."
+              "explanation": "- `Integer res = 250 + s2;`: hace *unboxing* de `s2` (`1000`), suma `250 + 1000 = 1250` y aplica *autoboxing* a `Integer`.\n- `Integer res = 250; res += s2;` (en el examen oficial de Oracle): suma `250 + 1000 = 1250`.",
+              "examTrap": "En el PDF de ExamTopics la cuarta alternativa aparece transcrita con el typo `res =+ s2;` (que en Java real es operador unario `+` y asignaría `1000`), pero en la pregunta oficial de Oracle es `res += s2;`."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §3.10.1 Integer Literals (Underscores)",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-3.html#jls-3.10.1"
+            },
+            {
+              "label": "JDK 17 Javadoc — Integer.parseInt(String)",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Integer.html#parseInt(java.lang.String)"
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 1: Building Blocks"
             }
           ]
         },
@@ -908,10 +963,35 @@
           "compilerSteps": [
             {
               "line": 1,
-              "title": "Reglas de `var` (Local Variable Type Inference)",
+              "title": "Fragmentos válidos con `var` (`L4` y `L6`)",
               "javacStatus": "OK",
-              "explanation": "**Los dos fragmentos que compilan:**\n- **`L4`:** `var x = new A();` infiere el tipo estático `A`. Como `B extends A`, reasignar `x = new B();` es polimorfismo válido.\n- **`L6`:** `var x = new ArrayList<>();` con operador diamante sin tipo explícito infiere `ArrayList<Object>`, por lo que acepta tanto `10` (`Integer`) como `\"30\"` (`String`).\n\n**Por qué fallan los demás:**\n- **`L3`:** `var a = 10` infiere `int`; no puede reasignarse un `String` (`\"30\"`).\n- **`L5`:** No se puede inicializar `var` con `null` sin casteo explícito.\n- **`L1`:** `var` solo está permitido en variables locales, nunca en atributos de instancia o clase.\n- **`L2`:** El parámetro `int x` y la variable local `var x` están en el mismo ámbito (redeclaración ilegal).",
-              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
+              "explanation": "- **`L4` (`var x = new A(); x = new B();`):** `x` infiere el tipo estático **`A`** en su inicialización; como `B extends A`, reasignar `new B()` es polimorfismo válido.\n- **`L6` (`var x = new ArrayList<>();`):** el operador diamante `<>` sin tipo explícito infiere **`ArrayList<Object>`**, por lo que `x.add(10)` y `x.add(\"30\")` compilan sin problema."
+            },
+            {
+              "line": 1,
+              "title": "Errores de inferencia de tipo (`L3` y `L5`)",
+              "javacStatus": "ERROR",
+              "explanation": "- **`L3` (`var a = 10; a = \"30\";`):** `a` infiere tipo **`int`** en la primera línea (`var` es tipado estático, no dinámico como JavaScript); asignarle `\"30\"` falla en compilación.\n- **`L5` (`var strVar = null;`):** el compilador no puede inferir ningún tipo desde `null` sin un cast explícito (ej. `(String) null`)."
+            },
+            {
+              "line": 1,
+              "title": "Errores de ámbito permitido para `var` (`L1` y `L2`)",
+              "javacStatus": "ERROR",
+              "explanation": "- **`L1` (`class L1 { var x = 100; }`):** `var` está estrictamente prohibido en campos de instancia o clase; solo sirve para **variables locales** (JLS §14.4).\n- **`L2` (`void m(int x) { var x = 10; }`):** el parámetro `x` y la variable local `var x` comparten el mismo ámbito (*redeclaración ilegal*).",
+              "examTrap": "`var` también se puede usar en bucles `for (var item : list)` y en cabeceras `try (var r = ...)` porque ahí declara variables locales, pero nunca en parámetros de métodos ni tipos de retorno."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §14.4 Local Variable Declarations (var)",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-14.html#jls-14.4"
+            },
+            {
+              "label": "OpenJDK JEP 286 — Local-Variable Type Inference",
+              "url": "https://openjdk.org/jeps/286"
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 1: Building Blocks (var)"
             }
           ]
         },
@@ -977,22 +1057,31 @@
           "compilerSteps": [
             {
               "line": 1,
-              "title": "Análisis del código",
+              "title": "Aliasing: `p` y `p1` apuntan al mismo objeto `Pet`",
               "javacStatus": "OK",
-              "explanation": "El código demuestra el comportamiento de las **referencias a objetos** en Java."
+              "explanation": "- Línea 1: `Pet p = new Pet(\"Dog\");` crea un objeto en el Heap con `name = \"Dog\"`.\n- Línea 2: `Pet p1 = p;` copia la **referencia**, así que tanto `p` como `p1` apuntan exactamente al **mismo objeto** en memoria."
             },
             {
               "line": 3,
-              "title": "Paso a paso",
+              "title": "Mutación vía `p1.name = \"Cat\"` y primera impresión",
               "javacStatus": "OK",
-              "explanation": "1. `Pet p = new Pet(\"Dog\")` — se crea un objeto `Pet` con `name = \"Dog\"` y `p` apunta a él.\n2. `Pet p1 = p` — `p1` apunta al **mismo** objeto que `p`.\n3. `p1.name = \"Cat\"` — se modifica el atributo `name` del objeto compartido → ahora es `\"Cat\"`.\n4. `p = p1` — `p` sigue apuntando al mismo objeto (operación redundante).\n5. `System.out.println(p.name)` — imprime `\"Cat\"`.\n6. `p = null` — `p` ya no apunta al objeto, pero el objeto sigue existiendo (es referenciado por `p1`).\n7. `System.out.println(p1.name)` — imprime `\"Cat\"`."
+              "explanation": "- Línea 3: `p1.name = \"Cat\";` modifica el campo `name` del único objeto compartido.\n- Línea 4: `p = p1;` mantiene ambas referencias apuntando al mismo objeto.\n- Línea 5: `System.out.println(p.name);` imprime **`Cat`**."
             },
             {
               "line": 6,
-              "title": "Resultado",
+              "title": "Anulación `p = null;` sin afectar a `p1`",
               "javacStatus": "OK",
-              "explanation": "**Resultado**\n```java\nCat\nCat\n```\n\n**Concepto clave**\nEn Java, las variables de tipo objeto almacenan **referencias** (no el objeto en sí). Al asignar `p1 = p`, ambas variables apuntan al mismo objeto. Modificar el objeto a través de cualquiera de ellas afecta al objeto compartido. Asignar `null` a una referencia no afecta a las demás referencias al mismo objeto.",
-              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
+              "explanation": "La línea 6 (`p = null;`) solo borra la referencia guardada en la variable `p`; el objeto en el Heap sigue intacto y accesible a través de `p1`.\n\nPor eso la línea 7 (`System.out.println(p1.name);`) **no lanza `NullPointerException`** e imprime **`Cat`**.",
+              "examTrap": "Asignar `null` a una variable de referencia jamás destruye el objeto ni anula otras variables que apuntaban a él (*aliasing*)."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §4.3.1 Objects & Reference Values",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-4.html#jls-4.3.1"
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 1: Building Blocks (Object References)"
             }
           ]
         }

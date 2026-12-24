@@ -507,17 +507,36 @@
           },
           "compilerSteps": [
             {
-              "line": 1,
-              "title": "Análisis — Pregunta #10",
+              "line": 10,
+              "title": "Tipo del literal binario `0b1101_1010`",
               "javacStatus": "OK",
-              "explanation": "Esta pregunta explora el overloading de métodos y los literales numéricos."
+              "explanation": "El prefijo `0b` indica un literal binario y el guion bajo `_` es un separador visual válido entre dígitos (equivale a `218` decimal).\n\nSegún JLS §3.10.1, todo literal entero sin sufijo `L`/`l` tiene tipo primitivo **`int`** (y **nunca** lanza `NumberFormatException` en tiempo de ejecución; esa excepción es solo de `Integer.parseInt`)."
             },
             {
-              "line": 10,
-              "title": "Análisis del código",
+              "line": 2,
+              "title": "Resolución de sobrecarga (*Overloading*) en compilación",
               "javacStatus": "OK",
-              "explanation": "1. `0b1101_1010` es un literal binario. En Java, los literales enteros se tratan como `int` por defecto a menos que se les añada `L` (para `long`).\n2. El compilador busca el método más específico que coincida con el argumento, que en este caso es `print(int i)`.\n3. El resultado es \"Hello\".",
-              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
+              "explanation": "`Main` tiene dos sobrecargas:\n- `void print(int i)` (coincidencia exacta)\n- `void print(long j)` (requeriría *widening* `int -> long`)\n\nSegún JLS §15.12.2, `javac` siempre elige la coincidencia **más específica / exacta** antes de aplicar ampliaciones."
+            },
+            {
+              "line": 3,
+              "title": "Ejecución de `print(int i)`",
+              "javacStatus": "OK",
+              "explanation": "Se invoca `print(int i)` y el programa imprime **`hello`**.",
+              "examTrap": "Guiones bajos en literales numéricos (`0b1101_1010`, `10_00`) son válidos siempre que no estén al inicio, al final, junto al punto decimal o junto a `0b`/`0x`/`L`."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §3.10.1 Integer Literals",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-3.html#jls-3.10.1"
+            },
+            {
+              "label": "JLS SE 17 — §15.12.2 Compile-Time Step 2: Determine Method Signature",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-15.html#jls-15.12.2"
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 5: Methods (Overloading)"
             }
           ]
         },
@@ -593,17 +612,32 @@
           },
           "compilerSteps": [
             {
-              "line": 1,
-              "title": "Análisis — Pregunta #32",
-              "javacStatus": "OK",
-              "explanation": "Esta pregunta aborda las restricciones de acceso en contextos estáticos."
+              "line": 2,
+              "title": "Campo de instancia `String name;` en la línea 2",
+              "javacStatus": "ERROR",
+              "explanation": "`name` está declarado sin `static`, por lo que pertenece a cada **instancia** de `Item` y requiere una referencia (`this.name` o `i1.name`)."
             },
             {
-              "line": 9,
-              "title": "Análisis del código",
+              "line": 3,
+              "title": "Error de compilación en el método `static display()` (líneas 4–5)",
+              "javacStatus": "ERROR",
+              "explanation": "En un método **`static`** (`public static void display()`), **no existe `this`** ni acceso directo a miembros de instancia.\n\nLas líneas 4 y 5 (`name = \"Vase\";` y `System.out.println(name);`) fallan con `non-static variable name cannot be referenced from a static context`."
+            },
+            {
+              "line": 8,
+              "title": "Solución en línea 2 y descarte de las demás opciones",
               "javacStatus": "OK",
-              "explanation": "En la clase `Item`, el método `display()` es estático:\n```java\npublic static void display(){\n    name = \"Vase\"; // Error si name no es estático\n    System.out.println(name);\n}\n```\n\nUn método estático (`static`) pertenece a la clase en sí, no a una instancia específica, por lo que **no puede acceder a variables de instancia no estáticas** de la misma clase.\n\nPara solucionar el error de compilación que ocurre en la línea `name = \"Vase\";`, la variable `name` debe declararse como estática:\n```java\nstatic String name;\n```",
-              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
+              "explanation": "- **Reemplazar la línea 2 por `static String name;`**: permite que tanto `display()` (estático) como `display(String)` (instancia, incluso usando `this.name`) accedan a `name`.\n- *Hacer `static` la línea 7*: empeoraría el error porque la línea 8 usa `this.name` y la línea 15 llama `i1.display(\"Flower\")`.\n- *Cambiar línea 3 a `private static`*: `display()` sigue siendo `static` y sigue sin poder leer `name` de instancia.\n- *Cambiar línea 15 a `Item.display(\"Flower\")`*: falla porque `display(String)` no es `static` y no arregla las líneas 4–5.",
+              "examTrap": "Un método de instancia SÍ puede leer un campo `static` (incluso con `this.campo` aunque no sea buena práctica), pero un método `static` NUNCA puede acceder a un campo de instancia sin una referencia a un objeto."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §8.3.1.1 static Fields & §8.4.3.2 static Methods",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-8.html#jls-8.4.3.2"
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 5: Methods (Applying static)"
             }
           ]
         },
@@ -685,17 +719,32 @@
           },
           "compilerSteps": [
             {
-              "line": 1,
-              "title": "Análisis — Pregunta #34",
+              "line": 16,
+              "title": "Llamada 1: `t.sum(10, 15.25)` → `double...` (`D`)",
               "javacStatus": "OK",
-              "explanation": "Esta pregunta evalúa las reglas de resolución de sobrecarga de métodos (overloading) en Java, específicamente con respecto a la conversión de primitivos y varargs."
+              "explanation": "En Java, `15.25` sin sufijo `f` es de tipo **`double`** (no `float`), y nunca existe conversión implícita de pérdida `double -> float` ni `double -> int`.\n\nPor tanto `sum(int, int)`, `sum(int, float)` y `sum(float, float)` quedan descartadas. Solo aplica **`sum(double... a)`** (ampliando `10` a `10.0`), imprimiendo **` D`**."
             },
             {
-              "line": 11,
-              "title": "Análisis del código",
+              "line": 17,
+              "title": "Llamada 2: `t.sum(10, 24)` → `(int, int)` (`A`)",
               "javacStatus": "OK",
-              "explanation": "Tenemos los siguientes métodos `sum`:\n- `sum(int, int)` -> A\n- `sum(int, float)` -> B\n- `sum(float, float)` -> C\n- `sum(double...)` -> D\n\nAnalicemos las llamadas en el `main`:\n1. `t.sum(10, 15.25)`:\n- `10` es `int` y `15.25` es `double` (los literales decimales por defecto son `double`).\n- Ningún método de dos parámetros acepta un `double` directamente (no se realiza conversión implícita de reducción de `double` a `float` o `int`).\n- El compilador recurre al método de varargs `sum(double...)`, donde el `int` se promueve a `double` y el `double` se pasa tal cual. Imprime `D`.\n2. `t.sum(10, 24)`:\n- Ambos argumentos son `int`.\n- Coincide exactamente con el método `sum(int, int)`. Imprime `A`.\n3. `t.sum(10.25, 10.25)`:\n- Ambos argumentos son `double`.\n- Coincide con `sum(double...)`. Imprime `D`.\n\nResultado: `D A D`.",
-              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
+              "explanation": "Ambos literales son **`int`**. `javac` elige la coincidencia exacta **`sum(int a, int b)`** antes que cualquier *widening* (`float`) o *varargs* (`double...`), imprimiendo **` A`**."
+            },
+            {
+              "line": 18,
+              "title": "Llamada 3: `t.sum(10.25, 10.25)` → `double...` (`D`)",
+              "javacStatus": "OK",
+              "explanation": "Ambos argumentos son `double`. Ninguna firma de parámetros fijos acepta `double`, así que vuelve a elegirse **`sum(double... a)`**, imprimiendo **` D`**.\n\nResultado total: **` D A D`**.",
+              "examTrap": "Todo literal decimal sin sufijo `f`/`F` (como `15.25` o `10.25`) es **`double`**, jamás `float`. Además, en resolución de sobrecarga, *varargs* siempre es la última prioridad."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §15.12.2 Phase 1–3 Overload Resolution (Strict, Loose, Varargs)",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-15.html#jls-15.12.2"
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 5: Methods (Overloading Methods)"
             }
           ]
         }

@@ -54,12 +54,16 @@ for (let idx = 0; idx < jsonFiles.length; idx++) {
         q.correctAnswers.length > 1,
         `multiSelect mismatch in ${q.id}`,
       );
-      assert.ok(Array.isArray(q.code) && q.code.length > 0, `Empty code in ${q.id}`);
-      for (let lnIdx = 0; lnIdx < q.code.length; lnIdx++) {
-        assert.ok(
-          !q.code[lnIdx].includes('\n'),
-          `Embedded newline in ${q.id}.code[${lnIdx}]`,
-        );
+      if (q.theoretical) {
+        assert.ok(Array.isArray(q.code), `code must be an array in ${q.id}`);
+      } else {
+        assert.ok(Array.isArray(q.code) && q.code.length > 0, `Empty code in ${q.id}`);
+        for (let lnIdx = 0; lnIdx < q.code.length; lnIdx++) {
+          assert.ok(
+            !q.code[lnIdx].includes('\n'),
+            `Embedded newline in ${q.id}.code[${lnIdx}]`,
+          );
+        }
       }
 
       const combinedText = `${q.questionEn}\n${q.code.join('\n')}\n${q.playground?.code?.join('\n') || ''}`;
@@ -69,17 +73,46 @@ for (let idx = 0; idx < jsonFiles.length; idx++) {
         assert.ok(!/^[A-H][.)]\s+/.test(opt.text), `Option prefix leaked in ${q.id}.${opt.key}`);
       }
 
-      for (const step of q.compilerSteps) {
-        assert.ok(
-          step.line >= 1 && step.line <= q.code.length,
-          `Out-of-range compilerStep line ${step.line} in ${q.id} (code lines: ${q.code.length})`,
-        );
-        if (q.code.length > 1) {
-          assert.notEqual(
-            q.code[step.line - 1].trim(),
-            '',
-            `compilerStep points to blank line ${step.line} in ${q.id}`,
+      if (!q.theoretical) {
+        for (const step of q.compilerSteps) {
+          assert.ok(
+            step.line >= 1 && step.line <= q.code.length,
+            `Out-of-range compilerStep line ${step.line} in ${q.id} (code lines: ${q.code.length})`,
           );
+          if (q.code.length > 1) {
+            assert.notEqual(
+              q.code[step.line - 1].trim(),
+              '',
+              `compilerStep points to blank line ${step.line} in ${q.id}`,
+            );
+          }
+        }
+      }
+
+      if (q.id.startsWith('ocp17-q')) {
+        assert.ok(
+          q.compilerSteps.length >= 3,
+          `Expected >= 3 compilerSteps in ${q.id}, got ${q.compilerSteps.length}`,
+        );
+        assert.ok(
+          Array.isArray(q.references) && q.references.length >= 2,
+          `Expected >= 2 references in ${q.id}`,
+        );
+        assert.ok(
+          q.references.some((r) => typeof r.url === 'string' && r.url.startsWith('https://')),
+          `Expected at least one https:// official reference URL in ${q.id}`,
+        );
+        for (const step of q.compilerSteps) {
+          assert.ok(
+            !/opci[oó]n\s+[A-H]\b|respuesta correcta es\s+(la\s+)?\*?\*?[A-H]\b/i.test(step.explanation),
+            `Hardcoded option letter in ${q.id} explanation`,
+          );
+          if (step.examTrap) {
+            assert.ok(
+              !step.examTrap.includes('Prueba este código en el sandbox Java 17 y modifica líneas'),
+              `Generic boilerplate examTrap left in ${q.id}`,
+            );
+          }
         }
       }
     }

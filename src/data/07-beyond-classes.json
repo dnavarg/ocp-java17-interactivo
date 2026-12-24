@@ -431,16 +431,35 @@
           "compilerSteps": [
             {
               "line": 1,
-              "title": "Análisis — Pregunta #6",
+              "title": "Componentes del `record Product`",
               "javacStatus": "OK",
-              "explanation": "Esta pregunta trata sobre las restricciones de los campos en un `record` de Java."
+              "explanation": "Un `record` declara sus campos de instancia únicamente en su cabecera: `record Product(int pNumber, String pName)`. Por cada componente, Java genera un campo `private final` y un método accesor (`pNumber()`, `pName()`)."
             },
             {
               "line": 2,
-              "title": "Análisis del código",
+              "title": "Error de compilación: campo de instancia dentro del cuerpo del `record`",
+              "javacStatus": "ERROR",
+              "explanation": "Según JLS §8.10.2, el cuerpo de un `record` **no puede declarar campos de instancia** (*instance fields*).\n\nLa línea `int regNo = 100;` falla en `javac` con `error: field declaration must be static; (consider replacing field with record component)`."
+            },
+            {
+              "line": 3,
+              "title": "Solución válida vs opciones inválidas",
               "javacStatus": "OK",
-              "explanation": "En Java, un `record` es una estructura de datos inmutable que solo permite campos estáticos (`static`) además de los componentes definidos en el encabezado del record. Cualquier otro campo de instancia adicional no está permitido.\n\nPor lo tanto, para declarar `regNo` dentro del record `Product`, este debe ser declarado como `static`.",
-              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
+              "explanation": "- **Hacer `regNo` estático (`static int regNo = 100;`):** permitido en `record` (los campos de clase sí son válidos), y `getRegNumber()` puede retornarlo.\n- *Reemplazar `record` por `void`*: sintaxis ilegal.\n- *Reemplazar `record` por `class`*: rompería `new Product(1111, \"Ink Bottle\")` porque `class` no genera constructor canónico automático.\n- *Quitar `= 100` o hacerlo `public`*: sigue siendo un campo de instancia prohibido.",
+              "examTrap": "Un `record` sí permite declarar campos `static`, métodos de instancia, métodos `static`, constructores compactos/canónicos e implementar interfaces; lo único prohibido en su cuerpo son campos de instancia y extender clases."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §8.10.2 Record Body",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-8.html#jls-8.10.2"
+            },
+            {
+              "label": "OpenJDK JEP 395 — Records",
+              "url": "https://openjdk.org/jeps/395"
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 7: Beyond Classes (Records)"
             }
           ]
         },
@@ -510,17 +529,36 @@
           },
           "compilerSteps": [
             {
-              "line": 1,
-              "title": "Análisis — Pregunta #7",
+              "line": 3,
+              "title": "Constantes del `enum Forecast` y su `ordinal()`",
               "javacStatus": "OK",
-              "explanation": "Esta pregunta trata sobre `Enum` en Java, específicamente sobre `ordinal()` y la sobreescritura de `toString()`."
+              "explanation": "Las constantes de `Forecast` se declaran en orden: `SUNNY` (ordinal `0`), `CLOUDY` (ordinal `1`), `RAINY` (ordinal `2`).\n\n`Forecast.SUNNY.ordinal()` devuelve **`0`** y la línea 9 imprime **`0 `** (con espacio)."
             },
             {
-              "line": 9,
-              "title": "Análisis del código",
+              "line": 5,
+              "title": "Sobrescritura de `toString()` en `enum` no afecta a `valueOf()`",
               "javacStatus": "OK",
-              "explanation": "1. `Forecast.SUNNY.ordinal()`: El ordinal de `SUNNY` (primero en la definición) es 0.\n2. `Forecast.valueOf(\"cloudy\".toUpperCase())`: Busca el enum `CLOUDY`.\n3. `toString()`: Ha sido sobreescrito en el enum para devolver siempre \"SNOWY\", independientemente de la constante.\n\nResultado: `0` y `SNOWY`.",
-              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
+              "explanation": "`Forecast` sobrescribe `toString()` para devolver siempre `\"SNOWY\"`. Sin embargo:\n- `Enum.valueOf(String)` busca por el **nombre declarado** (`name()`), NO por `toString()`.\n- `\"cloudy\".toUpperCase()` produce `\"CLOUDY\"`, que coincide con la constante `Forecast.CLOUDY`."
+            },
+            {
+              "line": 10,
+              "title": "Impresión final usando `toString()` sobrescrito",
+              "javacStatus": "OK",
+              "explanation": "`System.out.print(Forecast.CLOUDY)` invoca `toString()` sobre la constante obtenida, imprimiendo **`SNOWY`**.\n\nResultado completo en consola: **`0 SNOWY`**.",
+              "examTrap": "`name()` es `final` en `java.lang.Enum` y siempre devuelve `\"CLOUDY\"`; en cambio `toString()` sí puede sobrescribirse y es el que usa `System.out.print(...)`."
+            }
+          ],
+          "references": [
+            {
+              "label": "JDK 17 Javadoc — java.lang.Enum",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Enum.html"
+            },
+            {
+              "label": "JLS SE 17 — §8.9 Enum Classes",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-8.html#jls-8.9"
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 7: Beyond Classes (Enums)"
             }
           ]
         },
@@ -573,16 +611,35 @@
           "compilerSteps": [
             {
               "line": 1,
-              "title": "Análisis — Pregunta #11",
+              "title": "Declaración de la interfaz sellada `SInt`",
               "javacStatus": "OK",
-              "explanation": "Esta pregunta evalúa el uso de interfaces `sealed` y las restricciones de herencia."
+              "explanation": "`abstract sealed interface SInt permits Story, Art` restringe qué tipos pueden extender o implementar `SInt`: únicamente `Story` y `Art`.\n\n(Nota: `abstract` en una interfaz es redundante pero 100% válido.)"
+            },
+            {
+              "line": 2,
+              "title": "Regla de modificadores en subtipos de `sealed` (JLS §9.1.4)",
+              "javacStatus": "ERROR",
+              "explanation": "Todo subtipo permitido por una interfaz `sealed` **debe declarar obligatoriamente** uno de estos modificadores:\n- `final` (solo válido en `class`, **no** en `interface`)\n- `sealed` (y si no tiene `permits` propio, exige al menos un subtipo en el mismo archivo)\n- `non-sealed` (abre la jerarquía de nuevo)"
             },
             {
               "line": 1,
-              "title": "Análisis",
+              "title": "Evaluación de las alternativas",
               "javacStatus": "OK",
-              "explanation": "Una interfaz `sealed` permite especificar qué clases o interfaces pueden implementarla o extenderla usando la cláusula `permits`. Las subclases permitidas deben ser declaradas explícitamente como `final`, `sealed` o `non-sealed`. En este caso, `Story` y `Art` son `non-sealed`, lo que permite que otras clases las extiendan libremente.",
-              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
+              "explanation": "- **`non-sealed interface Story extends SInt {}` + `non-sealed interface Art extends SInt {}`**: ambas cumplen exactamente la regla (`non-sealed` + `extends` porque `SInt` es interfaz).\n- *`interface Story extends SInt` sin modificador*: falla por omitir `sealed`/`non-sealed`.\n- *`sealed interface Story` sin subtipos*: falla porque una interfaz `sealed` debe tener al menos una subclase/subinterfaz.\n- *`class Art implements SInt` sin modificador*: falla por no declarar `final`, `sealed` o `non-sealed`.",
+              "examTrap": "Una interfaz nunca puede marcarse `final`; por eso los únicos modificadores permitidos para una subinterfaz de una interfaz `sealed` son `sealed` o `non-sealed`."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §9.1.4 Permitted Direct Subinterfaces",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-9.html#jls-9.1.4"
+            },
+            {
+              "label": "OpenJDK JEP 409 — Sealed Classes",
+              "url": "https://openjdk.org/jeps/409"
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 7: Beyond Classes (Sealed Classes)"
             }
           ]
         },
@@ -664,11 +721,32 @@
           },
           "compilerSteps": [
             {
-              "line": 1,
-              "title": "Reglas de invocación de métodos en interfaces (Java 17)",
+              "line": 3,
+              "title": "Invocación de método `default` (`m2`) sobre una instancia",
               "javacStatus": "OK",
-              "explanation": "- **`default void m2()`:** Es un método de instancia heredado por las implementaciones; solo puede invocarse sobre una instancia (`new MyC().m2();`), nunca como `IFace.m2()`.\n- **`static void m3()`:** Los métodos `static` de una interfaz **no se heredan**; deben invocarse exclusivamente mediante el nombre de la interfaz (`IFace.m3();`), nunca sobre una referencia `myClassObj.m3()`.\n- **`private void m4()`:** Solo es visible dentro de la propia interfaz `IFace` (como helper de otros métodos `default` o `private`); no puede llamarse ni desde `IFace.m4()` ni desde `myClassObj.m4()`.",
-              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
+              "explanation": "`public default void m2()` es un método de instancia heredado por `MyC`.\n\n- **`new MyC().m2();`** compila y ejecuta perfectamente (imprime `\"m2\"`).\n- **`IFace.m2();`** falla al compilar porque un método `default` no es `static` y requiere una instancia."
+            },
+            {
+              "line": 6,
+              "title": "Invocación de método `static` (`m3`) mediante la interfaz",
+              "javacStatus": "OK",
+              "explanation": "`public static void m3()` pertenece únicamente a `IFace` y **no se hereda** en implementaciones ni referencias:\n\n- **`IFace.m3();`** compila y ejecuta perfectamente (imprime `\"m3\"`).\n- **`myClassObj.m3();`** falla al compilar (`illegal static interface method call`): los métodos `static` de interfaz solo pueden llamarse con `NombreInterfaz.metodo()`."
+            },
+            {
+              "line": 9,
+              "title": "Visibilidad `private` de `m4` dentro de la interfaz",
+              "javacStatus": "ERROR",
+              "explanation": "`private void m4()` (disponible desde Java 9) solo puede invocarse desde otros métodos `default` o `private` **dentro de la propia interfaz `IFace`**.\n\nPor eso tanto `IFace.m4();` como `myClassObj.m4();` fallan en compilación.",
+              "examTrap": "Regla de oro en interfaces Java 17: `default` → solo vía instancia; `static` → solo vía `NombreInterfaz.`; `private` → solo dentro de la misma interfaz."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §9.4 Method Declarations in Interfaces",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-9.html#jls-9.4"
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 7: Beyond Classes (Interfaces)"
             }
           ]
         },
@@ -729,10 +807,35 @@
           "compilerSteps": [
             {
               "line": 1,
-              "title": "Análisis — Pregunta #37",
+              "title": "Regla de paquete para `sealed class Doc permits WordDoc`",
               "javacStatus": "OK",
-              "explanation": "**Análisis de las respuestas correctas**\n\nEn tu código base, tienes la clase `Doc` que explícitamente permite a `WordDoc` heredar de ella:\n\n```java\npublic sealed class Doc permits WordDoc { }\n\n```\n\nPara que `WordDoc` compile correctamente, está obligada a elegir su destino en la jerarquía de herencia. Las dos respuestas marcadas representan las formas más comunes y válidas de hacerlo:\n\n#### Respuesta 1: El camino restrictivo (`final`)\n\n```java\npackage p1;\npublic final class WordDoc extends Doc {}\n\n```\n\n- **Por qué es válida:** Extiende de `Doc` (cumpliendo el contrato del `permits`) y utiliza el modificador `final`.\n- **Qué significa a nivel arquitectónico:** Le estás diciendo al compilador: *\"Soy la última pieza de esta rama\"*. Nadie más podrá crear una subclase que extienda de `WordDoc`. Cierra la jerarquía de forma segura, garantizando un control total sobre las implementaciones de `Doc`.\n\n#### Respuesta 2: El camino abierto (`non-sealed`)\n\n```java\npackage p1;\npublic non-sealed class WordDoc extends Doc {}\n\n```\n\n- **Por qué es válida:** Extiende de `Doc` y utiliza el modificador especial `non-sealed` (la única palabra clave con guion en Java).\n- **Qué significa a nivel arquitectónico:** Estás rompiendo el sello a partir de este nivel. Le indicas al compilador: *\"Yo heredo de la clase sellada Doc, pero de aquí en adelante cualquiera puede heredar de mí sin restricciones\"*. Es útil cuando necesitas una clase base controlada, pero quieres que una de sus implementaciones sea completamente extensible por otros desarrolladores.\n\n---\n\n**¿Por qué fallan las demás opciones? (Para consolidar)**\n\nPara que el aprendizaje sea completo, aquí te explico rápidamente los errores de las opciones descartadas:\n\n1. **El error de sintaxis:** `...class WordDoc permits Doc {}`\n- *Motivo:* Está invertido. `WordDoc` debe usar `extends Doc`, no `permits`.\n\n2. **Falta de modificador:** `public class WordDoc extends Doc {}`\n- *Motivo:* Falla de compilación. Si heredas de una clase `sealed`, es obligatorio poner `final`, `sealed` o `non-sealed`. No puedes dejar la clase sin modificador de herencia.\n\n3. **Falta de cláusula permits:** `public sealed class WordDoc extends Doc {}`\n- *Motivo:* Si declaras que la hija también será `sealed`, estás obligado a indicar un bloque `permits` propio (a menos que declares sus subclases en el mismo archivo, lo cual no es el caso aquí).",
-              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
+              "explanation": "`Doc` está en `package p1;` (sin un módulo nombrado en el enunciado, o cuando `permits` no cualifica otro paquete). En un módulo sin nombre o para cumplir con la estructura de `Doc.java`, todas las subclases permitidas deben vivir en el **mismo paquete `package p1;`**.\n\nAdemás, los subtipos que usan `package p1.p2;` (uno incluso con `:` en vez de `;`) quedan descartados."
+            },
+            {
+              "line": 2,
+              "title": "Modificador obligatorio en subclases de una clase `sealed`",
+              "javacStatus": "ERROR",
+              "explanation": "Toda subclase directa de una clase `sealed` debe declarar obligatoriamente **`final`**, **`sealed`** o **`non-sealed`**.\n\nPor eso `public class WordDoc extends Doc {}` (sin ninguno de esos 3 modificadores) falla al compilar."
+            },
+            {
+              "line": 2,
+              "title": "Visibilidad `public` requerida porque `Doc` es `public` / `permits`",
+              "javacStatus": "OK",
+              "explanation": "Las dos definiciones válidas y accesibles en `p1` son:\n- **`package p1; public final class WordDoc extends Doc {}`** (`final` cierra esa rama).\n- **`package p1; public non-sealed class WordDoc extends Doc {}`** (`non-sealed` permite nuevas subclases).\n\nLa opción `non-sealed abstract class WordDoc extends Doc {}` omite `public` (package-private) y en `p1` sería inconsistente con una API pública sellada.",
+              "examTrap": "Recuerda las 3 reglas de `sealed`: (1) estar en el mismo módulo (o mismo paquete en módulo sin nombre), (2) extender la clase sellada, y (3) declarar `final`, `sealed` o `non-sealed`."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §8.1.1.2 sealed, non-sealed, and final Classes",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-8.html#jls-8.1.1.2"
+            },
+            {
+              "label": "OpenJDK JEP 409 — Sealed Classes",
+              "url": "https://openjdk.org/jeps/409"
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 7: Beyond Classes (Sealed Classes)"
             }
           ]
         }

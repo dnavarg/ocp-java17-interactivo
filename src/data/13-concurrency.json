@@ -370,17 +370,42 @@
           },
           "compilerSteps": [
             {
-              "line": 1,
-              "title": "Análisis de concurrencia en `Test`",
+              "line": 2,
+              "title": "Visibilidad con `volatile` vs atomicidad con `AtomicInteger`",
               "javacStatus": "OK",
-              "explanation": "1. **Hilo `t1` (`Runnable r1`):** Lee y modifica el campo `volatile int x` de la instancia `t` (inicialmente `1`). Mientras `t.x < 3`, imprime `t1 : <valor> : ` e incrementa `t.x++`. Ejecuta exactamente 2 iteraciones (`1` y `2`).\n2. **Hilo `t2` (`Runnable r2`):** Lee y modifica `AtomicInteger xObj` (inicialmente `1`) usando `get()` y `getAndIncrement()`. También ejecuta exactamente 2 iteraciones (`1` y `2`)."
+              "explanation": "En `Test` se declaran dos contadores compartidos:\n- `volatile int x = 1;`: `volatile` garantiza que las lecturas y escrituras vayan directo a memoria principal (visibilidad entre hilos según JLS §8.3.1.4), aunque `x++` no es atómico si hubiera múltiples escritores.\n- `AtomicInteger xObj = new AtomicInteger(1);`: encapsula un `int` con operaciones atómicas CAS (*Compare-And-Swap*) mediante `get()` y `getAndIncrement()`."
+            },
+            {
+              "line": 10,
+              "title": "Traza del hilo `t1` (`Runnable r1`)",
+              "javacStatus": "OK",
+              "explanation": "Solo el hilo `t1` modifica `t.x`:\n1. **Iteración 1:** `t.x` vale `1` (`< 3` es `true`), imprime `t1 : 1 : ` e incrementa `t.x` a `2`.\n2. **Iteración 2:** `t.x` vale `2` (`< 3` es `true`), imprime `t1 : 2 : ` e incrementa `t.x` a `3`.\n3. **Fin:** `3 < 3` es `false`, el bucle termina.\n\nNo existe bucle infinito porque `t.x` sí se incrementa en cada vuelta."
+            },
+            {
+              "line": 17,
+              "title": "Traza del hilo `t2` (`Runnable r2`)",
+              "javacStatus": "OK",
+              "explanation": "Solo el hilo `t2` modifica `t.xObj`:\n1. **Iteración 1:** `t.xObj.get()` vale `1` (`< 3`), imprime `t2 : 1 : ` y `getAndIncrement()` lo sube a `2`.\n2. **Iteración 2:** `t.xObj.get()` vale `2` (`< 3`), imprime `t2 : 2 : ` y lo sube a `3`.\n3. **Fin:** `3 < 3` es `false` y el hilo `t2` termina limpiamente."
             },
             {
               "line": 24,
-              "title": "Por qué el orden es impredecible",
+              "title": "Planificación paralela y orden no determinista",
               "javacStatus": "OK",
-              "explanation": "- Aunque `volatile` garantiza visibilidad entre hilos y `AtomicInteger` garantiza operaciones atómicas individuales, **ambos hilos corren en paralelo sin sincronización entre sí**.\n- El planificador de hilos del sistema operativo decide en qué momento se intercalan `t1` y `t2`, por lo que la salida siempre contiene `t1 : 1`, `t1 : 2`, `t2 : 1` y `t2 : 2`, pero **en orden aleatorio**.",
-              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
+              "explanation": "`t1.start()` y `t2.start()` lanzan dos hilos independientes. Como no hay `join()`, `synchronized` ni barreras entre `r1` y `r2`, el *scheduler* del sistema operativo intercala sus impresiones.\n\nPor eso siempre se imprimen los 4 segmentos (`t1 : 1`, `t1 : 2`, `t2 : 1`, `t2 : 2`), pero **en orden aleatorio** (*in random order*), descartando las respuestas que asumen orden fijo, bucle infinito o excepción.",
+              "examTrap": "`Thread.start()` no garantiza que `t1` termine antes de que `t2` empiece; cualquier salida entre dos hilos sin coordinación es no determinista."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §8.3.1.4 volatile Fields",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-8.html#jls-8.3.1.4"
+            },
+            {
+              "label": "JDK 17 Javadoc — java.util.concurrent.atomic.AtomicInteger",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/concurrent/atomic/AtomicInteger.html"
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 13: Concurrency"
             }
           ]
         },
@@ -391,9 +416,7 @@
           "multiSelect": false,
           "source": "ExamTopics 1Z0-829",
           "questionEn": "Which statement is true?",
-          "code": [
-            "// Conceptual question: Java Thread lifecycle & WAITING state"
-          ],
+          "code": [],
           "options": [
             {
               "key": "A",
@@ -425,16 +448,36 @@
           "compilerSteps": [
             {
               "line": 1,
-              "title": "Análisis — Pregunta #2",
+              "title": "Estados `WAITING` y `TIMED_WAITING` en `Thread.State`",
               "javacStatus": "OK",
-              "explanation": "Esta pregunta evalúa el conocimiento sobre los estados de los hilos en Java."
+              "explanation": "Un hilo entra en `WAITING` cuando llama a `Object.wait()`, `Thread.join()` sin timeout o `LockSupport.park()`. Mientras espera, queda suspendido fuera de la cola de ejecución:\n- **No consume ciclos de CPU** mientras permanece bloqueado.\n- Al recibir `notify()`/`notifyAll()` o expirar un `TIMED_WAITING`, regresa al estado **`RUNNABLE`** (nunca a `TERMINATED` ni lanza `IllegalStateException`)."
             },
             {
               "line": 1,
-              "title": "Análisis de las opciones",
+              "title": "Obligación de manejar `InterruptedException`",
               "javacStatus": "OK",
-              "explanation": "- **A. Incorrecto:** Si un hilo en estado `WAITING` (por ejemplo, después de llamar a `object.wait()`) es notificado, pasa a estado `BLOCKED` si necesita adquirir el monitor del objeto, o `RUNNABLE` si no. No se lanza una `IllegalStateException` al moverse a `RUNNABLE`.\n- **B. Incorrecto:** Un hilo en estado `WAITING` o `TIMED_WAITING` no consume ciclos de CPU; está suspendido por la JVM.\n- **C. Incorrecto:** Al expirar un tiempo de espera (`TIMED_WAITING`), el hilo vuelve a ser `RUNNABLE` (o `BLOCKED` si debe adquirir un monitor), no `TERMINATED`.\n- **D. Correcto:** Los métodos que ponen a un hilo en estado de espera, como `Object.wait()`, `Thread.sleep()` o `Thread.join()`, declaran explícitamente que pueden lanzar `InterruptedException`, por lo que el programador está obligado a manejarla (mediante `try-catch` o `throws`).",
-              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
+              "explanation": "Los métodos bloqueantes estándar (`wait()`, `join()`, `sleep()`) declaran `throws InterruptedException` (excepción *checked*).\n\nEsto obliga al programador a capturarla (`catch (InterruptedException e)`) o propagarla (`throws InterruptedException`), porque otro hilo puede interrumpir la espera llamando a `thread.interrupt()`."
+            },
+            {
+              "line": 1,
+              "title": "Descarte de los distractores",
+              "javacStatus": "OK",
+              "explanation": "- *IllegalStateException al pasar a runnable*: falso; `IllegalThreadStateException` ocurre al llamar `start()` dos veces sobre el mismo hilo, no al despertar de `WAITING`.\n- *Consume ciclos de CPU*: falso; el estado `WAITING` libera la CPU hasta ser notificado.\n- *Tras timed wait pasa a terminated*: falso; vuelve a `RUNNABLE` para competir por CPU y terminar su método `run()`.",
+              "examTrap": "Distingue entre *busy-waiting* (bucle `while` activo que sí consume CPU) y `WAITING` / `TIMED_WAITING` (hilo suspendido que libera la CPU y debe contemplar `InterruptedException`)."
+            }
+          ],
+          "theoretical": true,
+          "references": [
+            {
+              "label": "JDK 17 Javadoc — Thread.State",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Thread.State.html"
+            },
+            {
+              "label": "JDK 17 Javadoc — InterruptedException",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/InterruptedException.html"
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 13: Concurrency"
             }
           ]
         },
@@ -483,16 +526,31 @@
           "compilerSteps": [
             {
               "line": 1,
-              "title": "Análisis — Pregunta #13",
+              "title": "Concatenación con `Stream.concat(s1, s2)`",
               "javacStatus": "OK",
-              "explanation": "Esta pregunta evalúa el comportamiento de Streams paralelos y operaciones no deterministas."
+              "explanation": "`s1` aporta `[\"A\", \"B\", \"C\", \"B\"]` y `s2` aporta `[\"A\", \"D\", \"E\"]`. `Stream.concat(s1, s2)` une ambos en un solo stream de 7 elementos con duplicados (`\"A\"` y `\"B\"` repetidos)."
             },
             {
               "line": 3,
-              "title": "Análisis del código",
+              "title": "Eliminación de duplicados con `.parallel().distinct()`",
               "javacStatus": "OK",
-              "explanation": "1. `Stream.concat(s1, s2)` combina los streams.\n2. `distinct()` elimina duplicados (\"A\", \"B\", \"C\", \"D\", \"E\").\n3. `parallel()` indica que el procesamiento puede ser paralelo.\n4. `forEach` en un stream paralelo no garantiza un orden específico de ejecución, por lo que el resultado (aunque contendrá todos los elementos únicos) es impredecible en orden.",
-              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
+              "explanation": "`.parallel()` convierte el stream en paralelo. Aunque `distinct()` en paralelo tiene un costo adicional de coordinación, sigue garantizando que **ningún duplicado sobreviva**, dejando exactamente los 5 elementos únicos: `A`, `B`, `C`, `D`, `E`."
+            },
+            {
+              "line": 3,
+              "title": "Efecto de `.forEach(...)` en streams paralelos",
+              "javacStatus": "OK",
+              "explanation": "`.forEach(...)` (a diferencia de `.forEachOrdered(...)`) **no respeta el orden de encuentro** en un stream paralelo.\n\nPor eso se imprimen los 5 caracteres únicos (`ABCDE`), pero en un **orden impredecible** (por ejemplo `CABDE` o `DEABC`).",
+              "examTrap": "Si el examen preguntara por `.forEachOrdered(...)`, el orden sí sería garantizado (`ABCDE`); con `.forEach(...)` sobre un stream `.parallel()`, el orden nunca está garantizado."
+            }
+          ],
+          "references": [
+            {
+              "label": "JDK 17 Javadoc — Stream.concat, distinct & forEach",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/stream/Stream.html#forEach(java.util.function.Consumer)"
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 13: Concurrency (Parallel Streams)"
             }
           ]
         },
@@ -503,10 +561,7 @@
           "multiSelect": false,
           "source": "ExamTopics 1Z0-829",
           "questionEn": "Which statement is true?",
-          "code": [
-            "// Conceptual java.util.concurrent.locks.Lock question:",
-            "// void lock() vs boolean tryLock()"
-          ],
+          "code": [],
           "options": [
             {
               "key": "A",
@@ -539,16 +594,32 @@
           "compilerSteps": [
             {
               "line": 1,
-              "title": "Análisis — Pregunta #29",
+              "title": "Contrato de `Lock.lock()` (retorno `void`, bloqueante)",
               "javacStatus": "OK",
-              "explanation": "Esta pregunta compara los métodos de adquisición de bloqueos en la API de concurrencia de Java (`java.util.concurrent.locks`)."
+              "explanation": "En `java.util.concurrent.locks.Lock`:\n- Firma: **`void lock()`** — **no retorna `boolean`**.\n- Si el lock está ocupado por otro hilo, el hilo actual **espera bloqueado** hasta adquirirlo."
             },
             {
-              "line": 2,
-              "title": "Análisis",
+              "line": 1,
+              "title": "Contrato de `Lock.tryLock()` (retorno `boolean`, no bloqueante)",
               "javacStatus": "OK",
-              "explanation": "- El método `lock()` de la interfaz `Lock` adquiere el bloqueo de forma síncrona. Si el bloqueo no está disponible, el hilo actual se suspende (se bloquea) hasta que pueda adquirirlo. No devuelve ningún valor.\n- El método `tryLock()` intenta adquirir el bloqueo de forma no bloqueante. Devuelve un valor booleano **inmediatamente**: `true` si el bloqueo fue adquirido con éxito, o `false` si el bloqueo ya está en uso por otro hilo, sin suspender el hilo actual.",
-              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
+              "explanation": "- Firma: **`boolean tryLock()`**.\n- Intenta adquirir el lock **de inmediato sin esperar**:\n  - Retorna **`true`** si logró adquirirlo.\n  - Retorna **`false`** inmediatamente si otro hilo ya lo posee."
+            },
+            {
+              "line": 1,
+              "title": "Por qué las otras afirmaciones son falsas",
+              "javacStatus": "OK",
+              "explanation": "- Las dos opciones sobre `lock()` fallan porque `lock()` retorna `void`, nunca `boolean`.\n- La otra opción sobre `tryLock()` afirma que *espera* si no lo adquiere, lo cual solo ocurre en `lock()` o cuando vence un timeout en `tryLock(long, TimeUnit)`.\n\nCorrecta: **`The tryLock() method returns a boolean indicator immediately regardless if it has or has not managed to acquire the lock.`**",
+              "examTrap": "Si usas `tryLock()` recuerda liberar el lock con `unlock()` en un bloque `finally` **únicamente** dentro del `if (lock.tryLock())`, ya que llamar `unlock()` sin poseer el lock lanza `IllegalMonitorStateException`."
+            }
+          ],
+          "theoretical": true,
+          "references": [
+            {
+              "label": "JDK 17 Javadoc — java.util.concurrent.locks.Lock",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/concurrent/locks/Lock.html"
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 13: Concurrency (Lock Framework)"
             }
           ]
         },
@@ -624,17 +695,32 @@
           },
           "compilerSteps": [
             {
-              "line": 1,
-              "title": "Análisis — Pregunta #30",
+              "line": 2,
+              "title": "Colección `Set<Callable<String>> workers` con 3 tareas",
               "javacStatus": "OK",
-              "explanation": "Esta pregunta analiza la diferencia de uso entre `invokeAll` e `invokeAny` dentro de un `ExecutorService`."
+              "explanation": "Se crea un `ExecutorService` de un hilo (`Executors.newSingleThreadExecutor()`) y un `Set<Callable<String>>` llamado **`workers`** con 3 instancias anónimas de `Callable<String>`."
             },
             {
-              "line": 9,
-              "title": "Análisis del código",
+              "line": 3,
+              "title": "`submit()` vs `invokeAny()` vs `invokeAll()`",
               "javacStatus": "OK",
-              "explanation": "Se requiere ejecutar y obtener el resultado de **todas** las tareas de tipo `Callable` que están almacenadas en el conjunto `workers`.\n\n- El método `invokeAll(workers)` ejecuta todas las tareas suministradas y devuelve una lista de objetos `Future` que contienen los resultados cuando se completan todas las tareas.\n- El método `invokeAny(workers)` solo ejecuta las tareas hasta que una de ellas se completa con éxito, devolviendo el resultado de esa única tarea y cancelando las demás.\n\nPor lo tanto, la opción correcta para invocar y recuperar los resultados de todas las tareas es usando `invokeAll()`.",
-              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
+              "explanation": "- **`submit(...)`**: acepta un único `Callable` o `Runnable` (no una `Collection`), y además los distractores usan una variable inexistente `cThreads`.\n- **`invokeAny(Collection)`**: ejecuta las tareas y devuelve únicamente el resultado `String` de **una** tarea completada (no devuelve `List<Future<String>>`).\n- **`invokeAll(Collection)`**: ejecuta **todas** las tareas de `workers`, espera a que todas terminen y devuelve `List<Future<String>>`."
+            },
+            {
+              "line": 13,
+              "title": "Iteración sobre `List<Future<String>>`",
+              "javacStatus": "OK",
+              "explanation": "Al ejecutar:\n```java\nList<Future<String>> futures = executorService.invokeAll(workers);\nfor (Future<String> future : futures) {\n    System.out.println(future.get());\n}\n```\nSe invocan las 3 tareas de `workers` y se imprimen sus valores (`1`, `2`, `3` según el orden de iteración del `HashSet`).",
+              "examTrap": "`invokeAll` e `invokeAny` son métodos **síncronos** (bloqueantes) sobre el hilo llamador, a diferencia de `submit()`, que devuelve un `Future` inmediatamente."
+            }
+          ],
+          "references": [
+            {
+              "label": "JDK 17 Javadoc — ExecutorService.invokeAll(Collection)",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/concurrent/ExecutorService.html#invokeAll(java.util.Collection)"
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 13: Concurrency (ExecutorService)"
             }
           ]
         }

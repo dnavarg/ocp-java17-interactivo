@@ -278,16 +278,35 @@
           "compilerSteps": [
             {
               "line": 1,
-              "title": "Análisis — Pregunta #16",
+              "title": "Cómo se instancia `java.io.Console` en Java",
               "javacStatus": "OK",
-              "explanation": "Esta pregunta trata sobre cómo obtener una instancia de `java.io.Console`."
+              "explanation": "La clase `java.io.Console` tiene un **constructor `private`** (`Console()`), por lo que es imposible hacer `new Console(...)` desde código de usuario.\n\nTampoco existe ningún método `Console.getInstance()` en la API estándar."
             },
             {
-              "line": 5,
-              "title": "Análisis",
+              "line": 2,
+              "title": "El método de fábrica `System.console()`",
               "javacStatus": "OK",
-              "explanation": "En Java, la única forma estandarizada de obtener el objeto `Console` asociado a la consola del sistema (si existe) es a través del método estático `System.console()`. No se puede instanciar directamente usando `new`.",
-              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
+              "explanation": "La única forma oficial de obtener el objeto `Console` asociado a la JVM actual es invocar el método estático sin argumentos **`System.console()`**.\n\nNo existe sobrecarga `System.console(InputStream)`."
+            },
+            {
+              "line": 3,
+              "title": "Comportamiento en entornos sin terminal interactiva (TTY)",
+              "javacStatus": "OK",
+              "explanation": "`System.console()` devuelve la instancia única de `Console` cuando hay un dispositivo de consola conectado; si la entrada/salida está redirigida (como en IDEs o sandboxes web), devuelve **`null`**.\n\nEn este fragmento, `Console console = System.console();` es la línea requerida en `line n1`.",
+              "examTrap": "En el examen OCP siempre debes verificar `if (console != null)` antes de llamar a `console.readLine()`, ya que `System.console()` puede devolver `null`."
+            }
+          ],
+          "references": [
+            {
+              "label": "JDK 17 Javadoc — java.lang.System.console()",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/System.html#console()"
+            },
+            {
+              "label": "JDK 17 Javadoc — java.io.Console",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/io/Console.html"
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 14: I/O (Interacting with Users)"
             }
           ]
         },
@@ -356,10 +375,31 @@
           "compilerSteps": [
             {
               "line": 1,
-              "title": "El peligro de `out.write(buffer)` sin especificar `count`",
+              "title": "Buffer fijo de 8 caracteres y archivo de 10 caracteres",
               "javacStatus": "OK",
-              "explanation": "El archivo `in.txt` tiene 10 caracteres (`0123456789`) y el `buffer` tiene tamaño **8**:\n\n1. **Primera lectura (`in.read(buffer)`):**\n- Lee 8 caracteres (`count = 8`).\n- `buffer` queda como `['0','1','2','3','4','5','6','7']`.\n- `out.write(buffer)` escribe los 8 caracteres → `\"01234567\"`.\n2. **Segunda lectura (`in.read(buffer)`):**\n- Solo quedan 2 caracteres (`'8'` y `'9'`), así que `count = 2`.\n- `read` sobrescribe únicamente las posiciones `0` y `1` del arreglo: `['8','9','2','3','4','5','6','7']`.\n- Las posiciones `2..7` **conservan los datos residuales** de la iteración anterior (`234567`).\n- Como se llama a `out.write(buffer)` en vez de `out.write(buffer, 0, count)`, escribe los 8 caracteres completos → `\"89234567\"`.\n\nResultado final en `out.txt`: **`0123456789234567`**.",
-              "examTrap": "Siempre usa `out.write(buffer, 0, count)` al copiar streams con buffers reutilizables."
+              "explanation": "Se reserva `char[] buffer = new char[8];` y `in.txt` contiene 10 caracteres: `0123456789`.\n\nRecuerda que `in.read(buffer)` sobrescribe desde el índice `0` únicamente los `count` caracteres leídos, **sin limpiar el resto del arreglo**."
+            },
+            {
+              "line": 5,
+              "title": "Iteración 1 del `while`: `count = 8`",
+              "javacStatus": "OK",
+              "explanation": "- `in.read(buffer)` lee los primeros 8 caracteres → `count = 8`.\n- `buffer` queda como `['0','1','2','3','4','5','6','7']`.\n- `out.write(buffer)` escribe los 8 caracteres completos → contenido actual de `out.txt`: **`01234567`**."
+            },
+            {
+              "line": 6,
+              "title": "Iteración 2 del `while`: `count = 2` y bug al escribir todo el `buffer`",
+              "javacStatus": "OK",
+              "explanation": "- Solo quedan `'8'` y `'9'` en `in.txt` → `in.read(buffer)` devuelve `count = 2`.\n- Solo se sobrescriben `buffer[0]` y `buffer[1]`; las posiciones `2..7` **conservan `234567`** (`['8','9','2','3','4','5','6','7']`).\n- Al llamar a `out.write(buffer)` en vez de `out.write(buffer, 0, count)`, se escriben los 8 caracteres: `\"89234567\"`.\n\nContenido final de `out.txt`: **`0123456789234567`**.",
+              "examTrap": "Para copiar archivos con un buffer reutilizable en Java I/O siempre debe usarse `out.write(buffer, 0, count)`."
+            }
+          ],
+          "references": [
+            {
+              "label": "JDK 17 Javadoc — Reader.read(char[]) & Writer.write(char[], int, int)",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/io/Writer.html#write(char%5B%5D,int,int)"
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 14: I/O"
             }
           ]
         },
@@ -422,11 +462,32 @@
           },
           "compilerSteps": [
             {
-              "line": 1,
-              "title": "Análisis de `Files.lines()` y `Files.readAllLines()`",
+              "line": 3,
+              "title": "Lectura lazy con `Files.lines(p)` y `Collectors.joining(\"-\")`",
               "javacStatus": "OK",
-              "explanation": "1. `Files.lines(p)` abre un `Stream<String>` con las 3 líneas del archivo (`\"text1\"`, `\"text2\"`, `\"text3\"`).\n2. `Collectors.joining(\"-\")` las une e imprime **`text1-text2-text3`**.\n3. Luego `Files.readAllLines(p)` devuelve una `List<String>` de tamaño **3** (índices válidos: `0`, `1` y `2`).\n4. Al llamar a `.get(3)`, se lanza **`IndexOutOfBoundsException`** (una `RuntimeException` no capturada por `catch (IOException ex)`).",
-              "examTrap": "Recuerda que `Files.lines(p)` devuelve `Stream<String>` y `Files.readAllLines(p)` devuelve `List<String>` con índice base 0 (el índice `3` queda fuera de rango en 3 líneas)."
+              "explanation": "El archivo `data.txt` contiene 3 líneas (`text1`, `text2`, `text3`).\n\n`Files.lines(p)` abre un `Stream<String>` con esas 3 líneas, y `lines.collect(Collectors.joining(\"-\"))` las une con guiones e imprime **`text1-text2-text3`** en la línea 5."
+            },
+            {
+              "line": 6,
+              "title": "`Files.readAllLines(p).get(3)` lanza `IndexOutOfBoundsException`",
+              "javacStatus": "RUNTIME",
+              "explanation": "`Files.readAllLines(p)` carga todas las líneas en una `List<String>` de tamaño **3**:\n- Índice `0` → `\"text1\"`\n- Índice `1` → `\"text2\"`\n- Índice `2` → `\"text3\"`\n\nComo los índices son base 0, `.get(3)` intenta acceder a un 4º elemento inexistente y lanza **`java.lang.IndexOutOfBoundsException`**."
+            },
+            {
+              "line": 8,
+              "title": "Por qué `catch (IOException ex)` no la captura",
+              "javacStatus": "RUNTIME",
+              "explanation": "`IndexOutOfBoundsException` hereda de `RuntimeException` (unchecked), no de `IOException`.\n\nPor eso escapa del `try/catch` y termina imprimiendo `text1-text2-text3` seguido de `IndexOutOfBoundsException`.",
+              "examTrap": "Diferencia clave del examen: `Files.lines(p)` devuelve `Stream<String>` (lazy, ideal para archivos grandes, conviene cerrarlo en try-with-resources), mientras que `Files.readAllLines(p)` devuelve `List<String>` completo en memoria."
+            }
+          ],
+          "references": [
+            {
+              "label": "JDK 17 Javadoc — Files.lines & Files.readAllLines",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/file/Files.html#lines(java.nio.file.Path)"
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 14: I/O & NIO.2"
             }
           ]
         },
@@ -542,23 +603,32 @@
           },
           "compilerSteps": [
             {
-              "line": 1,
-              "title": "Análisis del código",
+              "line": 3,
+              "title": "Modificadores `static` y `transient` en `Product`",
               "javacStatus": "OK",
-              "explanation": "`Product` implementa `Serializable` y tiene:\n- `averagePrice` — campo `static`, no se serializa\n- `description` — campo de instancia, se serializa\n- `price` — campo `transient`, no se serializa (su valor tras la deserialización será `0.0f` para `float`)\n\nEl método `readObject` está declarado como `public` (no como `private`)."
+              "explanation": "`Product` implementa `Serializable` con 3 campos:\n- `private static float averagePrice = 2.99f;` → **`static` no se serializa** (pertenece a la clase).\n- `private String description;` → **sí se serializa** (`\"Cookie\"`).\n- `private transient float price;` → **`transient` no se serializa** (al deserializar toma valor por defecto `0.0f`)."
             },
             {
-              "line": 12,
-              "title": "La trampa del método readObject",
+              "line": 10,
+              "title": "La trampa de `public void readObject(...)`",
               "javacStatus": "OK",
-              "explanation": "Para que el mecanismo de serialización invoque automáticamente un método `readObject` personalizado, este **debe ser declarado como `private`**. Al ser `public`, la JVM no lo reconoce como el método de serialización personalizado, por lo que **no es invocado** durante la deserialización."
+              "explanation": "Para que `ObjectInputStream` invoque un método de deserialización personalizado, su firma exacta debe ser **`private void readObject(ObjectInputStream in)`**.\n\nAl estar declarado como **`public`** en la línea 10, la JVM **lo ignora por completo** y ejecuta la deserialización estándar por defecto, por lo que `price = averagePrice;` nunca se ejecuta."
             },
             {
-              "line": 23,
-              "title": "Consecuencia",
+              "line": 28,
+              "title": "Valores tras deserializar e impresión de `toString()`",
               "javacStatus": "OK",
-              "explanation": "- `description` se restaura correctamente desde el stream → `\"Cookie\"`\n- `price` es `transient`, por lo que queda en `0.0f` (valor por defecto de `float`)\n- `averagePrice` es `static` y vale `2.99f`\n\nResultado de `toString()`: `Cookie 0.0 2.99`",
-              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
+              "explanation": "Tras `p = (Product) in.readObject();`:\n- `description` = `\"Cookie\"` (restaurado del stream)\n- `price` = `0.0f` (`transient` reiniciado a valor por defecto)\n- `averagePrice` = `2.99f` (campo `static` actual en la clase)\n\n`toString()` imprime: **`Cookie 0.0 2.99`**.",
+              "examTrap": "En serialización personalizada de Java (`writeObject` / `readObject` / `readResolve`), la firma exige exactamente `private` en `readObject` y `writeObject`; cambiar `private` por `public` hace que sean ignorados silenciosamente."
+            }
+          ],
+          "references": [
+            {
+              "label": "JDK 17 Javadoc — java.io.Serializable (readObject contract)",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/io/Serializable.html"
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 14: I/O (Serializing Data)"
             }
           ]
         },
@@ -658,23 +728,32 @@
           },
           "compilerSteps": [
             {
-              "line": 1,
-              "title": "Análisis del código",
+              "line": 7,
+              "title": "`LuxuryCar` hereda `Serializable` y `toString()` funciona vía polimorfismo",
               "javacStatus": "OK",
-              "explanation": "`Car` implementa `Serializable`. `LuxuryCar` extiende `Car` sin implementar `Serializable` explícitamente, pero **hereda la capacidad de serialización** de su superclase."
-            },
-            {
-              "line": 9,
-              "title": "¿Qué ocurre durante la serialización/deserialización?",
-              "javacStatus": "OK",
-              "explanation": "1. Al serializar un `LuxuryCar`, tanto los campos de `Car` (`name`) como los de `LuxuryCar` (`flag_HHC`) se escriben en el stream.\n2. Durante la deserialización, como `Car` es `Serializable`, el primer constructor no-serializable invocado es el de `Object` (sin argumentos).\n3. Los campos se restauran desde el stream: `name = \"Wagon\"`, `flag_HHC = 200`."
+              "explanation": "- `Car` implementa `Serializable`, por lo que `LuxuryCar extends Car` **ya es serializable** automáticamente (no hace falta reimplementar `Serializable` ni `AutoCloseable` en `line n1`).\n- En `line n3`, `(Car)(ois.readObject())` devuelve un objeto `LuxuryCar` en tiempo de ejecución; al imprimirlo, el polimorfismo llama a `LuxuryCar.toString()` → `\"Wagon : 200\"`."
             },
             {
               "line": 18,
-              "title": "Sobre try-with-resources y el flujo",
+              "title": "Error de compilación: excepciones *checked* no manejadas en `main`",
+              "javacStatus": "ERROR",
+              "explanation": "El método `main` de la línea 18 **no tiene `throws` ni `catch`**.\n\nSin embargo, dentro del `try-with-resources`:\n- `FileOutputStream` / `ObjectOutputStream` / `close()` lanzan **`IOException`** (*checked*).\n- `ois.readObject()` lanza **`IOException`** y **`ClassNotFoundException`** (*checked*).\n\nPor eso el código no compila tal como está."
+            },
+            {
+              "line": 23,
+              "title": "Corrección en `line n2` y descarte de las demás opciones",
               "javacStatus": "OK",
-              "explanation": "Ambos streams (`ObjectOutputStream` y `ObjectInputStream`) se abren al mismo archivo en el mismo bloque `try`. El `ObjectOutputStream` escribe el objeto y, aunque ambos streams están abiertos simultáneamente, el `writeObject` precede al `readObject`, por lo que la lectura puede recuperar el dato correctamente.\n\nResultado: `Wagon:200`",
-              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
+              "explanation": "- **Agregar `throws IOException, ClassNotFoundException` en `line n2`**: satisface todas las excepciones *checked* y permite compilar y ejecutar imprimiendo **`Wagon : 200`**.\n- *Agregar `ClassCastException`*: es *unchecked* y no cubre `ClassNotFoundException`.\n- *Reemplazar `readObject()` por `readLine()`*: `ObjectInputStream` no tiene `readLine()` para deserializar objetos (y además está deprecado).",
+              "examTrap": "`ObjectInputStream.readObject()` siempre declara `throws IOException, ClassNotFoundException` — en el examen OCP suelen omitir `ClassNotFoundException` en `main` o `catch`."
+            }
+          ],
+          "references": [
+            {
+              "label": "JDK 17 Javadoc — ObjectInputStream.readObject()",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/io/ObjectInputStream.html#readObject()"
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 14: I/O (Deserialization)"
             }
           ]
         },
@@ -799,17 +878,32 @@
           },
           "compilerSteps": [
             {
-              "line": 1,
-              "title": "Análisis del código",
+              "line": 24,
+              "title": "Instanciación de `new Game(\"Chess\", 2)`",
               "javacStatus": "OK",
-              "explanation": "- `Software` implementa `Serializable` y su constructor imprime `\"Software \"`.\n- `Game` extiende `Software` (hereda la serialización) y su constructor imprime `\"Game \"`."
+              "explanation": "`Software` implementa `Serializable`, y `Game extends Software` hereda esa serialización.\n\nAl crear `Software s = new Game(\"Chess\", 2);`:\n1. `super(\"Chess\")` ejecuta el constructor de `Software` → imprime **`Software `**.\n2. El constructor de `Game` imprime **`Game `**."
             },
             {
-              "line": 24,
-              "title": "Ejecución paso a paso",
+              "line": 26,
+              "title": "Serialización y deserialización (¿se llaman los constructores al deserializar?)",
               "javacStatus": "OK",
-              "explanation": "1. `new Game(\"Chess\", 2)` invoca al constructor de `Software` (que imprime `\"Software \"`) y luego al de `Game` (que imprime `\"Game \"`).\n2. La serialización del objeto `Game` es exitosa porque `Game` hereda la interfaz `Serializable` de `Software`.\n3. Durante la deserialización:\n- El primer constructor de clase no serializable en la jerarquía es el de `Object`, que se invoca sin argumentos.\n- Los constructores de `Software` y `Game` **no se invocan** durante la deserialización.\n- Los campos `title` y `players` se restauran mediante reflexión desde el stream.\n4. `s.toString()` ejecuta el `toString()` de `Game`, que llama a `super.toString()` (el de `Object`, que devuelve algo como `Game@hash`) y concatena `\" \" + players`.\n\nResultado: Se imprime `\"Software \"` (con salto de línea), `\"Game \"` (sin salto), y luego la representación del objeto deserializado.",
-              "examTrap": "Prueba este código en el sandbox Java 17 y modifica líneas para confirmar cómo reacciona javac."
+              "explanation": "Al escribir (`out.writeObject(s)`) y leer (`in.readObject()`):\n- Como **`Software` (la superclase) SÍ implementa `Serializable`**, la JVM **NO invoca ningún constructor** de `Software` ni de `Game` durante la deserialización.\n- Todos los campos (`title = \"Chess\"` y `players = 2`) se restauran directamente desde el stream binario."
+            },
+            {
+              "line": 35,
+              "title": "Impresión final de `s` (`toString()` polimórfico)",
+              "javacStatus": "OK",
+              "explanation": "`System.out.println(s)` invoca `Game.toString()`, que devuelve `\"Chess 2\"`.\n\nSalida total en consola: **`Software Game Chess 2`**.",
+              "examTrap": "Solo cuando la superclase **NO** implementa `Serializable` es cuando la JVM llama al constructor sin argumentos de esa primera superclase no-serializable durante `readObject()` (y reinicia sus campos)."
+            }
+          ],
+          "references": [
+            {
+              "label": "JDK 17 Javadoc — ObjectInputStream & Serializable Constructor Rules",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/io/ObjectInputStream.html"
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 14: I/O (Serialization Inheritance)"
             }
           ]
         }

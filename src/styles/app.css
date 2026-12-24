@@ -2048,3 +2048,56 @@ progress {
   gap: 0.6rem;
   flex-wrap: wrap;
 }
+
+
+/* Theoretical Question Layout & References Box */
+.middle-split.is-single-col {
+  grid-template-columns: 1fr;
+}
+
+.compiler-body.is-conceptual {
+  grid-template-columns: 1fr;
+}
+
+.references-box {
+  margin-top: 1rem;
+  padding: 0.85rem 1rem;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background-color: var(--surface-subtle);
+}
+
+.references-title {
+  margin: 0 0 0.45rem;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.references-list {
+  margin: 0;
+  padding-left: 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.85rem;
+}
+
+.reference-link {
+  color: var(--brand);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.reference-link:hover {
+  text-decoration: underline;
+}
+
+.reference-text {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.reference-note {
+  color: var(--text-muted);
+}
