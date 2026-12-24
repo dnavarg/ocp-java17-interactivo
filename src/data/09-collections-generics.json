@@ -59,16 +59,57 @@
           },
           "compilerSteps": [
             {
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): firma con *upper bound* (`? extends`) y *lower bound* (`? super`)",
+              "javacStatus": "OK",
+              "explanation": "Los parámetros siguen el principio **PECS** (*Producer Extends, Consumer Super*):\n- `nums` (`List<? extends Number>`): puede ser `List<Number>`, `List<Integer>`, `List<Double>`, etc.\n- `dest` (`List<? super Integer>`): puede ser `List<Integer>`, `List<Number>` o `List<Object>`."
+            },
+            {
+              "line": 3,
+              "title": "Fase 1 (`javac 17`): lectura segura desde `? extends Number`",
+              "javacStatus": "OK",
+              "explanation": "`Number n = nums.get(0);` compila correctamente porque cualquier elemento dentro de una lista `? extends Number` es garantizadamente un `Number` (o subtipo de `Number`)."
+            },
+            {
               "line": 4,
-              "title": "add en ? extends",
+              "title": "Fase 1 (`javac 17`): error al insertar en `? extends Number`",
               "javacStatus": "ERROR",
-              "explanation": "No puedes insertar en ? extends."
+              "explanation": "`nums.add(10);` **no compila**.\n\n`nums` podría apuntar en tiempo de ejecución a un `List<Double>`; insertar un `Integer` (`10`) rompería la seguridad de tipos. `javac 17` lo bloquea con:\n`incompatible types: int cannot be converted to CAP#1 (where CAP#1 extends Number from capture of ? extends Number)`.\n\nSolo se permite `nums.add(null)`.",
+              "examTrap": "Una lista `List<? extends Number>` es **lógicamente inmutable para inserciones** (salvo `null`), aunque `add` exista en la interfaz `List`."
+            },
+            {
+              "line": 5,
+              "title": "Fase 1 (`javac 17`): escritura segura en `? super Integer`",
+              "javacStatus": "OK",
+              "explanation": "`dest.add(10);` compila limpiamente.\n\nSea `dest` un `List<Integer>`, `List<Number>` o `List<Object>`, cualquiera de ellos puede almacenar un `Integer` (por *autoboxing* de `10`)."
             },
             {
               "line": 6,
-              "title": "get de ? super como Integer",
+              "title": "Fase 1 (`javac 17`): error al leer `? super Integer` como `Integer`",
               "javacStatus": "ERROR",
-              "explanation": "dest.get(0) retorna Object, no Integer."
+              "explanation": "`Integer x = dest.get(0);` **no compila**.\n\nComo `dest` podría ser `List<Object>`, el compilador solo garantiza que `dest.get(0)` es un `Object` (el único supertipo común garantizado).\n\nError exacto de `javac 17`:\n`incompatible types: CAP#1 cannot be converted to Integer (where CAP#1 extends Object super Integer)`."
+            },
+            {
+              "line": 4,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "ERROR",
+              "explanation": "Fallan al compilar las **líneas 4 y 6**.\n\n| Operación | `List<? extends Number>` | `List<? super Integer>` |\n| --- | --- | --- |\n| Leer | Como `Number` (línea 3: OK) | Solo como `Object` (línea 6: **ERROR**) |\n| Escribir (`10`) | Prohibido (línea 4: **ERROR**) | Permitido `Integer` (línea 5: OK) |\n\n- **Solo línea 4 / Solo línea 6:** cada uno omite el otro error de *wildcard*.\n- **Líneas 3 y 5:** son justamente las dos operaciones válidas según PECS."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 §4.5.1 — Type Arguments of Parameterized Types (Wildcards)",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-4.html#jls-4.5.1",
+              "note": "Reglas de captura de wildcards (? extends y ? super) y seguridad de tipos."
+            },
+            {
+              "label": "Oracle Java Tutorials — Wildcards (Upper & Lower Bounded)",
+              "url": "https://docs.oracle.com/javase/tutorial/java/generics/wildcards.html",
+              "note": "Guía oficial sobre cuándo usar extends vs super."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 9: Collections and Generics",
+              "note": "Wildcards con límites superiores e inferiores."
             }
           ]
         },
@@ -120,16 +161,51 @@
           },
           "compilerSteps": [
             {
-              "line": 4,
-              "title": "Arrays.asList().set()",
+              "line": 2,
+              "title": "Fase 1 (`javac 17`) y Fase 2 (JVM): `Arrays.asList(arr)` (tamaño fijo, mutable)",
               "javacStatus": "OK",
-              "explanation": "Modifica el array subyacente."
+              "explanation": "`Arrays.asList(arr)` crea una vista de lista **respaldada por el array `arr`**.\n- Tamaño fijo: `add()` y `remove()` lanzan `UnsupportedOperationException`.\n- Sí permite `set(index, element)` y acepta `null`."
+            },
+            {
+              "line": 3,
+              "title": "Fase 1 (`javac 17`) y Fase 2 (JVM): `List.of(arr)` (inmutable)",
+              "javacStatus": "OK",
+              "explanation": "`List.of(arr)` crea una **colección inmutable** (Java 9+).\n- No respaldada por `arr`.\n- Prohíbe `add`, `remove`, `set` y elementos `null` (en `List.of(null)` lanza `NullPointerException`)."
+            },
+            {
+              "line": 4,
+              "title": "Fase 2 (JVM): `l1.set(0, \"z\")` sobre `Arrays.asList`",
+              "javacStatus": "OK",
+              "explanation": "`l1.set(0, \"z\")` tiene éxito: reemplaza `\"a\"` por `\"z\"` tanto en `l1` como en `arr[0]`."
             },
             {
               "line": 5,
-              "title": "List.of().set()",
+              "title": "Fase 2 (JVM): `l2.set(0, \"z\")` lanza `UnsupportedOperationException`",
               "javacStatus": "RUNTIME",
-              "explanation": "Lanza UnsupportedOperationException."
+              "explanation": "`javac 17` permite la llamada porque `set` pertenece a la interfaz `List<String>`.\n\nEn tiempo de ejecución, `ImmutableCollections$AbstractImmutableList.set` lanza **`UnsupportedOperationException`**.",
+              "examTrap": "Tabla clave para el 1Z0-829:\n- `Arrays.asList(...)`: `set()` **sí**, `add()`/`remove()` **no**, `null` **sí**.\n- `List.of(...)` y `List.copyOf(...)`: `set()` **no**, `add()`/`remove()` **no**, `null` **no** (`NullPointerException`)."
+            },
+            {
+              "line": 5,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "RUNTIME",
+              "explanation": "La **línea 5 lanza `UnsupportedOperationException`** en tiempo de ejecución.\n\n- **Ambas tienen éxito:** falso; `List.of()` prohíbe cualquier mutación, incluido `set()`.\n- **La línea 4 lanza `UnsupportedOperationException`:** falso; `Arrays.asList()` sí permite `set()`.\n- **Falla la compilación:** ambas variables son `List<String>` y `set(int, String)` es un método válido de `List`."
+            }
+          ],
+          "references": [
+            {
+              "label": "JDK 17 Javadoc — List.of & Unmodifiable Lists",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html#unmodifiable",
+              "note": "Especifica UnsupportedOperationException en operaciones mutadoras y rechazo de nulls."
+            },
+            {
+              "label": "JDK 17 Javadoc — Arrays.asList",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/Arrays.html#asList(T...)",
+              "note": "Lista de tamaño fijo respaldada por el array original."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 9: Collections and Generics",
+              "note": "Diferencias entre Arrays.asList, List.of y List.copyOf."
             }
           ]
         },
@@ -181,10 +257,45 @@
           },
           "compilerSteps": [
             {
-              "line": 4,
-              "title": "Sobrecarga remove(int) vs remove(Object)",
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): creación de `List<Integer>` y elementos iniciales",
               "javacStatus": "OK",
-              "explanation": "Para eliminar el valor 5 tendrías que pasar Integer.valueOf(5)."
+              "explanation": "Las líneas 1–3 crean un `ArrayList<Integer>` y añaden `5` (índice `0`) y `10` (índice `1`) mediante *autoboxing* de `int` a `Integer`. Estado: `[5, 10]`."
+            },
+            {
+              "line": 4,
+              "title": "Fase 1 (`javac 17`): resolución de sobrecarga `remove(int)` vs `remove(Object)`",
+              "javacStatus": "OK",
+              "explanation": "`List<Integer>` tiene dos sobrecargas de `remove`:\n1. `E remove(int index)` (por posición)\n2. `boolean remove(Object o)` (por valor)\n\nEl literal `0` es un primitivo `int`. Según las reglas de sobrecarga de Java (JLS §15.12.2), la **coincidencia exacta de primitivo** tiene prioridad sobre el *autoboxing* (`int` -> `Integer` -> `Object`), por lo que `javac` enlaza la llamada a **`remove(int index)`**.",
+              "examTrap": "Si quisieras eliminar el **valor** `5` o `0` en una `List<Integer>`, tendrías que pasar un objeto `Integer`: `list.remove(Integer.valueOf(5))` o `list.remove((Integer) 5)`."
+            },
+            {
+              "line": 4,
+              "title": "Fase 2 (JVM): ejecución de `list.remove(0)`",
+              "javacStatus": "OK",
+              "explanation": "Al invocarse `remove(int index)` con `0`, la JVM elimina el elemento en el índice `0` (que es `5`).\n\nLa lista pasa de `[5, 10]` a **`[10]`**."
+            },
+            {
+              "line": 5,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "La salida exacta es **`[10]`**.\n\n- **`[5, 10]`:** ocurriría si se hubiera llamado `remove(Integer.valueOf(0))` (el valor `0` no está en la lista).\n- **`[5]`:** correspondería a `list.remove(1)`.\n- **Lanza `IndexOutOfBoundsException`:** el índice `0` es válido porque la lista tiene tamaño `2`."
+            }
+          ],
+          "references": [
+            {
+              "label": "JDK 17 Javadoc — List.remove(int) & List.remove(Object)",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html#remove(int)",
+              "note": "Documenta ambas sobrecargas en List<E>."
+            },
+            {
+              "label": "JLS SE 17 §15.12.2 — Compile-Time Step 2: Determine Method Signature",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-15.html#jls-15.12.2",
+              "note": "Fase 1 (sin boxing) prevalece sobre Fase 2 (con boxing)."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 9: Collections and Generics",
+              "note": "Trampa clásica de List<Integer>.remove(int) vs remove(Object)."
             }
           ]
         },
@@ -232,10 +343,45 @@
           },
           "compilerSteps": [
             {
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): `record Rabbit(int id) {}` sin `Comparable`",
+              "javacStatus": "OK",
+              "explanation": "Un `record` genera `equals`, `hashCode`, `toString` y accessor `id()`, pero **no** implementa `Comparable<Rabbit>` automáticamente."
+            },
+            {
+              "line": 2,
+              "title": "Fase 1 (`javac 17`): `new TreeSet<Rabbit>()` compila sin `Comparable`",
+              "javacStatus": "OK",
+              "explanation": "El constructor sin argumentos `TreeSet()` **no** exige en tiempo de compilación que `E` sea `Comparable<E>` (su firma es `public TreeSet()`, no `<E extends Comparable>`).\n\nPor eso la línea 2 compila limpiamente con `var set = new TreeSet<Rabbit>();`.",
+              "examTrap": "¡Mucho ojo! `new TreeSet<Rabbit>()` **compila siempre** aunque `Rabbit` no implemente `Comparable`. El fallo ocurre **en tiempo de ejecución** al insertar el primer elemento (en `TreeSet` / `TreeMap`), salvo que pases un `Comparator<Rabbit>` al constructor."
+            },
+            {
               "line": 3,
-              "title": "Rabbit no es Comparable",
+              "title": "Fase 2 (JVM): `set.add(new Rabbit(1))` lanza `ClassCastException`",
               "javacStatus": "RUNTIME",
-              "explanation": "TreeSet intenta castear Rabbit a Comparable y lanza ClassCastException."
+              "explanation": "Al insertar el primer elemento, `TreeSet` (respaldado por `TreeMap.compare`) intenta convertir `Rabbit` a `Comparable` (`(Comparable<? super K>) k1`) para ubicarlo en el árbol.\n\nComo `Rabbit` no implementa `Comparable`, la JVM lanza **`ClassCastException`** en la línea 3."
+            },
+            {
+              "line": 3,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "RUNTIME",
+              "explanation": "El código compila y **lanza `ClassCastException` en la línea 3**.\n\n- **Añade `Rabbit` sin problemas:** falso; `TreeSet` necesita orden natural (`Comparable`) o un `Comparator` explícito incluso para el primer elemento.\n- **Falla la compilación en línea 2:** falso; `TreeSet` no restringe su parámetro genérico a `Comparable`.\n- **Lanza `NullPointerException`:** `new Rabbit(1)` no es `null` (aunque insertar `null` en un `TreeSet` con orden natural también lanzaría `NullPointerException`)."
+            }
+          ],
+          "references": [
+            {
+              "label": "JDK 17 Javadoc — TreeSet<E>",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/TreeSet.html",
+              "note": "Exige Comparable o Comparator en el constructor; lanza ClassCastException si el elemento no es comparable."
+            },
+            {
+              "label": "JLS SE 17 §8.10 — Record Declarations",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-8.html#jls-8.10",
+              "note": "Los records implementan equals/hashCode/toString, pero no Comparable salvo que se declare explícitamente."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 9: Collections and Generics",
+              "note": "Comportamiento de TreeSet y TreeMap sin Comparable."
             }
           ]
         },
@@ -289,16 +435,46 @@
           },
           "compilerSteps": [
             {
-              "line": 4,
-              "title": "Función retorna null",
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): `HashMap` admite claves y valores `null`",
               "javacStatus": "OK",
-              "explanation": "Elimina la clave \"A\" del mapa."
+              "explanation": "Se crea un `HashMap<String, String>`. A diferencia de `Map.of()`, `TreeMap` (claves `null`) o `ConcurrentHashMap`, `HashMap` permite tanto claves como valores `null`."
+            },
+            {
+              "line": 3,
+              "title": "Fase 2 (JVM): estado inicial tras `put(\"A\", \"1\")` y `put(\"B\", null)`",
+              "javacStatus": "OK",
+              "explanation": "Después de las líneas 2 y 3, el mapa contiene: `{A=\"1\", B=null}`."
+            },
+            {
+              "line": 4,
+              "title": "Fase 2 (JVM): `map.merge(\"A\", \"2\", (v1, v2) -> null)` elimina la clave `\"A\"`",
+              "javacStatus": "OK",
+              "explanation": "Para `\"A\"`, el valor actual es `\"1\"` (no es `null`), por lo que `merge` **sí** invoca a la función `BiFunction` con `(\"1\", \"2\")`.\n\nComo la función retorna **`null`**, el contrato de `Map.merge` establece que la entrada se **elimina** del mapa (no se guarda `A=null`). Estado: `{B=null}`.",
+              "examTrap": "En `Map.merge(k, v, remappingFunction)`, si la función devuelve `null`, la clave se **borra** del `Map` (aunque `HashMap` permita valores `null` con `put`)."
             },
             {
               "line": 5,
-              "title": "Valor previo null",
+              "title": "Fase 2 (JVM): `map.merge(\"B\", \"3\", (v1, v2) -> \"X\")` con valor previo `null`",
               "javacStatus": "OK",
-              "explanation": "No llama a la lambda; pone \"3\" directamente."
+              "explanation": "Para `\"B\"`, el valor actual es `null`. Según el contrato de `Map.merge`, cuando la clave está ausente **o asociada a `null`**, **no se llama** a la función de *remapping* (para evitar `NullPointerException` dentro de la lambda) y se asigna directamente el nuevo valor `\"3\"`.\n\nEstado final: `{B=3}`."
+            },
+            {
+              "line": 6,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "La salida impresa es **`{B=3}`**.\n\n| Llamada | Valor previo | ¿Llama lambda? | Resultado |\n| --- | --- | --- | --- |\n| `merge(\"A\", \"2\", -> null)` | `\"1\"` (no `null`) | Sí | Retorna `null` -> **elimina `\"A\"`** |\n| `merge(\"B\", \"3\", -> \"X\")` | `null` | **No** | Asigna directamente **`\"3\"`** |\n\n- **`{A=null, B=X}`:** yerra en ambas reglas de `merge`.\n- **`{B=X}`:** asume erróneamente que se llama a la lambda cuando el valor previo es `null`.\n- **`{A=2, B=3}`:** ignora que `\"A\"` tenía `\"1\"` y fue eliminada al retornar `null`."
+            }
+          ],
+          "references": [
+            {
+              "label": "JDK 17 Javadoc — Map.merge",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/Map.html#merge(K,V,java.util.function.BiFunction)",
+              "note": "Especifica exactamente qué ocurre cuando el valor previo es null y cuando la BiFunction retorna null."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 9: Collections and Generics",
+              "note": "Métodos merge, putIfAbsent, computeIfPresent y computeIfAbsent."
             }
           ]
         },
@@ -350,22 +526,51 @@
           },
           "compilerSteps": [
             {
-              "line": 3,
-              "title": "push pone 20 al frente",
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): `Deque<Integer> stack = new ArrayDeque<>()`",
               "javacStatus": "OK",
-              "explanation": "Estado: [20, 10]."
+              "explanation": "`ArrayDeque` implementa `Deque`, que soporta tanto operaciones de cola FIFO (`offer`/`poll`/`peek`) como de pila LIFO (`push`/`pop`/`peek`). Compila con operador diamante `<>`."
+            },
+            {
+              "line": 2,
+              "title": "Fase 2 (JVM): `stack.push(10)` inserta al frente",
+              "javacStatus": "OK",
+              "explanation": "`push(10)` equivale a `addFirst(10)`.\n\nEstado de la deque (frente -> fondo): `[10]`."
+            },
+            {
+              "line": 3,
+              "title": "Fase 2 (JVM): `stack.push(20)` coloca `20` en el tope",
+              "javacStatus": "OK",
+              "explanation": "`push(20)` inserta al frente (`addFirst(20)`).\n\nEstado de la deque (frente -> fondo): `[20, 10]`.",
+              "examTrap": "No mezcles `push()` (inserta al **frente**, LIFO) con `offer()` / `add()` (inserta al **final**, FIFO). En un `ArrayDeque` usado como pila, el último `push` queda en la cabeza para `peek()` y `pop()`."
             },
             {
               "line": 4,
-              "title": "peek lee 20",
+              "title": "Fase 2 (JVM): `stack.peek()` consulta sin extraer",
               "javacStatus": "OK",
-              "explanation": "Sigue [20, 10]."
+              "explanation": "`peek()` lee el primer elemento (`20`) sin eliminarlo e imprime `\"20 \"`. Estado sigue siendo `[20, 10]`."
             },
             {
               "line": 5,
-              "title": "pop saca 20",
+              "title": "Veredicto y descarte de distractores",
               "javacStatus": "OK",
-              "explanation": "Imprime 20."
+              "explanation": "`stack.pop()` extrae y devuelve el primer elemento (`20`), quedando `[10]`. La salida total es **`20 20`**.\n\n- **`10 10`:** ocurriría si se hubiera usado `offer()` (FIFO) en vez de `push()` (LIFO).\n- **`10 20`:** falso; `peek()` y `pop()` leen el mismo extremo (el frente).\n- **`20 10`:** asume erróneamente que `peek()` elimina el `20`."
+            }
+          ],
+          "references": [
+            {
+              "label": "JDK 17 Javadoc — Deque<E>",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/Deque.html",
+              "note": "Tabla oficial de equivalencias entre métodos de Queue (FIFO) y Stack (LIFO)."
+            },
+            {
+              "label": "JDK 17 Javadoc — ArrayDeque<E>",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/ArrayDeque.html",
+              "note": "Implementación recomendada sobre Stack; no admite elementos null."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 9: Collections and Generics",
+              "note": "Uso de ArrayDeque como Queue y como Stack."
             }
           ]
         },
@@ -413,10 +618,45 @@
           },
           "compilerSteps": [
             {
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): creación de `List<String>`",
+              "javacStatus": "OK",
+              "explanation": "`List<String> strings = new ArrayList<>();` declara una lista parametrizada con `String`."
+            },
+            {
               "line": 2,
-              "title": "Invarianza de genéricos",
+              "title": "Fase 1 (`javac 17`): error por invarianza de genéricos",
               "javacStatus": "ERROR",
-              "explanation": "incompatible types: List<String> cannot be converted to List<Object>."
+              "explanation": "En Java, los tipos genéricos son **invariantes** (a diferencia de los arrays, que son covariantes): aunque `String` es subtipo de `Object`, `List<String>` **no** es subtipo de `List<Object>`.\n\n`javac 17` rechaza la línea 2 con:\n`incompatible types: List<String> cannot be converted to List<Object>`.",
+              "examTrap": "Contrasta dos reglas del examen:\n- `Object[] arr = new String[1];` **compila** (arrays covariantes) y lanza `ArrayStoreException` en runtime si metes `42`.\n- `List<Object> list = new ArrayList<String>();` **no compila** (genéricos invariantes); si quieres solo leer, usa `List<?>` o `List<? extends Object>`."
+            },
+            {
+              "line": 3,
+              "title": "Fase 1 (`javac 17`): por qué el compilador protege la línea 3",
+              "javacStatus": "OK",
+              "explanation": "La línea 3 (`objects.add(42);`) sería válida para un `List<Object>` real. Precisamente para evitar que metas un `Integer` (`42`) dentro de una `List<String>` y rompas la seguridad de tipos, Java prohíbe la asignación en la línea 2."
+            },
+            {
+              "line": 2,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "ERROR",
+              "explanation": "La compilación falla en la **línea 2** (`Compilation fails at line 2`).\n\n- **Falla en línea 3:** `objects` está tipado como `List<Object>`, por lo que `add(42)` sería válido si la línea 2 hubiera compilado.\n- **Lanza `ArrayStoreException`:** eso solo ocurre con arrays (`Object[]`), nunca con `List`.\n- **Compila limpiamente:** falso por invarianza de genéricos."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 §4.10.2 — Subtyping among Class and Interface Types",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-4.html#jls-4.10.2",
+              "note": "Los tipos parametrizados con argumentos distintos sin wildcards no tienen relación de subtipo."
+            },
+            {
+              "label": "Oracle Java Tutorials — Generics, Inheritance, and Subtypes",
+              "url": "https://docs.oracle.com/javase/tutorial/java/generics/inheritance.html",
+              "note": "Explica por qué List<String> no es subtipo de List<Object>."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 9: Collections and Generics",
+              "note": "Invarianza de genéricos frente a covarianza de arrays."
             }
           ]
         },
@@ -463,15 +703,33 @@
           "compilerSteps": [
             {
               "line": 1,
-              "title": "<T> antes del retorno",
+              "title": "Fase 1 (`javac 17`): declaración correcta `<T> T` antes del retorno",
               "javacStatus": "OK",
-              "explanation": "Sintaxis correcta."
+              "explanation": "En un método genérico (JLS §8.4.4), la lista de parámetros de tipo `<T>` debe colocarse **después de los modificadores (`public`, `static`, etc.) y antes del tipo de retorno** (`T`).\n\n`public <T> T identity(T item)` compila limpiamente."
             },
             {
               "line": 2,
-              "title": "<T> después del retorno",
+              "title": "Fase 1 (`javac 17`): error sintáctico al poner `<T>` después del retorno",
               "javacStatus": "ERROR",
-              "explanation": "Orden inválido."
+              "explanation": "En `public T <T> bad(T item)`, `javac 17` interpreta el primer `T` como un tipo de retorno normal antes de que `<T>` haya sido declarado.\n\nComo no existe ninguna clase llamada `T` en ámbito, falla con:\n`error: cannot find symbol: class T` (además de error sintáctico por `<T>` tras el tipo de retorno).",
+              "examTrap": "La posición obligatoria en Java siempre es: `[modificadores] <T> [TipoRetorno] nombreMetodo(params)`. Nunca va después del tipo de retorno ni después del nombre del método (a diferencia de la invocación explícita `obj.<String>identity(\"a\")`)."
+            },
+            {
+              "line": 1,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "Solo compila la **línea 1** (`Only line 1`).\n\n- **Solo línea 2:** orden inválido en la gramática de Java.\n- **Ambas compilan / Ninguna compila:** la línea 1 sigue JLS §8.4.4 exactamente y la línea 2 falla al compilar."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 §8.4.4 — Generic Methods",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-8.html#jls-8.4.4",
+              "note": "Gramática oficial de TypeParameters antes de Result en declaraciones de métodos."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 9: Collections and Generics",
+              "note": "Sintaxis de métodos genéricos estáticos y de instancia."
             }
           ]
         },
@@ -523,10 +781,51 @@
           },
           "compilerSteps": [
             {
-              "line": 2,
-              "title": "Comparator encadenado",
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): lista mutable creada desde `List.of(...)`",
               "javacStatus": "OK",
-              "explanation": "comparingInt(3) -> empate entre \"bat\" y \"ant\" -> naturalOrder() pone \"ant\" primero."
+              "explanation": "`List.of(\"bat\", \"apple\", \"ant\")` es inmutable, pero envolverla en `new ArrayList<>(...)` crea una lista **mutable** (soporta `sort`). `var` infiere `ArrayList<String>`."
+            },
+            {
+              "line": 2,
+              "title": "Fase 1 (`javac 17`): `Comparator.comparingInt(String::length)`",
+              "javacStatus": "OK",
+              "explanation": "Crea un `Comparator<String>` que compara primero por longitud (`String.length()` -> `int`) sin *autoboxing*."
+            },
+            {
+              "line": 3,
+              "title": "Fase 1 (`javac 17`): desempate con `.thenComparing(Comparator.naturalOrder())`",
+              "javacStatus": "OK",
+              "explanation": "`thenComparing` encadena un segundo criterio que **solo se evalúa cuando el primero devuelve `0` (empate)**.\n\n`Comparator.naturalOrder()` usa el `Comparable<String>` natural (orden lexicográfico ascendente).",
+              "examTrap": "`List.sort(null)` también ordena por orden natural, pero si encadenas criterios necesitas `Comparator.naturalOrder()` o `(a, b) -> a.compareTo(b)`; además, `List.of(...).sort(...)` sin `new ArrayList<>(...)` lanzaría `UnsupportedOperationException`."
+            },
+            {
+              "line": 4,
+              "title": "Fase 2 (JVM): ejecución de `words.sort(c)`",
+              "javacStatus": "OK",
+              "explanation": "Evaluación paso a paso:\n1. Longitudes: `\"bat\"` (`3`), `\"apple\"` (`5`), `\"ant\"` (`3`).\n2. Los de longitud `3` (`\"bat\"` y `\"ant\"`) van antes que `\"apple\"` (`5`).\n3. En el empate de longitud `3`, `naturalOrder()` compara `\"ant\".compareTo(\"bat\") < 0`, colocando **`\"ant\"`** antes que **`\"bat\"`**.\n\nLista ordenada: `[\"ant\", \"bat\", \"apple\"]`."
+            },
+            {
+              "line": 5,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "La salida exacta es **`[ant, bat, apple]`**.\n\n- **`[bat, ant, apple]`:** ignora el desempate con `thenComparing(naturalOrder())` y conserva el orden de inserción entre `\"bat\"` y `\"ant\"`.\n- **`[apple, ant, bat]`:** ordena por longitud descendente o puramente alfabético.\n- **Falla la compilación:** tanto `String::length` como `Comparator.naturalOrder()` son compatibles con `Comparator<String>`."
+            }
+          ],
+          "references": [
+            {
+              "label": "JDK 17 Javadoc — Comparator.comparingInt & thenComparing",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/Comparator.html#comparingInt(java.util.function.ToIntFunction)",
+              "note": "Métodos estáticos y default para encadenar comparadores."
+            },
+            {
+              "label": "JDK 17 Javadoc — Comparator.naturalOrder",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/Comparator.html#naturalOrder()",
+              "note": "Comparador que delega en Comparable.compareTo."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 9: Collections and Generics",
+              "note": "Ordenamiento con Comparable, Comparator y métodos encadenados."
             }
           ]
         }

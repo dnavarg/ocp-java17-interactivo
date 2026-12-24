@@ -55,16 +55,46 @@
           },
           "compilerSteps": [
             {
-              "line": 3,
-              "title": "++park",
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): Declaración e inicialización de `park`",
               "javacStatus": "OK",
-              "explanation": "Incrementa a 1 y retorna 1."
+              "explanation": "`javac` valida `int park = 0;` y las cuatro llamadas a `System.out.print`: `++park` y `park++` evalúan a `int`, y al concatenarse con `\" \"` producen `String`."
+            },
+            {
+              "line": 2,
+              "title": "Fase 2 (JVM): Primera impresión (`park = 0`)",
+              "javacStatus": "OK",
+              "explanation": "En la línea 2 se lee `park` sin modificarlo y se imprime `\"0 \"`."
+            },
+            {
+              "line": 3,
+              "title": "Fase 2 (JVM): Pre-incremento `++park`",
+              "javacStatus": "OK",
+              "explanation": "`++park` **primero incrementa** `park` de `0` a `1` y **luego devuelve** el nuevo valor (`1`). Imprime `\"1 \"`."
             },
             {
               "line": 4,
-              "title": "park++",
+              "title": "Fase 2 (JVM): Post-incremento `park++`",
               "javacStatus": "OK",
-              "explanation": "Retorna 1 y luego incrementa park a 2."
+              "explanation": "`park++` **primero devuelve** el valor actual (`1`) para la impresión (`\"1 \"`) y **después incrementa** `park` de `1` a `2`.",
+              "examTrap": "El post-incremento `park++` no espera al final de la línea 5 ni del método: ocurre inmediatamente después de leer el operando `park`, antes de evaluar el siguiente argumento o sentencia."
+            },
+            {
+              "line": 5,
+              "title": "Fase 2 (JVM): Valor final y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "La línea 5 imprime el valor actual `2`, completando la salida **`0 1 1 2`**.\n\n| Paso | Expresión | Valor impreso | `park` después |\n| --- | --- | --- | --- |\n| Línea 2 | `park` | `0` | `0` |\n| Línea 3 | `++park` | `1` | `1` |\n| Línea 4 | `park++` | `1` | `2` |\n| Línea 5 | `park` | `2` | `2` |\n\n- **Por qué fallan las demás alternativas:**\n  - *`0 1 2 2`*: Confunde `park++` con `++park` en la línea 4.\n  - *`0 0 1 2`*: Trata `++park` de la línea 3 como post-incremento.\n  - *`1 1 2 2`*: Asume erróneamente que `park` inicia en `1`."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §15.14.2 Postfix Increment & §15.15.1 Prefix Increment",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-15.html#jls-15.14.2",
+              "note": "Define cuándo se produce el valor resultante respecto al incremento de la variable en ++x y x++."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 2: Operators",
+              "note": "Operadores unarios de pre-incremento y post-incremento en expresiones."
             }
           ]
         },
@@ -114,11 +144,34 @@
           },
           "compilerSteps": [
             {
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): Asignación de literales constantes a `short`",
+              "javacStatus": "OK",
+              "explanation": "En las líneas 1 y 2, `10` y `3` son literales constantes en tiempo de compilación dentro del rango de `short` (`-32768` a `32767`), por lo que `javac` aplica conversión implícita de estrechamiento y ambas compilan."
+            },
+            {
               "line": 3,
-              "title": "Promoción a int",
+              "title": "Fase 1 (`javac 17`): Promoción numérica binaria de `short * short` a `int`",
               "javacStatus": "ERROR",
-              "explanation": "possible lossy conversion from int to short. x * y produce un int.",
-              "examTrap": "Necesitarías cast explícito: short z = (short)(x * y);"
+              "explanation": "`javac` rechaza `short z = x * y;` con:\n```\nerror: incompatible types: possible lossy conversion from int to short\n```\n\nLos tipos más pequeños que `int` (`byte`, `short`, `char`) se promueven automáticamente a **`int`** al usarse en operadores aritméticos binarios, aunque ambos operandos sean `short`.",
+              "examTrap": "Como `x` e `y` no son constantes de compilación (`final`), `javac` no conoce el producto `30` al compilar y exige un cast explícito: `short z = (short) (x * y);`."
+            },
+            {
+              "line": 4,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "El programa **no compila** por el error de tipos en la **línea 3**.\n\n- **Por qué fallan las demás alternativas:**\n  - *Imprime `30`*: El código no supera la compilación.\n  - *Falla en la línea 1*: `short x = 10;` es completamente válido porque `10` cabe en `short`.\n  - *Lanza `ArithmeticException`*: Multiplicar enteros no lanza `ArithmeticException` (y ni siquiera compila)."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §5.6 Numeric Contexts (Binary Numeric Promotion)",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-5.html#jls-5.6",
+              "note": "Establece que byte, short y char se promueven automáticamente a int en operaciones aritméticas binarias."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 2: Operators",
+              "note": "Reglas de promoción numérica con byte, short, char, int, long, float y double."
             }
           ]
         },
@@ -168,11 +221,40 @@
           },
           "compilerSteps": [
             {
-              "line": 3,
-              "title": "sheep *= goat",
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): Declaración de `long goat` e `int sheep`",
               "javacStatus": "OK",
-              "explanation": "Equivale a sheep = (int)(sheep * goat). Compila sin cast explícito.",
-              "examTrap": "sheep = sheep * goat sí fallaría."
+              "explanation": "`long goat = 10;` promueve el literal `int` `10` a `long` implícitamente, e `int sheep = 5;` declara un `int` local."
+            },
+            {
+              "line": 3,
+              "title": "Fase 1 (`javac 17`): Cast implícito en operador compuesto `*=`",
+              "javacStatus": "OK",
+              "explanation": "La expresión `sheep *= goat;` equivale para el compilador a:\n```java\nsheep = (int) (sheep * goat);\n```\nPor definición del lenguaje, los operadores de asignación compuesta (`+=`, `-=`, `*=`, `/=`) insertan un **cast implícito** al tipo del operando izquierdo (`int`), evitando el error de compilación.",
+              "examTrap": "Si escribieras `sheep = sheep * goat;` **sin** operador compuesto, `javac` sí fallaría con `possible lossy conversion from long to int`."
+            },
+            {
+              "line": 3,
+              "title": "Fase 2 (JVM): Multiplicación y asignación",
+              "javacStatus": "OK",
+              "explanation": "La JVM promueve `sheep` (`5`) a `long`, calcula `5L * 10L = 50L`, aplica el estrechamiento `(int) 50L = 50` (sin desbordamiento porque cabe en `int`) y guarda `50` en `sheep`."
+            },
+            {
+              "line": 4,
+              "title": "Fase 2 (JVM): Impresión final y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "La línea 4 imprime **`50`**.\n\n- **Por qué fallan las demás alternativas:**\n  - *Falla la compilación en línea 3*: Falso, `*=` realiza el cast implícito automáticamente.\n  - *Imprime `10`*: Ignora que `sheep` inicia en `5` y se multiplica por `10`.\n  - *Lanza `ClassCastException`*: Los casts entre primitivos nunca lanzan `ClassCastException`."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §15.26.2 Compound Assignment Operators",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-15.html#jls-15.26.2",
+              "note": "Especifica que E1 op= E2 equivale a E1 = (T) ((E1) op (E2)), incluyendo el cast implícito a T."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 2: Operators",
+              "note": "Operadores de asignación compuesta y conversión implícita de tipos."
             }
           ]
         },
@@ -226,11 +308,40 @@
           },
           "compilerSteps": [
             {
-              "line": 2,
-              "title": "Short-circuit &&",
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): Referencia `null` y tipos en condición",
               "javacStatus": "OK",
-              "explanation": "Al ser false el lado izquierdo, el derecho no se ejecuta.",
-              "examTrap": "Si usaras '&' simple sí lanzaría NullPointerException."
+              "explanation": "`String duck = null;` es válido y en la línea 2 ambos lados de `&&` (`duck != null` y `duck.length() < 5`) evalúan a `boolean`. El código compila sin errores."
+            },
+            {
+              "line": 2,
+              "title": "Fase 2 (JVM): Evaluación con cortocircuito de `&&`",
+              "javacStatus": "OK",
+              "explanation": "Al evaluar `duck != null && duck.length() < 5`:\n1. El operando izquierdo `duck != null` resulta **`false`** porque `duck` es `null`.\n2. Al usar `&&` (*conditional-AND*), la JVM hace **cortocircuito** y **no ejecuta** `duck.length() < 5`, evitando invocar `.length()` sobre `null`.",
+              "examTrap": "Si la condición usara `&` simple en lugar de `&&`, la JVM evaluaría obligatoriamente `duck.length()` y lanzaría `NullPointerException`."
+            },
+            {
+              "line": 3,
+              "title": "Fase 2 (JVM): Salto de la rama `if`",
+              "javacStatus": "OK",
+              "explanation": "Como la condición global del `if` es `false`, la JVM omite `System.out.println(\"Small\");` y salta directamente al bloque `else`."
+            },
+            {
+              "line": 5,
+              "title": "Fase 2 (JVM): Ejecución del `else` y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "La línea 5 imprime **`Safe`**.\n\n- **Por qué fallan las demás alternativas:**\n  - *`Small`*: Requeriría que `duck` no fuera `null` y tuviera longitud menor a 5.\n  - *Lanza `NullPointerException`*: Solo ocurriría con `&` sin cortocircuito o invirtiendo el orden a `duck.length() < 5 && duck != null`.\n  - *Falla la compilación*: Todas las expresiones tienen tipos válidos."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §15.23 Conditional-And Operator &&",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-15.html#jls-15.23",
+              "note": "Garantiza que el operando derecho solo se evalúa si el operando izquierdo resulta true."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 2: Operators",
+              "note": "Diferencia entre operadores lógicos (&, |) y de cortocircuito (&&, ||)."
             }
           ]
         },
@@ -282,10 +393,39 @@
           },
           "compilerSteps": [
             {
-              "line": 2,
-              "title": "Asignación en condición",
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): Variable `boolean healthy`",
               "javacStatus": "OK",
-              "explanation": "Solo compila porque healthy es boolean. Si fuera int x = 1 en un if, no compilaría."
+              "explanation": "`healthy` se declara de tipo `boolean` con valor inicial `false`."
+            },
+            {
+              "line": 2,
+              "title": "Fase 1 (`javac 17`) y Fase 2 (JVM): Asignación `=` como condición `boolean`",
+              "javacStatus": "OK",
+              "explanation": "En Java, una expresión de asignación (`healthy = true`) devuelve el **valor asignado** con el tipo de la variable (`boolean`). Como `if (...)` exige `boolean`, `javac` la acepta sin errores.\n\nEn tiempo de ejecución, `healthy` pasa de `false` a `true` y la condición del `if` evalúa a **`true`**.",
+              "examTrap": "Esta trampa solo compila porque `healthy` es `boolean`: si escribieras `int x = 0; if (x = 1)`, `javac` fallaría (`int cannot be converted to boolean`)."
+            },
+            {
+              "line": 3,
+              "title": "Fase 2 (JVM): Rama ejecutada y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "Al ser `true` la condición, se ejecuta la línea 3 e imprime **`Good`** (y se omite la rama `else`).\n\n- **Por qué fallan las demás alternativas:**\n  - *`Bad`*: Ocurriría si la línea 2 usara comparación `healthy == true` en lugar de asignación `healthy = true`.\n  - *Falla en la línea 2*: Confunde la regla de Java con tipos `int` dentro de `if`; con `boolean`, la asignación sí compila.\n  - *Sin salida*: Siempre se ejecuta una de las dos ramas (`if` o `else`)."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §15.26.1 Simple Assignment Operator =",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-15.html#jls-15.26.1",
+              "note": "El resultado de una asignación es el valor de la variable después de la asignación."
+            },
+            {
+              "label": "JLS SE 17 — §14.9 The if Statement",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-14.html#jls-14.9",
+              "note": "La expresión condicional de un if debe tener tipo boolean o Boolean (unboxing)."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 2: Operators",
+              "note": "Trampa clásica de usar = en lugar de == dentro de condiciones booleanas."
             }
           ]
         },
@@ -335,10 +475,40 @@
           },
           "compilerSteps": [
             {
-              "line": 3,
-              "title": "Solo una rama se evalúa",
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): Validación de tipos del operador ternario",
               "javacStatus": "OK",
-              "explanation": "zzz < 10 es true, así que evalúa sheep++ (retorna 1, sheep pasa a 2) y salta zzz++."
+              "explanation": "`sheep = 1` y `zzz = 1` son `int`. En la línea 3, la condición `zzz < 10` es `boolean` y ambas ramas (`sheep++` y `zzz++`) devuelven `int`, por lo que `int sleep` compila."
+            },
+            {
+              "line": 3,
+              "title": "Fase 2 (JVM): Evaluación de condición `zzz < 10`",
+              "javacStatus": "OK",
+              "explanation": "La JVM evalúa `zzz < 10` → `1 < 10` → **`true`**. Al ser `true`, únicamente se ejecutará la primera rama (`sheep++`); la rama falsa (`zzz++`) queda completamente **sin evaluar**.",
+              "examTrap": "En Java el operador ternario `? :` evalúa de forma perezosa solo una de las dos expresiones; el `zzz++` de la rama no elegida nunca se ejecuta."
+            },
+            {
+              "line": 3,
+              "title": "Fase 2 (JVM): Efecto secundario de `sheep++`",
+              "javacStatus": "OK",
+              "explanation": "`sheep++` devuelve el valor previo (`1`) para asignarlo a `sleep`, y luego incrementa `sheep` a `2`. `zzz` permanece en `1`.\n\n| Variable | Valor tras línea 3 |\n| --- | --- |\n| `sheep` | `2` |\n| `zzz` | `1` |\n| `sleep` | `1` |"
+            },
+            {
+              "line": 4,
+              "title": "Fase 2 (JVM): Impresión final y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "La línea 4 imprime **`2,1,1`**.\n\n- **Por qué fallan las demás alternativas:**\n  - *`2,2,1`*: Asume erróneamente que ambas ramas (`sheep++` y `zzz++`) se ejecutan.\n  - *`2,1,2`*: Confunde `sheep++` (post-incremento, devuelve `1`) con `++sheep` (devolvería `2`).\n  - *`1,2,1`*: Invierte la condición del ternario ejecutando `zzz++` en lugar de `sheep++`."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §15.25 Conditional Operator ? :",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-15.html#jls-15.25",
+              "note": "Solo se evalúa la segunda o la tercera expresión operando según el resultado booleano de la primera."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 2: Operators",
+              "note": "Evaluación de cortocircuito en el operador ternario con incrementos."
             }
           ]
         },
@@ -385,9 +555,33 @@
           "compilerSteps": [
             {
               "line": 1,
-              "title": "Precedencia",
+              "title": "Fase 1 (`javac 17`): Precedencia de operadores multiplicativos vs aditivos",
               "javacStatus": "OK",
-              "explanation": "2*5=10, 3*4=12, 8%3=2. Luego 10 + 12 - 2 = 20."
+              "explanation": "`javac` agrupa la expresión según la precedencia de operadores (todos de asociatividad izquierda a derecha):\n- Nivel multiplicativo (`*`, `/`, `%`): mayor precedencia → `(2 * 5) + (3 * 4) - (8 % 3)`.\n- Nivel aditivo (`+`, `-`): menor precedencia.",
+              "examTrap": "El operador módulo `%` tiene exactamente la **misma precedencia** que `*` y `/`, superior a `+` y `-`."
+            },
+            {
+              "line": 1,
+              "title": "Fase 2 (JVM): Evaluación paso a paso de `result`",
+              "javacStatus": "OK",
+              "explanation": "1. `2 * 5` = `10`\n2. `3 * 4` = `12`\n3. `8 % 3` = `2` (residuo de dividir 8 entre 3)\n4. Aditivos de izquierda a derecha: `10 + 12 - 2` = **`20`**."
+            },
+            {
+              "line": 2,
+              "title": "Fase 2 (JVM): Impresión final y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "La línea 2 imprime **`20`**.\n\n- **Por qué fallan las demás alternativas:**\n  - *`22`*: Olvida restar `8 % 3` (`2`) o calcula `8 % 3` como `0`.\n  - *`18`*: Usa un residuo erróneo (`4`) o confunde `8 / 3` con `8 % 3`.\n  - *`12`*: Evalúa de izquierda a derecha ignorando la precedencia de `*` y `%` sobre `+` y `-`."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §15.17 Multiplicative Operators (*, /, %)",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-15.html#jls-15.17",
+              "note": "Define la precedencia y el cálculo del residuo entero % junto a * y /."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 2: Operators",
+              "note": "Tabla completa de precedencia de operadores en Java 17."
             }
           ]
         },
@@ -434,9 +628,33 @@
           "compilerSteps": [
             {
               "line": 1,
-              "title": "Overflow en byte",
+              "title": "Fase 1 (`javac 17`): Conversión de estrechamiento explícita `(byte) 130`",
               "javacStatus": "OK",
-              "explanation": "127 + 1 = -128, +2 = -127, +3 = -126."
+              "explanation": "El literal `130` es de tipo `int` y excede el rango de `byte` (`-128` a `127`). Sin cast no compilaría, pero el cast explícito `(byte)` indica a `javac` que acepte la pérdida de magnitud."
+            },
+            {
+              "line": 1,
+              "title": "Fase 2 (JVM): Truncamiento de bits y *wrap-around* en complemento a dos",
+              "javacStatus": "OK",
+              "explanation": "La JVM conserva únicamente los 8 bits menos significativos de `130` (`0000...1000_0010` → `1000_0010`). En complemento a dos con signo, el bit más significativo en `1` representa un número negativo: `130 - 256` = **`-126`**.",
+              "examTrap": "El cast primitivo en Java nunca satura al máximo (`127`) ni lanza excepción de *overflow*: siempre envuelve cíclicamente (*wrap-around*) descartando los bits superiores."
+            },
+            {
+              "line": 2,
+              "title": "Fase 2 (JVM): Impresión final y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "La línea 2 imprime **`-126`**.\n\n- **Por qué fallan las demás alternativas:**\n  - *`130`*: Un `byte` con signo de 8 bits solo llega hasta `127`.\n  - *`-128`*: Corresponde a `(byte) 128`, no a `130` (que avanza dos pasos más: `128 -> -128`, `129 -> -127`, `130 -> -126`).\n  - *Falla la compilación*: El cast explícito `(byte)` hace que compile perfectamente."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §5.1.3 Narrowing Primitive Conversion",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-5.html#jls-5.1.3",
+              "note": "Explica cómo la conversión de estrechamiento descarta los bits de orden superior sin lanzar excepción."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 2: Operators",
+              "note": "Casting de primitivos y comportamiento de overflow / underflow."
             }
           ]
         },
@@ -487,15 +705,39 @@
           "compilerSteps": [
             {
               "line": 1,
-              "title": "int == double",
+              "title": "Fase 1 (`javac 17`): Comparación numérica `int == double`",
               "javacStatus": "OK",
-              "explanation": "5 se promueve a double 5.0."
+              "explanation": "`5 == 5.0` es válido: `javac` aplica promoción numérica binaria convirtiendo el `int` `5` a `double` `5.0`, evaluando a `true`."
+            },
+            {
+              "line": 2,
+              "title": "Fase 1 (`javac 17`): Comparación `boolean == boolean`",
+              "javacStatus": "OK",
+              "explanation": "`true == false` compara dos operandos `boolean` del mismo tipo, lo cual es completamente legal y evalúa a `false`."
             },
             {
               "line": 3,
-              "title": "boolean == int",
+              "title": "Fase 1 (`javac 17`): Comparación incompatible `boolean == int`",
               "javacStatus": "ERROR",
-              "explanation": "incomparable types: boolean and int."
+              "explanation": "`javac` rechaza `boolean c = true == 1;` con:\n```\nerror: incomparable types: boolean and int\n```\n\nEn Java, `boolean` es un tipo estrictamente separado de los tipos numéricos: no existe conversión implícita ni explícita entre `boolean` y `0`/`1`.",
+              "examTrap": "A diferencia de C/C++, en Java `true == 1` o `false == 0` siempre produce error de compilación."
+            },
+            {
+              "line": 4,
+              "title": "Fase 1 (`javac 17`): Comparación de referencias y veredicto",
+              "javacStatus": "OK",
+              "explanation": "`\"hi\" == null` compara una referencia `String` con el literal `null` (compatible con cualquier tipo referencia) y compila sin problemas.\n\n- **Veredicto:** Falla únicamente la **línea 3**.\n- **Por qué fallan las demás alternativas:** Las líneas 1 (`int`/`double`), 2 (`boolean`/`boolean`) y 4 (referencia/`null`) pertenecen a categorías compatibles del operador `==`."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §15.21 Equality Operators (== and !=)",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-15.html#jls-15.21",
+              "note": "Distingue las tres formas válidas de ==: numérica, booleana y de tipos referencia."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 2: Operators",
+              "note": "Reglas de compatibilidad de tipos para el operador de igualdad ==."
             }
           ]
         }

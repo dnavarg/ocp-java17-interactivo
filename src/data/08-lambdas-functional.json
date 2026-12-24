@@ -53,10 +53,51 @@
           },
           "compilerSteps": [
             {
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): lambda de parámetro único sin paréntesis ni llaves",
+              "javacStatus": "OK",
+              "explanation": "El *target type* es `Predicate<String>`, cuyo método abstracto único (SAM) es `boolean test(String t)`.\n\nEn `s -> s.isEmpty()`: al haber un solo parámetro con tipo inferido (`String`), los paréntesis son opcionales; al no usar llaves `{}` en el cuerpo, la expresión `s.isEmpty()` se evalúa y su valor `boolean` se retorna implícitamente. Compila sin errores."
+            },
+            {
+              "line": 2,
+              "title": "Fase 1 (`javac 17`): parámetro con tipo explícito entre paréntesis",
+              "javacStatus": "OK",
+              "explanation": "En `(String s) -> s.isEmpty()`, el tipo `String` coincide exactamente con el parámetro de `Predicate<String>.test(String)`.\n\nCuando declaras el tipo explícito del parámetro (o usas `var`), los paréntesis `(...)` son **obligatorios** aunque solo haya un parámetro. El cuerpo sigue siendo una expresión única, por lo que el `return` es implícito."
+            },
+            {
               "line": 3,
-              "title": "Falta return en bloque",
+              "title": "Fase 1 (`javac 17`): error por bloque `{ ... }` sin `return`",
               "javacStatus": "ERROR",
-              "explanation": "missing return statement."
+              "explanation": "Al encerrar el cuerpo entre llaves `{ s.isEmpty(); }`, la lambda pasa a tener un **cuerpo de bloque** (*block body*), no una expresión.\n\n`javac 17` exige que un bloque que implementa un SAM con retorno no-`void` (`boolean`) termine con una sentencia `return` explícita:\n- Error exacto: `incompatible types: bad return type in lambda expression: missing return value`.\n- Forma válida: `s -> { return s.isEmpty(); }`.",
+              "examTrap": "En el examen 1Z0-829 es clásico mezclar reglas: sin llaves **no** puedes poner `return` ni `;` al final (`s -> return s.isEmpty();` falla), pero **con** llaves `{ ... }` tanto el `return` (si el SAM devuelve algo) como el `;` son obligatorios."
+            },
+            {
+              "line": 4,
+              "title": "Fase 1 (`javac 17`): inferencia con `var` en parámetro de lambda (Java 11+)",
+              "javacStatus": "OK",
+              "explanation": "Desde Java 11, `(var s) -> s.isEmpty()` es válido porque `var` permite inferir el tipo desde el *target type* (`Predicate<String>`) conservando la sintaxis de parámetro con tipo explícito (útil para añadir anotaciones como `(@NonNull var s)`).\n\nComo regla de sintaxis, `var s -> s.isEmpty()` sin paréntesis **no** compilaría, pero `(var s)` con paréntesis sí compila."
+            },
+            {
+              "line": 3,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "ERROR",
+              "explanation": "La única línea que falla al compilar es la **línea 3**, porque usa llaves `{ s.isEmpty(); }` sin `return` para un `Predicate<String>` que espera `boolean`.\n\n| Línea | Sintaxis | Paréntesis | Llaves | Compila |\n| --- | --- | --- | --- | --- |\n| 1 | `s -> s.isEmpty()` | Opcional | No (`return` implícito) | Sí |\n| 2 | `(String s) -> s.isEmpty()` | Obligatorio | No (`return` implícito) | Sí |\n| 3 | `s -> { s.isEmpty(); }` | Opcional | Sí (falta `return`) | **No** |\n| 4 | `(var s) -> s.isEmpty()` | Obligatorio | No (`return` implícito) | Sí |\n\n- **Línea 1, Línea 2 y Línea 4:** todas cumplen las reglas de JLS §15.27 sobre parámetros y cuerpo de expresión."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 §15.27 — Lambda Expressions",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-15.html#jls-15.27",
+              "note": "Define la sintaxis de parámetros (inferidos, explícitos, var) y cuerpos de expresión vs bloque."
+            },
+            {
+              "label": "JDK 17 Javadoc — Predicate<T>",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/function/Predicate.html",
+              "note": "Interfaz funcional cuyo SAM es boolean test(T t)."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 8: Lambdas and Functional Interfaces",
+              "note": "Reglas de sintaxis válida e inválida en expresiones lambda."
             }
           ]
         },
@@ -105,21 +146,44 @@
           "compilerSteps": [
             {
               "line": 1,
-              "title": "equals de Object no cuenta",
+              "title": "Fase 1 (`javac 17`): métodos públicos de `java.lang.Object` en `I1`",
               "javacStatus": "OK",
-              "explanation": "I1 tiene 1 método abstracto real (run)."
+              "explanation": "Según **JLS §9.8**, una interfaz es funcional si tiene exactamente **un** método abstracto que no sobrescriba ningún método `public` de `java.lang.Object`.\n\nEn `I1`:\n- `void run();` es el único método abstracto propio.\n- `boolean equals(Object o);` tiene exactamente la misma firma que `Object.equals(Object)`, por lo que **no** suma al conteo SAM.\n\nPor tanto, `@FunctionalInterface` en `I1` compila limpiamente.",
+              "examTrap": "Cuidado con las firmas falsas de `Object`: `boolean equals(String o)` (parámetro distinto) o `Object clone()` (`protected` en `Object`, no `public`) **sí** cuentan como métodos abstractos adicionales y romperían `@FunctionalInterface`."
             },
             {
               "line": 2,
-              "title": "default y static no cuentan",
+              "title": "Fase 1 (`javac 17`): métodos `default` y `static` en `I2`",
               "javacStatus": "OK",
-              "explanation": "I2 es válida."
+              "explanation": "En `I2`, además de `void run()`, existen `default void stop() {}` y `static void pause() {}`.\n\nLos métodos `default`, `static` y `private` en una interfaz tienen implementación concreta, por lo que **no** son abstractos y no violan la regla SAM. `I2` es una interfaz funcional válida."
             },
             {
               "line": 3,
-              "title": "Dos métodos abstractos",
+              "title": "Fase 1 (`javac 17`): múltiples métodos abstractos en `I3`",
               "javacStatus": "ERROR",
-              "explanation": "I3 tiene 2 métodos abstractos."
+              "explanation": "`I3` declara dos métodos abstractos no heredados de `Object`: `void run();` y `void walk();`.\n\nAl estar anotada con `@FunctionalInterface`, `javac 17` rechaza la compilación:\n- `Unexpected @FunctionalInterface annotation`\n- `I3 is not a functional interface: multiple non-overriding abstract methods found in interface I3`."
+            },
+            {
+              "line": 3,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "Solo **`I1` e `I2`** son interfaces funcionales válidas.\n\n- **Solo `I1`:** falso; los métodos `default` y `static` de `I2` no son abstractos.\n- **Solo `I2`:** falso; `equals(Object)` en `I1` coincide con un método público de `Object` y se excluye del conteo SAM.\n- **`I1`, `I2` e `I3`:** falso; `I3` tiene dos métodos abstractos (`run` y `walk`) y falla con `@FunctionalInterface`."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 §9.8 — Functional Interfaces",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-9.html#jls-9.8",
+              "note": "Excepción explícita para los métodos públicos de java.lang.Object (equals, hashCode, toString)."
+            },
+            {
+              "label": "JDK 17 Javadoc — @FunctionalInterface",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/FunctionalInterface.html",
+              "note": "Documenta el error de compilación cuando la interfaz no cumple la regla SAM."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 8: Lambdas and Functional Interfaces",
+              "note": "Reglas de interfaces funcionales y métodos de Object."
             }
           ]
         },
@@ -164,9 +228,38 @@
           "compilerSteps": [
             {
               "line": 1,
-              "title": "var + lambda sin target type",
+              "title": "Fase 1 (`javac 17`): inferencia bidireccional imposible entre `var` y lambda",
               "javacStatus": "ERROR",
-              "explanation": "cannot infer type for local variable fn (lambda expression needs an explicit target-type)."
+              "explanation": "Una expresión lambda es una **poly-expression** (JLS §15.27): no tiene un tipo propio por sí sola, sino que depende del **target type** (por ejemplo `Function<String, Integer>` o `ToIntFunction<String>`).\n\nAl usar `var fn = (String s) -> s.length();`, la variable local `var` pide inferir su tipo a partir del lado derecho, mientras que la lambda pide inferir su interfaz funcional a partir del lado izquierdo.\n\n`javac 17` falla con:\n`cannot infer type for local variable fn (lambda expression needs an explicit target-type)`.",
+              "examTrap": "Aunque el parámetro tenga tipo explícito `(String s)` y el cuerpo devuelva `int`, sigue habiendo múltiples interfaces funcionales compatibles (`Function<String, Integer>`, `ToIntFunction<String>`, o una interfaz propia). Por eso `javac` nunca adivina una interfaz para `var`."
+            },
+            {
+              "line": 1,
+              "title": "Comparativa: cuándo sí funciona `var` con lambdas",
+              "javacStatus": "OK",
+              "explanation": "Contrasta los dos usos de `var` que evalúa el examen 1Z0-829:\n\n| Uso de `var` | Ejemplo | ¿Compila? | Motivo |\n| --- | --- | --- | --- |\n| Como tipo de variable receptora | `var fn = (String s) -> s.length();` | **No** | Sin *target type* para la lambda |\n| Con cast explícito | `var fn = (Function<String, Integer>) s -> s.length();` | Sí | El cast provee el *target type* |\n| Como parámetro de lambda | `Function<String, Integer> fn = (var s) -> s.length();` | Sí | El *target type* fija `s` como `String` |"
+            },
+            {
+              "line": 1,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "ERROR",
+              "explanation": "La compilación falla (**Compilation fails**) en la línea 1.\n\n- **Infiere `Function<String, Integer>` o `ToIntFunction<String>`:** ambos son falsos precisamente porque ambas interfaces (y cualquier interfaz `@FunctionalInterface` con firma `(String) -> int`) serían candidatas ambiguas sin *target type*.\n- **Lanza `RuntimeException`:** el código ni siquiera genera bytecode válido."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 §14.4.1 — Local Variable Declarators and Types (`var`)",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-14.html#jls-14.4.1",
+              "note": "Restricciones de inferencia con var: no admite lambdas, method references ni inicializador null."
+            },
+            {
+              "label": "JLS SE 17 §15.27 — Lambda Expressions",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-15.html#jls-15.27",
+              "note": "Las lambdas requieren un target type que sea una interfaz funcional."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 8: Lambdas and Functional Interfaces",
+              "note": "Uso de var en lambdas y target typing."
             }
           ]
         },
@@ -214,10 +307,40 @@
           },
           "compilerSteps": [
             {
-              "line": 3,
-              "title": "compose ejecuta argumento primero",
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): declaración de `add` como `Function<Integer, Integer>`",
               "javacStatus": "OK",
-              "explanation": "mul.apply(5) = 15 -> add.apply(15) = 17."
+              "explanation": "`Function<Integer, Integer> add = x -> x + 2;` compila sin problemas: `x` se infiere como `Integer`, se realiza *unboxing* a `int` para `x + 2` y *autoboxing* de vuelta a `Integer`."
+            },
+            {
+              "line": 2,
+              "title": "Fase 1 (`javac 17`): declaración de `mul`",
+              "javacStatus": "OK",
+              "explanation": "`Function<Integer, Integer> mul = x -> x * 3;` también compila mediante *unboxing* (`Integer` -> `int`) y *boxing* del resultado."
+            },
+            {
+              "line": 3,
+              "title": "Fase 2 (JVM): ejecución de `add.compose(mul).apply(5)`",
+              "javacStatus": "OK",
+              "explanation": "El método `default` `a.compose(b)` equivale matemáticamente a `a(b(x))`: **primero** aplica el argumento (`b`) y **después** el receptor (`a`).\n\n1. `mul.apply(5)` -> `5 * 3 = 15`.\n2. `add.apply(15)` -> `15 + 2 = 17`.\n\n`System.out.println(...)` imprime `17`.",
+              "examTrap": "El orden de `compose` es inverso al de lectura izquierda-derecha: `add.compose(mul)` ejecuta `mul` primero. Si hubieras escrito `add.andThen(mul)`, entonces sí sería `(5 + 2) * 3 = 21`."
+            },
+            {
+              "line": 3,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "La salida exacta es **`17`**.\n\n- **`21`:** resultado de confundir `compose` con `andThen` (`(5 + 2) * 3`).\n- **`15`:** resultado parcial de `mul.apply(5)` olvidando sumar `2` con `add`.\n- **Falla la compilación:** todas las firmas y tipos `Function<Integer, Integer>` son válidos en Java 17."
+            }
+          ],
+          "references": [
+            {
+              "label": "JDK 17 Javadoc — Function.compose & andThen",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/function/Function.html#compose(java.util.function.Function)",
+              "note": "Documenta que a.compose(b) aplica b primero y luego a."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 8: Lambdas and Functional Interfaces",
+              "note": "Métodos de conveniencia por defecto en Function, Predicate y Consumer."
             }
           ]
         },
@@ -267,16 +390,51 @@
           },
           "compilerSteps": [
             {
-              "line": 2,
-              "title": "Bound method reference",
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): variable `str` como receptor fijo",
               "javacStatus": "OK",
-              "explanation": "Llama \"zoo\".startsWith(\"z\") -> true."
+              "explanation": "Se declara `String str = \"zoo\";`. Al no reasignarse después, `str` es **effectively final** y puede capturarse en una lambda o *bound method reference*."
+            },
+            {
+              "line": 2,
+              "title": "Fase 1 (`javac 17`): *bound method reference* `str::startsWith`",
+              "javacStatus": "OK",
+              "explanation": "`Predicate<String> p1 = str::startsWith;` fija el objeto receptor en `str` (`\"zoo\"`).\n\n`String.startsWith(String prefix)` recibe 1 argumento, que coincide con `Predicate<String>.test(String s)`. Equivalente a `s -> str.startsWith(s)`."
             },
             {
               "line": 3,
-              "title": "Unbound method reference",
+              "title": "Fase 1 (`javac 17`): *unbound method reference* `String::startsWith`",
               "javacStatus": "OK",
-              "explanation": "Llama \"zoo\".startsWith(\"x\") -> false."
+              "explanation": "`BiPredicate<String, String> p2 = String::startsWith;` usa el nombre de la clase para un método de instancia.\n\nEl primer argumento de `BiPredicate.test(t, u)` se convierte en el **receptor** de la llamada y el segundo en el argumento: `(s, prefix) -> s.startsWith(prefix)`. Compila sin errores.",
+              "examTrap": "Cuando ves `Clase::metodoDeInstancia` (sin variable antes de `::`), el SAM debe tener **un parámetro más** que la firma del método (el primer parámetro es `this`). Con `instancia::metodo`, el número de parámetros coincide exactamente."
+            },
+            {
+              "line": 4,
+              "title": "Fase 2 (JVM): evaluación de `p1.test(\"z\")` y `p2.test(\"zoo\", \"x\")`",
+              "javacStatus": "OK",
+              "explanation": "1. `p1.test(\"z\")` evalúa `\"zoo\".startsWith(\"z\")` -> **`true`**.\n2. `p2.test(\"zoo\", \"x\")` evalúa `\"zoo\".startsWith(\"x\")` -> **`false`**.\n\nSe imprime `\"true false\"`."
+            },
+            {
+              "line": 4,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "La salida exacta es **`true false`**.\n\n- **`false true`:** invierte el resultado de ambas llamadas.\n- **Falla la compilación en línea 2 o línea 3:** ambas referencias a método coinciden en aridad y tipos con `Predicate<String>` (1 parámetro) y `BiPredicate<String, String>` (2 parámetros: receptor + argumento)."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 §15.13 — Method Reference Expressions",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-15.html#jls-15.13",
+              "note": "Diferencia entre referencia a instancia particular (bound) y referencia a método de instancia de un tipo arbitrario (unbound)."
+            },
+            {
+              "label": "JDK 17 Javadoc — BiPredicate<T, U>",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/function/BiPredicate.html",
+              "note": "Interfaz funcional de dos argumentos que retorna boolean."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 8: Lambdas and Functional Interfaces",
+              "note": "Los cuatro tipos de method references en Java 17."
             }
           ]
         },
@@ -324,10 +482,45 @@
           },
           "compilerSteps": [
             {
-              "line": 3,
-              "title": "Nombres exactos de SAM primitivos",
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): `BooleanSupplier` y su SAM `getAsBoolean()`",
               "javacStatus": "OK",
-              "explanation": "getAsBoolean() -> true, (int) 3.9 -> 3."
+              "explanation": "`BooleanSupplier` pertenece a `java.util.function` y su único método abstracto es `boolean getAsBoolean()` (sin parámetros, retorna `boolean` primitivo).\n\nLa lambda `() -> true` encaja perfectamente."
+            },
+            {
+              "line": 2,
+              "title": "Fase 1 (`javac 17`): `DoubleToIntFunction` y su SAM `applyAsInt(double)`",
+              "javacStatus": "OK",
+              "explanation": "`DoubleToIntFunction` toma un `double` primitivo y devuelve un `int` primitivo mediante `int applyAsInt(double value)`.\n\nEl cast `(int) d` realiza conversión estrecha (*narrowing primitive conversion*, truncamiento hacia cero, sin redondeo) y compila limpiamente.",
+              "examTrap": "Los nombres exactos de los SAM primitivos son pregunta fija del 1Z0-829: `BooleanSupplier` usa **`getAsBoolean()`** (no `get()`), y `DoubleToIntFunction` usa **`applyAsInt(double)`** (no `apply()`)."
+            },
+            {
+              "line": 3,
+              "title": "Fase 2 (JVM): invocación y truncamiento de `3.9`",
+              "javacStatus": "OK",
+              "explanation": "1. `bs.getAsBoolean()` devuelve `true`.\n2. `fn.applyAsInt(3.9)` ejecuta `(int) 3.9`, que trunca la parte decimal y produce **`3`** (no `4`).\n\nLa concatenación imprime **`true 3`**."
+            },
+            {
+              "line": 3,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "La salida exacta es **`true 3`**.\n\n- **`true 4`:** asume erróneamente redondeo en lugar de truncamiento al hacer cast `(int) 3.9`.\n- **Falla la compilación en línea 3:** los nombres `getAsBoolean()` y `applyAsInt(...)` son los métodos oficiales de ambas interfaces en `java.util.function`.\n- **Lanza `ClassCastException`:** `(int) d` es un cast entre tipos primitivos, nunca lanza `ClassCastException`."
+            }
+          ],
+          "references": [
+            {
+              "label": "JDK 17 Javadoc — BooleanSupplier",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/function/BooleanSupplier.html",
+              "note": "SAM: boolean getAsBoolean()."
+            },
+            {
+              "label": "JDK 17 Javadoc — DoubleToIntFunction",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/function/DoubleToIntFunction.html",
+              "note": "SAM: int applyAsInt(double value)."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 8: Lambdas and Functional Interfaces",
+              "note": "Tabla de interfaces funcionales primitivas y nombres de sus métodos abstractos."
             }
           ]
         },
@@ -377,10 +570,46 @@
           },
           "compilerSteps": [
             {
-              "line": 3,
-              "title": "Encadenamiento de Predicate",
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): predicado `hasEgg`",
               "javacStatus": "OK",
-              "explanation": "hasEgg.test(...) && !hasBrown.test(...)."
+              "explanation": "`Predicate<String> hasEgg = s -> s.contains(\"egg\");` compila con `s` inferido como `String`."
+            },
+            {
+              "line": 2,
+              "title": "Fase 1 (`javac 17`): predicado `hasBrown`",
+              "javacStatus": "OK",
+              "explanation": "`Predicate<String> hasBrown = s -> s.contains(\"brown\");` compila correctamente."
+            },
+            {
+              "line": 3,
+              "title": "Fase 1 (`javac 17`): composición con `var`, `.and()` y `.negate()`",
+              "javacStatus": "OK",
+              "explanation": "Aquí `var p = hasEgg.and(hasBrown.negate());` **sí** compila (a diferencia de asignar una lambda directa a `var`), porque `hasEgg.and(...)` tiene tipo de retorno conocido: `Predicate<String>`.\n\n`p` queda tipado como `Predicate<String>` y representa `hasEgg.test(s) && !hasBrown.test(s)`.",
+              "examTrap": "Fíjate en la diferencia clave: `var p = s -> s.contains(\"egg\");` falla por falta de *target type*, pero `var p = hasEgg.and(...);` compila porque el método `and()` devuelve `Predicate<String>`."
+            },
+            {
+              "line": 4,
+              "title": "Fase 2 (JVM): evaluación sobre `\"white egg\"`",
+              "javacStatus": "OK",
+              "explanation": "Al ejecutar `p.test(\"white egg\")`:\n1. `hasEgg.test(\"white egg\")` -> `\"white egg\".contains(\"egg\")` -> **`true`**.\n2. `hasBrown.negate().test(\"white egg\")` -> `!\"white egg\".contains(\"brown\")` -> `!false` -> **`true`**.\n3. `true && true` -> **`true`**.\n\nSe imprime `true`."
+            },
+            {
+              "line": 4,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "La salida exacta es **`true`**.\n\n- **`false`:** ocurriría si se olvidara el `.negate()` o si la cadena contuviera `\"brown\"`.\n- **Falla la compilación:** `var` recibe el tipo concreto `Predicate<String>` retornado por `Predicate.and(...)`.\n- **Lanza `NullPointerException`:** ninguno de los argumentos ni la cadena `\"white egg\"` son `null`."
+            }
+          ],
+          "references": [
+            {
+              "label": "JDK 17 Javadoc — Predicate.and & Predicate.negate",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/function/Predicate.html#and(java.util.function.Predicate)",
+              "note": "Métodos default para composición lógica con cortocircuito."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 8: Lambdas and Functional Interfaces",
+              "note": "Composición de Predicate con and, or y negate."
             }
           ]
         },
@@ -430,10 +659,40 @@
           },
           "compilerSteps": [
             {
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): parámetro de método `int a` en alcance",
+              "javacStatus": "OK",
+              "explanation": "El método `test(int a)` introduce el identificador `a` en el alcance (*scope*) del cuerpo del método."
+            },
+            {
+              "line": 2,
+              "title": "Fase 1 (`javac 17`): variable local `int b = 1`",
+              "javacStatus": "OK",
+              "explanation": "`b` es una variable local distinta en el mismo bloque; no hay conflicto con `a`."
+            },
+            {
               "line": 3,
-              "title": "Variable a ya definida en el método",
+              "title": "Fase 1 (`javac 17`): parámetro de lambda `a` duplica identificador existente",
               "javacStatus": "ERROR",
-              "explanation": "variable a is already defined in method test(int)."
+              "explanation": "A diferencia de las clases anónimas, una expresión lambda **no** crea un nuevo ámbito para ocultar (*shadow*) variables locales o parámetros del método envolvente (JLS §6.4 / §15.27.1).\n\nComo `a` ya está definido en `test(int a)`, `javac 17` rechaza `a -> a > 0` con:\n`error: variable a is already defined in method test(int)`.",
+              "examTrap": "En el examen confunden mucho dos reglas:\n1. El parámetro de una lambda **no puede** llamarse igual que un parámetro o variable local ya declarada antes en el método (`a` o `b`).\n2. Una variable local declarada **después** o **dentro** del cuerpo de una lambda tampoco puede chocar, pero un **campo de instancia/estático** (`this.a`) sí puede ser ocultado por un parámetro de lambda."
+            },
+            {
+              "line": 3,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "ERROR",
+              "explanation": "La compilación falla en la **línea 3** (`Compilation fails at line 3`).\n\n- **Compila limpiamente:** falso; las lambdas comparten el espacio de nombres de variables locales del método envolvente.\n- **Falla la compilación en línea 1:** la firma `public void test(int a)` es totalmente válida.\n- **Lanza `RuntimeException`:** es un error estático en tiempo de compilación."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 §6.4 — Shadowing and Obscuring (Lambda Parameters)",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-6.html#jls-6.4",
+              "note": "Prohíbe redeclarar una variable local o parámetro del ámbito envolvente como parámetro de lambda."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 8: Lambdas and Functional Interfaces",
+              "note": "Alcance de variables en lambdas y regla de effectively final."
             }
           ]
         },
@@ -483,11 +742,51 @@
           },
           "compilerSteps": [
             {
-              "line": 3,
-              "title": "compose vs andThen",
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): `UnaryOperator<Integer> addTwo`",
               "javacStatus": "OK",
-              "explanation": "`a.compose(b)` ejecuta `b` primero (`4 * 3 = 12`) y pasa el resultado a `a` (`12 + 2 = 14`).",
-              "examTrap": "No confundas `compose` (derecha a izquierda) con `andThen` (izquierda a derecha)."
+              "explanation": "`UnaryOperator<T>` extiende `Function<T, T>`, por lo que hereda todos los métodos `default` de `Function` (`compose` y `andThen`), además de `apply(T)`."
+            },
+            {
+              "line": 2,
+              "title": "Fase 1 (`javac 17`): `UnaryOperator<Integer> timesThree`",
+              "javacStatus": "OK",
+              "explanation": "`timesThree` también es un `UnaryOperator<Integer>` (y por herencia un `Function<Integer, Integer>`)."
+            },
+            {
+              "line": 3,
+              "title": "Fase 1 (`javac 17`): `addTwo.compose(timesThree)` asignado a `Function<Integer, Integer>`",
+              "javacStatus": "OK",
+              "explanation": "`UnaryOperator.compose(Function)` devuelve `Function<V, Integer>`, **no** `UnaryOperator<Integer>`.\n\nComo la variable `combined` está declarada explícitamente como `Function<Integer, Integer>`, la asignación compila sin errores.",
+              "examTrap": "¡Trampa clásica! Si la línea 3 dijera `UnaryOperator<Integer> combined = addTwo.compose(timesThree);`, **no compilaría** porque `compose` y `andThen` están definidos en `Function` y devuelven `Function`, no `UnaryOperator`."
+            },
+            {
+              "line": 4,
+              "title": "Fase 2 (JVM): ejecución de `combined.apply(4)`",
+              "javacStatus": "OK",
+              "explanation": "Con `addTwo.compose(timesThree)` se ejecuta primero el argumento (`timesThree`) y después el receptor (`addTwo`):\n1. `timesThree.apply(4)` -> `4 * 3 = 12`.\n2. `addTwo.apply(12)` -> `12 + 2 = 14`.\n\nImprime **`14`**."
+            },
+            {
+              "line": 4,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "La salida exacta es **`14`**.\n\n- **`18`:** ocurriría si se usara `andThen` en lugar de `compose` (`(4 + 2) * 3 = 18`).\n- **`12`:** solo aplica `timesThree.apply(4)` olvidando `addTwo`.\n- **No compila:** `combined` es `Function<Integer, Integer>`, que coincide exactamente con el tipo de retorno de `compose`."
+            }
+          ],
+          "references": [
+            {
+              "label": "JDK 17 Javadoc — UnaryOperator<T>",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/function/UnaryOperator.html",
+              "note": "Extiende Function<T, T> y hereda compose/andThen retornando Function."
+            },
+            {
+              "label": "JDK 17 Javadoc — Function.compose",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/function/Function.html#compose(java.util.function.Function)",
+              "note": "Orden de evaluación: primero before, luego this."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 8: Lambdas and Functional Interfaces",
+              "note": "UnaryOperator, BinaryOperator y herencia de Function."
             }
           ]
         },
@@ -532,21 +831,56 @@
               "String fixed = \"java\";",
               "BiPredicate<String, String> bp3 = fixed::startsWith;"
             ],
-            "expectedOutput": "true",
+            "expectedOutput": "Compilation fails at lines 2 and 4",
             "hint": "Un BiPredicate recibe 2 argumentos: el 1º actúa como receptor en String::startsWith."
           },
           "compilerSteps": [
             {
               "line": 1,
-              "title": "Instancia de objeto arbitrario",
+              "title": "Fase 1 (`javac 17`): *unbound method reference* `String::startsWith`",
               "javacStatus": "OK",
-              "explanation": "`String::startsWith` toma `(s, prefix) -> s.startsWith(prefix)`, encajando con `BiPredicate<String, String>`."
+              "explanation": "`BiPredicate<String, String>` tiene SAM `boolean test(String t, String u)` (2 parámetros).\n\n`String::startsWith` referencia un método de instancia que toma 1 argumento (`startsWith(String prefix)`). Al no especificar instancia receptora, el 1er parámetro de `BiPredicate` actúa como receptor (`this`) y el 2º como argumento: `(s, prefix) -> s.startsWith(prefix)`. **Compila limpiamente.**"
             },
             {
               "line": 2,
-              "title": "Aridad incompatible",
+              "title": "Fase 1 (`javac 17`): error de aridad en `String::isEmpty`",
               "javacStatus": "ERROR",
-              "explanation": "`String::isEmpty` solo acepta 1 parámetro (el receptor), y `fixed::startsWith` también acepta 1 parámetro (`prefix`)."
+              "explanation": "`String.isEmpty()` es un método de instancia sin parámetros (`0` argumentos).\n\nComo *unbound method reference* (`String::isEmpty`), solo consume **1** parámetro (el receptor `String`), equivalente a `Predicate<String>`, no a `BiPredicate<String, String>`.\n\n`javac 17` falla:\n`incompatible types: invalid method reference: method isEmpty in class String cannot be applied to given types (required: no arguments; found: String,String)`."
+            },
+            {
+              "line": 3,
+              "title": "Fase 1 (`javac 17`): variable `fixed` para referencia ligada",
+              "javacStatus": "OK",
+              "explanation": "`String fixed = \"java\";` es una variable local *effectively final* válida."
+            },
+            {
+              "line": 4,
+              "title": "Fase 1 (`javac 17`): error de aridad en *bound method reference* `fixed::startsWith`",
+              "javacStatus": "ERROR",
+              "explanation": "Al ligar el receptor a una instancia concreta (`fixed::startsWith`), el receptor ya está fijado en `\"java\"`. Por ello el *method reference* solo acepta **1** parámetro (`prefix`), equivalente a `Predicate<String>`.\n\nIntentar asignarlo a `BiPredicate<String, String>` (que exige 2 parámetros) falla en `javac 17` con `invalid method reference`.",
+              "examTrap": "Regla de oro para `::`:\n- `Instancia::metodo(A)` -> **1** parámetro (`A`)\n- `Clase::metodo(A)` -> **2** parámetros (`Clase`, `A`)\n- `Clase::metodo()` -> **1** parámetro (`Clase`)"
+            },
+            {
+              "line": 1,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "Solo **`bp1` (`String::startsWith`)** implementa válidamente `BiPredicate<String, String>`.\n\n- **Solo `bp2`:** falla porque `String::isEmpty` solo acepta 1 parámetro (`Predicate<String>`).\n- **`bp1` y `bp3`:** falso; `fixed::startsWith` tiene el receptor ligado y solo acepta 1 parámetro.\n- **Ninguno compila:** `bp1` sí compila porque `(s, prefix) -> s.startsWith(prefix)` encaja con 2 `String`."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 §15.13.1 — Compile-Time Declaration of a Method Reference",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-15.html#jls-15.13.1",
+              "note": "Explica cómo se empareja la aridad entre el SAM y el método referenciado (bound vs unbound)."
+            },
+            {
+              "label": "JDK 17 Javadoc — BiPredicate<T, U>",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/function/BiPredicate.html",
+              "note": "SAM: boolean test(T t, U u)."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 8: Lambdas and Functional Interfaces",
+              "note": "Comparación entre method references de instancia ligada y de tipo arbitrario."
             }
           ]
         }

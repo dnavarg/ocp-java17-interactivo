@@ -64,15 +64,44 @@
           "compilerSteps": [
             {
               "line": 2,
-              "title": "Exhaustividad obligatoria",
+              "title": "Fase 1 (`javac 17`): Exhaustividad obligatoria en `switch` expression",
               "javacStatus": "ERROR",
-              "explanation": "the switch expression does not cover all possible input values."
+              "explanation": "Al usar `switch` como **expresión** (`return switch (day) { ... };`), el compilador exige que cubra **todos los valores posibles** del tipo selector (JLS §15.28.1).\n\nComo `day` es `int` (más de 4 mil millones de valores posibles) y solo hay ramas para `1` y `2` sin rama `default`, `javac` falla con:\n`error: the switch expression does not cover all possible input values`.",
+              "examTrap": "Un `switch` **statement** (sin retorno de valor) sobre `int` NO requiere ser exhaustivo; solo un `switch` **expression** exige cubrir todos los casos."
+            },
+            {
+              "line": 3,
+              "title": "Fase 1 (`javac 17`): Regla flecha `->` con expresión directa",
+              "javacStatus": "OK",
+              "explanation": "La sintaxis `case 1 -> \"Mon\";` es válida en Java 17: cuando a la derecha de `->` hay una única expresión, su valor se devuelve directamente como resultado de la expresión `switch` sin necesidad de `break` ni `yield`."
             },
             {
               "line": 6,
-              "title": "yield válido",
+              "title": "Fase 1 (`javac 17`): Bloque `{ ... }` y `yield` obligatorio",
               "javacStatus": "OK",
-              "explanation": "Dentro de un bloque { ... } en switch expression se usa yield."
+              "explanation": "Cuando una rama con flecha `->` abre un bloque `{ ... }` (líneas 4–7) en un `switch` expression, debe producir un valor mediante **`yield`** (`yield s;`).\n\nNo se permite usar `return` dentro de un `switch` expression para devolver el valor del `switch`, y omitir `yield` también provocaría error de compilación."
+            },
+            {
+              "line": 2,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "La compilación **falla en la línea 2** porque el `switch` expression sobre `int` no es exhaustivo (falta `default`).\n\n- **Por qué fallan las demás alternativas:**\n  - *Retorna `\"Tue\"`*: El código ni siquiera compila, por lo que nunca llega a ejecutarse.\n  - *Falla en la línea 6*: `yield s;` es sintácticamente correcto dentro del bloque de una rama `->`.\n  - *Lanza `MatchException`*: En Java 17 ni existe esa excepción estándar para este caso ni el compilador permite compilar un `switch` expression incompleto sobre `int`."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §15.28.1 The Switch Expression",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-15.html#jls-15.28.1",
+              "note": "Exige que toda switch expression sea exhaustiva para el tipo del selector."
+            },
+            {
+              "label": "JLS SE 17 — §14.21 The yield Statement",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-14.html#jls-14.21",
+              "note": "Define cómo yield entrega el valor de un bloque en una switch expression."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 3: Making Decisions",
+              "note": "Diferencias entre switch statement y switch expression, exhaustividad y uso de yield."
             }
           ]
         },
@@ -131,15 +160,44 @@
           "compilerSteps": [
             {
               "line": 2,
-              "title": "&& con pattern variable",
+              "title": "Fase 1 (`javac 17`): *Flow scoping* válido con `&&`",
               "javacStatus": "OK",
-              "explanation": "s solo se evalúa si o instanceof String fue true."
+              "explanation": "Con el operador de cortocircuito **`&&`**, el lado derecho `s.length() > 3` solo se evalúa cuando `o instanceof String s` fue **`true`**.\n\nPor reglas de *flow scoping* (JLS §6.3.1), la variable de patrón `s` está definitivamente asignada en el lado derecho del `&&`, así que la línea 2 compila sin errores."
+            },
+            {
+              "line": 3,
+              "title": "Fase 1 (`javac 17`): Uso de `s` dentro del bloque `if`",
+              "javacStatus": "OK",
+              "explanation": "Como toda la condición `o instanceof String s && s.length() > 3` debe ser `true` para entrar al `if`, `s` está en ámbito y definitivamente inicializada en la línea 3."
             },
             {
               "line": 5,
-              "title": "|| con pattern variable",
+              "title": "Fase 1 (`javac 17`): *Flow scoping* inválido con `||`",
               "javacStatus": "ERROR",
-              "explanation": "cannot find symbol: s2 en el lado derecho del ||."
+              "explanation": "Con el operador **`||`**, el lado derecho `s2.length() > 3` se evalúa precisamente cuando el lado izquierdo `o instanceof String s2` fue **`false`**.\n\nComo `s2` no habría sido enlazada en ese camino, `s2` **no está en ámbito** en el lado derecho del `||`, y `javac` falla con:\n`error: cannot find symbol: variable s2`.",
+              "examTrap": "En el examen 1Z0-829 suelen intercambiar `&&` por `||` en expresiones con pattern matching; recuerda que `||` nunca introduce la variable de patrón en el operando derecho."
+            },
+            {
+              "line": 5,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "La compilación **falla únicamente en la línea 5** (y en consecuencia `s2` tampoco existe en la línea 6).\n\n- **Por qué fallan las demás alternativas:**\n  - *Compila sin errores*: `||` impide garantizar que `s2` exista al evaluar `s2.length() > 3`.\n  - *Falla en la línea 2* o *en las líneas 2 y 5*: La línea 2 usa `&&`, donde `s` sí está garantizada en el operando derecho."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §6.3.1 Scope for Pattern Variables in Expressions",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-6.html#jls-6.3.1",
+              "note": "Reglas exactas de flow scoping para operadores lógicos &&, || y !."
+            },
+            {
+              "label": "JLS SE 17 — §15.20.2 Type Comparison Operator instanceof",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-15.html#jls-15.20.2",
+              "note": "Especificación de pattern matching para instanceof en Java 17."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 3: Making Decisions",
+              "note": "Sección Pattern Matching: flow scoping con &&, || y negaciones."
             }
           ]
         },
@@ -185,15 +243,49 @@
               "}"
             ],
             "expectedOutput": "Error de compilación en línea 2 (Java 17)",
-            "hint": "En Java 17 (a diferencia de Java 16 preview), el pattern variable SÍ puede ser del mismo tipo que la expresión (Number)."
+            "hint": "En Java 17 (JEP 394), el tipo del patrón en instanceof debe ser un subtipo estricto de la expresión; usar el mismo tipo (Number) falla al compilar (solo se permitió en Java 21)."
           },
           "compilerSteps": [
             {
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): Declaración `Number n = 42;`",
+              "javacStatus": "OK",
+              "explanation": "El literal `42` (`int`) sufre *autoboxing* a `Integer` y conversión de referencia hacia su supertipo `Number`. El tipo estático (en compilación) de `n` es **`Number`**."
+            },
+            {
               "line": 2,
-              "title": "Patrón incondicional prohibido en Java 17",
+              "title": "Fase 1 (`javac 17`): Patrón incondicional prohibido en Java 17",
               "javacStatus": "ERROR",
-              "explanation": "En Java 17 (JEP 394 / JLS §15.20.2), el tipo del patrón en `instanceof` debe ser un **subtipo estricto** de la expresión. Como `n` ya es `Number`, `n instanceof Number x` no compila (`expression type Number is a subtype of pattern type Number`). Solo pasó a permitirse en Java 21.",
-              "examTrap": "Sin variable de patrón (`n instanceof Number`) sí compila, pero con variable (`n instanceof Number x`) exige un subtipo estricto como `Integer`."
+              "explanation": "En Java 17 (JEP 394 / JLS §15.20.2), cuando `instanceof` declara una variable de patrón (`Number x`), el tipo del patrón debe ser un **subtipo estricto** del tipo estático de la expresión.\n\nComo `n` ya tiene tipo estático `Number`, el patrón `Number x` es incondicional y `javac --release 17` lo rechaza con:\n`error: expression type Number is a subtype of pattern type Number`.",
+              "examTrap": "Sin variable de patrón (`n instanceof Number`) **sí compila** en Java 17; el rechazo ocurre solo al añadir la variable (`n instanceof Number x`) con el mismo tipo o un supertipo."
+            },
+            {
+              "line": 3,
+              "title": "Fase 1 (`javac 17`): Bloque dependiente de `x`",
+              "javacStatus": "OK",
+              "explanation": "Si la línea 2 usara un subtipo estricto válido como `if (n instanceof Integer x)`, `x` existiría dentro de la línea 3 e imprimiría `42`. Al fallar la línea 2, el archivo no compila."
+            },
+            {
+              "line": 2,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "La compilación **falla en la línea 2**.\n\n- **Por qué fallan las demás alternativas:**\n  - *Imprime `42`* o *No imprime nada*: El código no supera la fase de compilación en Java 17 (esta restricción se relajó recién en Java 21).\n  - *Lanza `ClassCastException`*: `instanceof` nunca lanza `ClassCastException` ni siquiera en runtime."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §15.20.2 Type Comparison Operator instanceof",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-15.html#jls-15.20.2",
+              "note": "Exige que el tipo del patrón no sea supertipo ni igual al tipo de la expresión en Java 17."
+            },
+            {
+              "label": "JEP 394 — Pattern Matching for instanceof",
+              "url": "https://openjdk.org/jeps/394",
+              "note": "Explica por qué los patrones incondicionales están prohibidos en Java 17."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 3: Making Decisions",
+              "note": "Restricción de subtipo estricto en pattern variables de instanceof."
             }
           ]
         },
@@ -247,10 +339,45 @@
           },
           "compilerSteps": [
             {
-              "line": 3,
-              "title": "continue OUTER",
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): Etiqueta `OUTER:` y bucles `for` anidados",
               "javacStatus": "OK",
-              "explanation": "Cuando j == 1, salta el resto del loop interno y pasa a i++."
+              "explanation": "Las etiquetas como `OUTER:` se colocan inmediatamente antes de un bucle (`for`, `while`, `do-while`) o bloque.\n\nComo `continue OUTER;` (línea 3) apunta al bucle externo etiquetado, la referencia es válida en compilación."
+            },
+            {
+              "line": 3,
+              "title": "Fase 2 (JVM): Efecto de `continue OUTER;` cuando `j == 1`",
+              "javacStatus": "OK",
+              "explanation": "Al ejecutarse `continue OUTER;`, la JVM **aborta el bucle interno** y salta directamente a la sección de actualización (`i++`) del bucle `OUTER`, omitiendo `j = 1` y `j = 2` en cada pasada externa.",
+              "examTrap": "`continue OUTER` no reinicia el bucle externo desde `i = 0`; pasa a la **siguiente iteración** ejecutando `i++`. Tampoco es `break OUTER` (que terminaría ambos bucles tras `00`)."
+            },
+            {
+              "line": 4,
+              "title": "Fase 2 (JVM): Traza completa de iteraciones",
+              "javacStatus": "OK",
+              "explanation": "En la línea 4, `i + \"\" + j + \" \"` concatena como `String` gracias al literal `\"\"` intermedio:\n\n| `i` | `j` | `j == 1` | Acción | Salida acumulada |\n| --- | --- | --- | --- | --- |\n| `0` | `0` | `false` | Imprime `\"00 \"` | `00 ` |\n| `0` | `1` | `true` | `continue OUTER` (`i++`) | `00 ` |\n| `1` | `0` | `false` | Imprime `\"10 \"` | `00 10 ` |\n| `1` | `1` | `true` | `continue OUTER` (`i++`) | `00 10 ` |\n| `2` | `0` | `false` | Imprime `\"20 \"` | `00 10 20 ` |\n| `2` | `1` | `true` | `continue OUTER` (`i++` -> `3 < 3` es `false`) | `00 10 20 ` |"
+            },
+            {
+              "line": 4,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "La salida exacta es **`00 10 20`** (seguido de un espacio final).\n\n- **Por qué fallan las demás alternativas:**\n  - *`00 02 10 12 20 22`*: Sería el resultado de un `continue;` sin etiqueta (que solo saltaría `j == 1` y continuaría con `j = 2`).\n  - *`00`*: Sería el resultado de `break OUTER;`.\n  - *Fallo de compilación*: `OUTER:` y `continue OUTER;` son totalmente válidos."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §14.16 The continue Statement",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-14.html#jls-14.16",
+              "note": "Especifica cómo continue con etiqueta transfiere el control al bucle externo indicado."
+            },
+            {
+              "label": "JLS SE 17 — §14.7 Labeled Statements",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-14.html#jls-14.7",
+              "note": "Reglas sintácticas y de alcance de las etiquetas en sentencias."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 3: Making Decisions",
+              "note": "Control de flujo avanzado con break y continue etiquetados."
             }
           ]
         },
@@ -300,10 +427,40 @@
           },
           "compilerSteps": [
             {
+              "line": 2,
+              "title": "Fase 1 (`javac 17`): `byte` como selector válido en `switch`",
+              "javacStatus": "OK",
+              "explanation": "En Java 17 (JLS §14.11), `switch` solo admite como tipo selector:\n- Primitivos: **`byte`**, **`short`**, **`char`**, **`int`**\n- Wrappers: `Byte`, `Short`, `Character`, `Integer`\n- Referencias: `String` y tipos `enum`\n\nPor tanto, `switch (b)` en la línea 2 compila sin problemas."
+            },
+            {
+              "line": 3,
+              "title": "Fase 1 (`javac 17`): Declaración `long l = 1L;`",
+              "javacStatus": "OK",
+              "explanation": "La variable `l` tiene tipo primitivo **`long`**, que queda fuera de los tipos permitidos por `switch` en Java 17."
+            },
+            {
               "line": 4,
-              "title": "long en switch",
+              "title": "Fase 1 (`javac 17`): `long` prohibido en `switch`",
               "javacStatus": "ERROR",
-              "explanation": "selector type long is not allowed."
+              "explanation": "Los tipos **`long`**, **`float`**, **`double`** y **`boolean`** (y sus wrappers `Long`, `Float`, `Double`, `Boolean`) **no están permitidos** como selector de `switch` en Java 17.\n\n`javac --release 17` rechaza la línea 4 (`constant label of type int is not compatible with switch selector type long` / selector `long` no soportado).",
+              "examTrap": "Muchos candidatos dudan con `byte` o `short` pensando que solo `int` vale en `switch`: recuerda la lista exacta **`byte`, `short`, `char`, `int`** (nunca `long`, `float`, `double` ni `boolean`)."
+            },
+            {
+              "line": 4,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "Falla únicamente la **línea 4**.\n\n- **Por qué fallan las demás alternativas:**\n  - *Línea 2* o *Ambas fallan*: `byte` sí es un tipo selector válido.\n  - *Ambas compilan*: `long` está prohibido en `switch`."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §14.11 The switch Statement",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-14.html#jls-14.11",
+              "note": "Lista taxativa de tipos permitidos para la expresión selector del switch."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 3: Making Decisions",
+              "note": "Tabla de tipos soportados y rechazados por switch."
             }
           ]
         },
@@ -359,16 +516,45 @@
           },
           "compilerSteps": [
             {
-              "line": 5,
-              "title": "final int a = 1",
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): Constante en compilación vs variable ordinaria",
               "javacStatus": "OK",
-              "explanation": "Es compile-time constant."
+              "explanation": "- Línea 1: `final int a = 1;` es `final` e inicializada con una expresión constante (`1`), por lo que es una **compile-time constant** (JLS §15.29).\n- Línea 2: `int b = 2;` **no** es `final`, así que `javac` no la considera constante."
+            },
+            {
+              "line": 5,
+              "title": "Fase 1 (`javac 17`): `case a:` válido",
+              "javacStatus": "OK",
+              "explanation": "Como `a` es una constante en tiempo de compilación de tipo `int` (`1`), `case a:` satisface el requisito de etiqueta constante."
             },
             {
               "line": 6,
-              "title": "int b no final",
+              "title": "Fase 1 (`javac 17`): `case b:` exige expresión constante",
               "javacStatus": "ERROR",
-              "explanation": "constant expression required."
+              "explanation": "Toda etiqueta `case` debe ser una expresión constante en compilación. Como `b` no es `final`, `javac` falla en la línea 6 con:\n`error: constant expression required`.",
+              "examTrap": "Cuidado con variables `final` sin inicializar en la misma línea (ej. `final int b; b = 2;` o un parámetro `final int b`): tampoco son constantes en compilación y fallan en `case`."
+            },
+            {
+              "line": 6,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "Falla únicamente la **línea 6**.\n\n- **Por qué fallan las demás alternativas:**\n  - *Línea 5* o *Líneas 5 y 6*: `final int a = 1` sí es constante en compilación.\n  - *Compila limpiamente*: `case b:` incumple JLS §14.11.1."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §15.29 Constant Expressions",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-15.html#jls-15.29",
+              "note": "Define qué variables final califican como constantes en tiempo de compilación."
+            },
+            {
+              "label": "JLS SE 17 — §14.11.1 Switch Blocks",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-14.html#jls-14.11.1",
+              "note": "Exige que cada case label sea una constante de compilación o constante enum."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 3: Making Decisions",
+              "note": "Valores permitidos en etiquetas case."
             }
           ]
         },
@@ -418,10 +604,34 @@
           },
           "compilerSteps": [
             {
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): Alcance de la variable declarada en el `for`",
+              "javacStatus": "OK",
+              "explanation": "La variable `int i = 0` declarada en la cabecera de un `for` tiene su ámbito limitado exclusivamente a la propia sentencia `for` (cabecera y cuerpo entre líneas 1 y 3), según JLS §6.3."
+            },
+            {
               "line": 4,
-              "title": "i fuera de scope",
+              "title": "Fase 1 (`javac 17`): `i` fuera de ámbito después del bucle",
               "javacStatus": "ERROR",
-              "explanation": "cannot find symbol: variable i."
+              "explanation": "Al cerrar la llave `}` en la línea 3, la variable `i` deja de existir.\n\nEn la línea 4, `System.out.print(i);` falla al compilar con:\n`error: cannot find symbol: variable i`.",
+              "examTrap": "Solo cuando la variable se declara **antes** del bucle (`int i; for (i = 0; i < 3; i++)`) sobrevive tras salir del `for` (y entonces valdría `3`, no `2`)."
+            },
+            {
+              "line": 4,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "La compilación **falla en la línea 4**.\n\n- **Por qué fallan las demás alternativas:**\n  - *`0123`* o *`0122`*: El programa no compila; además, si `i` se hubiera declarado fuera del `for`, al terminar el bucle valdría `3`.\n  - *Falla en la línea 1*: La cabecera `for (int i = 0; i < 3; i++)` es completamente válida."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §6.3 Scope of a Declaration",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-6.html#jls-6.3",
+              "note": "Establece que las variables declaradas en la inicialización de un for solo viven dentro del for."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 3: Making Decisions",
+              "note": "Ámbito de variables de control en bucles for."
             }
           ]
         },
@@ -475,10 +685,40 @@
           },
           "compilerSteps": [
             {
+              "line": 2,
+              "title": "Fase 1 (`javac 17`): `switch` expression con sintaxis flecha `->`",
+              "javacStatus": "OK",
+              "explanation": "La línea 2 inicia un `switch` expression y la línea 3 establece el estilo de etiquetas **`->`** (`case 1 -> 10;`).\n\nTodas las etiquetas de un mismo bloque `switch` deben usar el mismo formato: o todas `->` o todas `:` (JLS §14.11.1)."
+            },
+            {
               "line": 4,
-              "title": "Mezcla de -> y :",
+              "title": "Fase 1 (`javac 17`): Mezcla prohibida de `->` y `:`",
               "javacStatus": "ERROR",
-              "explanation": "different case kinds used in the switch."
+              "explanation": "La línea 4 usa dos puntos (`case 2: yield 20;`) dentro de un `switch` que ya usa flechas (`->`).\n\n`javac` rechaza la mezcla en la línea 4 con:\n`error: different case kinds used in the switch`.",
+              "examTrap": "`yield` es válido en ambos estilos, pero con `->` requiere llaves (`case 2 -> { yield 20; }`), mientras que `case 2: yield 20;` pertenece al estilo clásico con `:`."
+            },
+            {
+              "line": 5,
+              "title": "Fase 1 (`javac 17`): Rama `default -> 30;`",
+              "javacStatus": "OK",
+              "explanation": "La línea 5 sigue el estilo `->` y haría al `switch` exhaustivo si la línea 4 hubiera sido `case 2 -> 20;` o `case 2 -> { yield 20; }`."
+            },
+            {
+              "line": 4,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "La compilación **falla en la línea 4**.\n\n- **Por qué fallan las demás alternativas:**\n  - *Compila y asigna `20`*: No se permite mezclar `->` y `:` en el mismo `switch`.\n  - *Falla en la línea 5*: `default -> 30;` es válido y consistente con la línea 3.\n  - *Lanza `IllegalStateException`*: Es un error en tiempo de compilación, no de ejecución."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §14.11.1 Switch Blocks",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-14.html#jls-14.11.1",
+              "note": "Prohíbe mezclar switch rules (->) con switch labeled statement groups (:) en un mismo switch."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 3: Making Decisions",
+              "note": "Reglas sintácticas de switch expressions con -> y :."
             }
           ]
         },
@@ -528,10 +768,45 @@
           },
           "compilerSteps": [
             {
+              "line": 2,
+              "title": "Fase 1 (`javac 17`): Variable `y` local al bloque `do { ... }`",
+              "javacStatus": "OK",
+              "explanation": "La variable `int y = 1;` se declara dentro de las llaves `{ ... }` del cuerpo `do`. Según JLS §6.3, su ámbito termina exactamente en la llave de cierre `}` de la línea 4."
+            },
+            {
+              "line": 3,
+              "title": "Fase 1 (`javac 17`): Uso de `y++` dentro del cuerpo",
+              "javacStatus": "OK",
+              "explanation": "Dentro del bloque `do { ... }`, `y` sí está en ámbito y `y++` es válido."
+            },
+            {
               "line": 4,
-              "title": "y fuera de scope en while",
+              "title": "Fase 1 (`javac 17`): `y` inaccesible en `while (y <= 3)`",
               "javacStatus": "ERROR",
-              "explanation": "cannot find symbol: variable y."
+              "explanation": "La condición `while (y <= 3);` se evalúa **fuera** del bloque `{ ... }` del `do`.\n\nPor ello `y` ya no está en ámbito y `javac` falla en la línea 4 con:\n`error: cannot find symbol: variable y`.",
+              "examTrap": "Es una trampa clásica de `do-while`: incluso si compilara declarando `int y` fuera del bucle, reinicializar `y = 1` en cada iteración crearía un bucle infinito; pero aquí ni siquiera compila por el alcance."
+            },
+            {
+              "line": 4,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "La compilación **falla en la línea 4**.\n\n- **Por qué fallan las demás alternativas:**\n  - *Imprime `123`*, *Imprime `1`* o *Bucle infinito*: Ninguna puede ocurrir porque `y` no existe en la expresión del `while` y el código no compila."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §14.13 The do Statement",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-14.html#jls-14.13",
+              "note": "Sintaxis de do-while donde la condición está fuera del bloque del cuerpo."
+            },
+            {
+              "label": "JLS SE 17 — §6.3 Scope of a Declaration",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-6.html#jls-6.3",
+              "note": "El alcance de una variable local termina al cerrarse su bloque."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 3: Making Decisions",
+              "note": "Ámbito de variables en bucles while y do-while."
             }
           ]
         },
@@ -585,10 +860,40 @@
           },
           "compilerSteps": [
             {
-              "line": 3,
-              "title": "Enum completo cubierto",
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): Constantes del `enum Season`",
               "javacStatus": "OK",
-              "explanation": "Las 4 constantes del enum están cubiertas, no requiere default."
+              "explanation": "El `enum Season` define exactamente **4 constantes**: `WINTER`, `SPRING`, `SUMMER` y `FALL`."
+            },
+            {
+              "line": 3,
+              "title": "Fase 1 (`javac 17`): Exhaustividad sobre `enum` sin `default`",
+              "javacStatus": "OK",
+              "explanation": "En un `switch` expression sobre un `enum`, el compilador conoce el conjunto cerrado de todas sus constantes.\n\nComo las líneas 4 y 5 cubren las 4 constantes (`WINTER`, `FALL`, `SPRING`, `SUMMER`), la expresión es **exhaustiva** (JLS §15.28.1) y **no necesita `default`**.",
+              "examTrap": "Si el `enum` tuviera una quinta constante sin cubrir, `javac` sí exigiría `default`. Además, en runtime `javac` inserta internamente un manejo por si el `enum` cambia tras compilar o si `s` es `null` (lanzaría `NullPointerException`)."
+            },
+            {
+              "line": 5,
+              "title": "Fase 2 (JVM): Evaluación en runtime",
+              "javacStatus": "OK",
+              "explanation": "`s` vale `Season.SPRING`, por lo que coincide con `case SPRING, SUMMER -> 2;` y asigna **`2`** a `num`."
+            },
+            {
+              "line": 3,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "Compila correctamente **porque todas las constantes del `enum` están cubiertas**.\n\n- **Por qué fallan las demás alternativas:**\n  - *No compila sin `default`*: Falso para `enum` cuando todas las constantes tienen rama.\n  - *Porque `int` no requiere exhaustividad*: El tipo del resultado (`int`) no exime de exhaustividad; lo que exime de `default` es cubrir todo el dominio del selector `Season`.\n  - *Porque `s` está inicializada*: Inicializar la variable no hace exhaustivo a un `switch`."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §15.28.1 The Switch Expression",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-15.html#jls-15.28.1",
+              "note": "Explica cuándo un switch expression sobre enum es exhaustivo sin default."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 3: Making Decisions",
+              "note": "Switch expressions exhaustivos con tipos enum."
             }
           ]
         }

@@ -57,10 +57,40 @@
           },
           "compilerSteps": [
             {
+              "line": 2,
+              "title": "Fase 1 (`javac 17`): Contrato heredado de `Parent.getValue()`",
+              "javacStatus": "OK",
+              "explanation": "`Parent` declara `protected Number getValue()`. Cualquier sobrescritura en `Child` debe respetar las cuatro reglas de *overriding* (**JLS §8.4.8.3**): misma firma, visibilidad **igual o más amplia**, retorno covariante y no ampliar excepciones *checked*."
+            },
+            {
               "line": 5,
-              "title": "Reducción de visibilidad",
+              "title": "Fase 1 (`javac 17`): Retorno covariante `Integer` vs `Number`",
+              "javacStatus": "OK",
+              "explanation": "`Integer` es subclase directa de `Number` (`Integer extends Number`), por lo que el tipo de retorno covariante en `Child.getValue()` es **completamente válido**."
+            },
+            {
+              "line": 5,
+              "title": "Fase 1 (`javac 17`): Reducción de visibilidad (`protected` -> *package-private*)",
               "javacStatus": "ERROR",
-              "explanation": "attempting to assign weaker access privileges; was protected."
+              "explanation": "Al omitir el modificador de acceso en `Integer getValue()`, el método pasa a tener visibilidad **package-private** (más restrictiva que `protected`). `javac` rechaza la sobrescritura con:\n\n`error: getValue() in Child cannot override getValue() in Parent; attempting to assign weaker access privileges; was protected`.",
+              "examTrap": "Recuerda la escala de visibilidad de menor a mayor: `private` < *package-private* < `protected` < `public`. En el examen suelen combinar un retorno covariante correcto (`Integer`) para distraerte de una reducción de visibilidad."
+            },
+            {
+              "line": 5,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "La compilación **falla en la línea 5 debido únicamente al modificador de acceso**.\n\n- **Compila sin errores**: falso por la reducción de visibilidad.\n- **Falla por tipo de retorno / por ambas razones**: `Integer` es un retorno covariante válido para `Number`."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §8.4.8.3 Requirements in Overriding and Hiding",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-8.html#jls-8.4.8.3",
+              "note": "Reglas de visibilidad y tipos de retorno covariantes."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 6: Class Design (Overriding a Method)",
+              "note": "Las cuatro reglas de sobrescritura en Java 17."
             }
           ]
         },
@@ -114,11 +144,40 @@
           },
           "compilerSteps": [
             {
+              "line": 2,
+              "title": "Fase 1 (`javac 17`): `Mammal(int)` suprime el constructor por defecto",
+              "javacStatus": "OK",
+              "explanation": "Según **JLS §8.8.9**, `javac` solo genera un constructor sin argumentos `Mammal()` cuando la clase **no** declara ningún constructor. Al definir `public Mammal(int age)`, `Mammal` ya **no** tiene constructor sin parámetros."
+            },
+            {
               "line": 5,
-              "title": "super() implícito inválido",
+              "title": "Fase 1 (`javac 17`): `super()` implícito en `Elephant()` falla",
               "javacStatus": "ERROR",
-              "explanation": "constructor Mammal in class Mammal cannot be applied to given types.",
-              "examTrap": "Debes llamar explícitamente a super(10)."
+              "explanation": "Como `Elephant()` no comienza con `this(...)` ni `super(...)`, el compilador inserta automáticamente `super();` como primera sentencia.\n\nAl no existir `Mammal()`, la línea 5 falla con:\n`error: constructor Mammal in class Mammal cannot be applied to given types; required: int; found: no arguments`.",
+              "examTrap": "Incluso si `Elephant` no declarara ningún constructor, el constructor por defecto que genera `javac` también insertaría `super();` y fallaría exactamente igual si la superclase no tiene constructor sin argumentos."
+            },
+            {
+              "line": 5,
+              "title": "Fase 1 (`javac 17`): Cómo se resuelve en Java 17",
+              "javacStatus": "OK",
+              "explanation": "Para que compile existen dos vías: invocar explícitamente `super(10);` como primera línea de `Elephant()`, o añadir un constructor `Mammal() {}` en la superclase."
+            },
+            {
+              "line": 5,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "La compilación **falla en la línea 5**.\n\n- **Compila sin errores / `InstantiationError`**: el error es estático en `javac`, no en tiempo de ejecución.\n- **Falla en línea 1**: `Mammal` es perfectamente válida por sí sola."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §8.8.7 Constructor Body & §8.8.9 Default Constructor",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-8.html#jls-8.8.9",
+              "note": "Cuándo se genera el constructor por defecto y cómo se inserta `super()`."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 6: Class Design (Calling super())",
+              "note": "Reglas de encadenamiento de constructores en jerarquías."
             }
           ]
         },
@@ -182,16 +241,46 @@
           },
           "compilerSteps": [
             {
-              "line": 2,
-              "title": "Static Padre luego Hijo",
+              "line": 6,
+              "title": "Fase 1 (`javac 17`): Verificación de la jerarquía `Child extends Parent`",
               "javacStatus": "OK",
-              "explanation": "Se ejecutan una sola vez al cargar las clases: A luego D."
+              "explanation": "Ambas clases compilan sin errores. `Child()` (línea 9) inserta implícitamente `super();` al inicio para invocar `Parent()`."
+            },
+            {
+              "line": 2,
+              "title": "Fase 2 (JVM): Inicialización `static` (superclase -> subclase)",
+              "javacStatus": "OK",
+              "explanation": "Al arrancar `Child.main`, la JVM inicializa primero la superclase `Parent` y luego `Child` (**JLS §12.4**), una sola vez por carga de clase:\n\n1. Bloque `static` de `Parent` → imprime **`A`**\n2. Bloque `static` de `Child` (línea 7) → imprime **`D`**"
+            },
+            {
+              "line": 3,
+              "title": "Fase 2 (JVM): Instanciación de `Parent` (bloque de instancia -> constructor)",
+              "javacStatus": "OK",
+              "explanation": "`new Child()` entra a `Child()` y ejecuta `super()` (`Parent()`). Antes del cuerpo de `Parent()`, se ejecutan sus inicializadores de instancia:\n\n3. Bloque de instancia de `Parent` (línea 3) → imprime **`B`**\n4. Cuerpo de `Parent()` (línea 4) → imprime **`C`**"
             },
             {
               "line": 8,
-              "title": "Instancia antes de constructor",
+              "title": "Fase 2 (JVM): Instanciación de `Child` (bloque de instancia -> constructor)",
               "javacStatus": "OK",
-              "explanation": "Padre: B -> C. Luego Hijo: E -> F."
+              "explanation": "Al regresar de `super()`, se ejecutan los inicializadores de instancia de `Child` y finalmente el cuerpo de `Child()`:\n\n5. Bloque de instancia de `Child` (línea 8) → imprime **`E`**\n6. Cuerpo de `Child()` (línea 9) → imprime **`F`**",
+              "examTrap": "Nunca mezcles el orden de `Child`: los bloques de instancia de `Parent` y el constructor de `Parent` terminan **ambos** antes de que empiece el bloque de instancia de `Child`."
+            },
+            {
+              "line": 10,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "La secuencia exacta impresa por `new Child()` es **`ADBCEF`**.\n\n- **`ABCDEF`**: olvida que todos los bloques `static` (`A`, `D`) corren antes de cualquier instancia (`B`, `C`, `E`, `F`).\n- **`ADBCFE`**: invierte el bloque de instancia de `Child` (`E`) y su constructor (`F`).\n- **`DABCEF`**: invierte el orden `static` de superclase -> subclase."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §12.4 Initialization of Classes and Interfaces & §12.5 Creation of New Class Instances",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-12.html#jls-12.4",
+              "note": "Orden exacto de inicialización estática y de instancia en jerarquías."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 6: Class Design (Initializing Classes & Instances)",
+              "note": "Regla práctica: static Padre -> static Hijo -> instancia/constructor Padre -> instancia/constructor Hijo."
             }
           ]
         },
@@ -259,16 +348,46 @@
           },
           "compilerSteps": [
             {
-              "line": 10,
-              "title": "Static method hiding",
+              "line": 6,
+              "title": "Fase 1 (`javac 17`): *Hiding* (`static`) vs *Overriding* (instancia)",
               "javacStatus": "OK",
-              "explanation": "b es de tipo referencia Bear -> imprime Bear."
+              "explanation": "En `Panda extends Bear`:\n- `static void sneeze()` **oculta** (*hides*) a `Bear.sneeze()`: es válido porque ambos son `static`.\n- `void hibernate()` **sobrescribe** (*overrides*) a `Bear.hibernate()`: es válido porque ambos son de instancia.\n\n(Mezclar `static` en uno y no-`static` en otro causaría error de compilación)."
+            },
+            {
+              "line": 9,
+              "title": "Fase 2 (JVM): Referencia `Bear` apuntando a objeto `Panda`",
+              "javacStatus": "OK",
+              "explanation": "`Bear b = new Panda();` asigna una instancia real de `Panda` a una variable cuyo tipo de compilación (referencia) es `Bear`."
+            },
+            {
+              "line": 10,
+              "title": "Fase 2 (JVM): `b.sneeze()` resuelve por tipo de referencia (*Hiding*)",
+              "javacStatus": "OK",
+              "explanation": "Los métodos `static` **no** participan del polimorfismo en tiempo de ejecución (**JLS §8.4.8.2**). `javac` enlaza `b.sneeze()` estáticamente según el tipo declarado de `b` (`Bear`), ejecutando `Bear.sneeze()` e imprimiendo **`Bear`**.",
+              "examTrap": "Aunque `b.sneeze()` use una variable de instancia `b`, Java ignora el objeto real (`Panda`) en métodos `static` y usa siempre el tipo de la referencia (`Bear`)."
             },
             {
               "line": 11,
-              "title": "Instance overriding",
+              "title": "Fase 2 (JVM): `b.hibernate()` resuelve por objeto real (*Overriding*)",
               "javacStatus": "OK",
-              "explanation": "En runtime el objeto es Panda -> imprime Nap."
+              "explanation": "Para métodos de instancia no `private`/`final`/`static`, la JVM realiza despacho dinámico sobre el tipo real del objeto en el heap (`Panda`), ejecutando `Panda.hibernate()` e imprimiendo **`Nap`**."
+            },
+            {
+              "line": 10,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "La salida combinada es **`BearNap`**.\n\n- **`PandaNap`**: asume erróneamente que los métodos `static` se sobrescriben polimórficamente.\n- **`BearSleep`**: ignora el despacho dinámico de `hibernate()` sobre `new Panda()`.\n- **Fallo de compilación**: las firmas coinciden en `static` y en instancia."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §8.4.8.2 Hiding (by Class Methods) & §15.12.4.4 Locate Method to Invoke",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-8.html#jls-8.4.8.2",
+              "note": "Diferencia entre static method hiding y virtual method overriding."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 6: Class Design (Hiding Static Methods)",
+              "note": "Reglas para ocultar métodos estáticos vs sobrescribir métodos de instancia."
             }
           ]
         },
@@ -318,10 +437,34 @@
           },
           "compilerSteps": [
             {
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): Declaración válida de `abstract class Animal`",
+              "javacStatus": "OK",
+              "explanation": "Una clase `abstract` puede contener métodos `abstract` (línea 2) y métodos concretos. Tanto la línea 1 como la línea 2 compilan sin problemas."
+            },
+            {
               "line": 4,
-              "title": "illegal combination of modifiers: abstract and final",
+              "title": "Fase 1 (`javac 17`): Combinación ilegal `final abstract` en `Ghost`",
               "javacStatus": "ERROR",
-              "explanation": "Una clase o método nunca puede ser abstract y final a la vez."
+              "explanation": "`abstract` exige que la clase sea extendida para poder instanciarse, mientras que `final` prohíbe explícitamente cualquier subclase (**JLS §8.1.1.1 / §8.1.1.2**).\n\n`javac` rechaza la línea 4 con:\n`error: illegal combination of modifiers: abstract and final`.",
+              "examTrap": "La misma incompatibilidad aplica a **métodos**: un método tampoco puede ser `abstract` y `final` (ni `abstract` y `private`, ni `abstract` y `static`) porque impide su sobrescritura."
+            },
+            {
+              "line": 4,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "Únicamente la **línea 4** falla en compilación.\n\n- **Línea 1 / Línea 2 / Todas compilan**: `Animal` y su método `speak()` son válidos; solo `Ghost` combina `final` y `abstract`."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §8.1.1.1 abstract Classes & §8.1.1.2 final Classes",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-8.html#jls-8.1.1.1",
+              "note": "Incompatibilidad directa entre `abstract` y `final`."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 6: Class Design (Creating Abstract Classes)",
+              "note": "Modificadores inválidos en clases y métodos abstractos."
             }
           ]
         },
@@ -379,10 +522,40 @@
           },
           "compilerSteps": [
             {
+              "line": 2,
+              "title": "Fase 1 (`javac 17`): Llamadas válidas `this(4)` y `super()`",
+              "javacStatus": "OK",
+              "explanation": "En `Car()` (línea 2) `this(4);` es la primera sentencia, y en `Car(int wheels)` (línea 3) `super();` también es la primera sentencia. Ambos constructores compilan."
+            },
+            {
+              "line": 5,
+              "title": "Fase 1 (`javac 17`): Sentencia previa en `Car(String brand)`",
+              "javacStatus": "OK",
+              "explanation": "`System.out.println(brand);` ocupa la primera posición del constructor, por lo que `javac` ya insertó implícitamente `super();` antes de ella."
+            },
+            {
               "line": 6,
-              "title": "call to this must be first statement",
+              "title": "Fase 1 (`javac 17`): `this();` fuera de la primera línea",
               "javacStatus": "ERROR",
-              "explanation": "No puede haber código antes de this() o super()."
+              "explanation": "Según **JLS §8.8.7.1**, una invocación explícita a constructor (`this(...)` o `super(...)`) debe ser obligatoriamente la **primera** sentencia del cuerpo del constructor.\n\nAl aparecer en la línea 6 después del `println`, `javac` falla con:\n`error: call to this must be first statement in constructor`.",
+              "examTrap": "Un constructor no puede tener `this(...)` y `super(...)` a la vez, ni ninguna instrucción ejecutable (ni siquiera declarar una variable local) antes de `this(...)`/`super(...)`."
+            },
+            {
+              "line": 6,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "El error de compilación ocurre en la **línea 6**.\n\n- **Línea 2 / Línea 3 / Compila limpio**: `this(4)` y `super()` están correctamente ubicados al inicio de sus respectivos constructores."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §8.8.7.1 Explicit Constructor Invocations",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-8.html#jls-8.8.7.1",
+              "note": "Restricción de primera sentencia para `this(...)` y `super(...)`."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 6: Class Design (Calling Overloaded Constructors with this())",
+              "note": "Reglas de invocación de constructores."
             }
           ]
         },
@@ -434,22 +607,46 @@
           },
           "compilerSteps": [
             {
-              "line": 3,
-              "title": "Subclase checked",
+              "line": 2,
+              "title": "Fase 1 (`javac 17`): Cláusula `throws IOException` en `Base.read()`",
               "javacStatus": "OK",
-              "explanation": "FileNotFoundException es subclase de IOException."
+              "explanation": "`IOException` es una excepción *checked*. Según **JLS §8.4.8.3**, un método que sobrescribe puede declarar la misma excepción *checked*, una **subclase** más específica, o **ninguna**; nunca una superclase ni una excepción *checked* nueva no relacionada."
+            },
+            {
+              "line": 3,
+              "title": "Fase 1 (`javac 17`): `Sub1` reduce a `FileNotFoundException`",
+              "javacStatus": "OK",
+              "explanation": "`FileNotFoundException` hereda de `IOException` (`FileNotFoundException extends IOException`), por lo que es una especialización válida al sobrescribir."
             },
             {
               "line": 4,
-              "title": "Superclase checked más amplia",
+              "title": "Fase 1 (`javac 17`): `Sub2` amplía a `Exception`",
               "javacStatus": "ERROR",
-              "explanation": "Exception es más amplia que IOException."
+              "explanation": "`Exception` es superclase de `IOException` (más amplia). Permitirlo rompería el polimorfismo para quien llame a `Base.read()` esperando solo `IOException`.\n\n`javac` falla en la línea 4 con:\n`error: read() in Sub2 cannot override read() in Base; overridden method does not throw Exception`.",
+              "examTrap": "Esta restricción aplica **solo** a excepciones *checked*. Un método sobrescrito puede añadir libremente cualquier excepción *unchecked* (`RuntimeException`, `NullPointerException`, etc.) aunque el padre no la declare."
             },
             {
               "line": 5,
-              "title": "Sin excepciones",
+              "title": "Fase 1 (`javac 17`): `Sub3` omite `throws`",
               "javacStatus": "OK",
-              "explanation": "Eliminar excepciones al sobrescribir es válido."
+              "explanation": "No lanzar excepciones *checked* al sobrescribir siempre es válido: quien invoque `Base.read()` sigue protegido y no recibe excepciones inesperadas."
+            },
+            {
+              "line": 3,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "Compilan limpiamente **`Sub1` y `Sub3`**.\n\n- **`Sub1` y `Sub2` / Todas**: `Sub2` falla por ampliar `IOException` a `Exception`.\n- **Solo `Sub1`**: olvida que eliminar `throws` (`Sub3`) es legal."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §8.4.8.3 Requirements in Overriding and Hiding (throws clause)",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-8.html#jls-8.4.8.3",
+              "note": "Reglas de compatibilidad de excepciones checked al sobrescribir."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 6: Class Design (Overriding a Method)",
+              "note": "Restricciones de excepciones checked en herencia."
             }
           ]
         },
@@ -507,10 +704,40 @@
           },
           "compilerSteps": [
             {
-              "line": 6,
-              "title": "Field hiding",
+              "line": 3,
+              "title": "Fase 1 (`javac 17`): Ocultación de campo (*Field Hiding*) en `Snake`",
               "javacStatus": "OK",
-              "explanation": "r.legs lee el campo de Reptile (4), no el de Snake (0)."
+              "explanation": "Java permite declarar un campo `int legs = 0;` en `Snake` con el mismo nombre que en `Reptile`. No existe sobrescritura (*overriding*) de variables: el campo de `Snake` simplemente **oculta** (*hides*) al de `Reptile` (**JLS §8.3**)."
+            },
+            {
+              "line": 5,
+              "title": "Fase 2 (JVM): Referencia `Reptile` apuntando a `new Snake()`",
+              "javacStatus": "OK",
+              "explanation": "El objeto en el heap es una instancia de `Snake` (que contiene en memoria **ambos** campos: `Reptile.legs = 4` y `Snake.legs = 0`), pero la variable `r` tiene tipo estático `Reptile`."
+            },
+            {
+              "line": 6,
+              "title": "Fase 2 (JVM): Acceso a `r.legs` resuelto en compilación",
+              "javacStatus": "OK",
+              "explanation": "El acceso a campos se resuelve **estáticamente** según el tipo de la referencia (`Reptile`), no por el tipo del objeto en tiempo de ejecución. Por ello `r.legs` lee el campo de `Reptile` (**`4`**).",
+              "examTrap": "Los campos **nunca** son polimórficos en Java. Si necesitaras leer el `0` de `Snake`, tendrías que acceder mediante una referencia de tipo `Snake` (`((Snake) r).legs`) o un método sobrescrito `getLegs()`."
+            },
+            {
+              "line": 6,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "El programa compila e imprime **`4`**.\n\n- **`0`**: confunde ocultación de campos con sobrescritura polimórfica de métodos.\n- **Fallo de compilación / `ClassCastException`**: `Reptile r = new Snake();` es un *upcast* implícito totalmente válido."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §8.3 Field Declarations & §15.11.1 Field Access Using a Primary",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-8.html#jls-8.3",
+              "note": "Los campos se ocultan y se resuelven por el tipo de la expresión de referencia."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 6: Class Design (Hiding Variables)",
+              "note": "Diferencia entre field hiding y method overriding."
             }
           ]
         },
@@ -561,9 +788,33 @@
           "compilerSteps": [
             {
               "line": 2,
-              "title": "Ciclo de constructores",
+              "title": "Fase 1 (`javac 17`): Detección de ciclo en invocación `this()`",
               "javacStatus": "ERROR",
-              "explanation": "error: recursive constructor invocation."
+              "explanation": "`Loop()` invoca `this(1)` (línea 2) y `Loop(int x)` invoca `this()` (línea 3), formando una recursión mutua infinita sin caso base.\n\nSegún **JLS §8.8.7.1**, `javac` analiza el grafo de llamadas `this(...)` y rechaza ciclos directos o indirectos en compilación con:\n`error: recursive constructor invocation`.",
+              "examTrap": "En métodos normales, la recursión infinita compila y lanza `StackOverflowError` en tiempo de ejecución; en **constructores** (`this()`), el compilador **siempre** la detecta y la prohíbe antes de generar bytecode."
+            },
+            {
+              "line": 3,
+              "title": "Fase 1 (`javac 17`): Cierre del ciclo en `Loop(int x)`",
+              "javacStatus": "OK",
+              "explanation": "Aunque `javac` reporta el error sobre el punto de entrada del ciclo en la línea 2, la línea 3 (`this()`) es la que cierra la dependencia circular e impide que ningún constructor alcance `super()`."
+            },
+            {
+              "line": 2,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "La compilación **falla con `recursive constructor invocation`**.\n\n- **Compila y lanza `StackOverflowError` / `IllegalStateException`**: el código no llega a compilar.\n- **Compila limpio**: imposible mientras exista el ciclo entre `Loop()` y `Loop(int)`."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §8.8.7.1 Explicit Constructor Invocations",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-8.html#jls-8.8.7.1",
+              "note": "Prohibición en tiempo de compilación de invocaciones recursivas entre constructores."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 6: Class Design (Calling Overloaded Constructors with this())",
+              "note": "Ciclos infinitos de constructores detectados por javac."
             }
           ]
         }

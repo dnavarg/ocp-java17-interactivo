@@ -51,10 +51,40 @@
           },
           "compilerSteps": [
             {
-              "line": 3,
-              "title": "resolve con ruta absoluta",
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): Creación de `Path` con `Path.of(...)` y firma de `resolve`",
               "javacStatus": "OK",
-              "explanation": "Devuelve /bear/food.txt."
+              "explanation": "`Path.of(String)` (desde Java 11) crea instancias inmutables de `java.nio.file.Path`.\n\n`p1.resolve(p2)` invoca `Path resolve(Path other)`, que no lanza excepciones *checked* y compila limpiamente."
+            },
+            {
+              "line": 3,
+              "title": "Fase 2 (JVM): Comportamiento de `resolve()` cuando el argumento es absoluto",
+              "javacStatus": "OK",
+              "explanation": "Bajo las rutas POSIX del examen (`/` como raíz), `p2` (`/bear/food.txt`) es una ruta **absoluta** (`p2.isAbsolute() == true`).\n\nPor contrato de `Path.resolve(Path other)`: si `other` es absoluto, el método **ignora** el receptor `p1` y devuelve `other` directamente (`/bear/food.txt`).",
+              "examTrap": "Un error clásico es pensar que `resolve` siempre concatena cadenas. Solo concatena cuando el argumento es **relativo**; si empieza por `/` (absoluta), descarta la ruta base."
+            },
+            {
+              "line": 3,
+              "title": "Tabla comparativa de `Path.resolve(...)`",
+              "javacStatus": "OK",
+              "explanation": "| `p1` | `p2` | `p1.resolve(p2)` |\n| --- | --- | --- |\n| `/zoo/animals` | `bear/food.txt` (relativa) | `/zoo/animals/bear/food.txt` |\n| `/zoo/animals` | `/bear/food.txt` (absoluta) | `/bear/food.txt` |"
+            },
+            {
+              "line": 3,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "- **Correcta:** Imprime **`/bear/food.txt`**.\n- *`/zoo/animals/bear/food.txt`*: falso, solo ocurriría si `p2` fuera relativa (`\"bear/food.txt\"`).\n- *Falla la compilación / `IllegalArgumentException`*: falsos, `resolve` acepta rutas absolutas sin lanzar excepción (quien lanza `IllegalArgumentException` al mezclarlas es `relativize`)."
+            }
+          ],
+          "references": [
+            {
+              "label": "JDK 17 Javadoc — Path.resolve(Path)",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/file/Path.html#resolve(java.nio.file.Path)",
+              "note": "Especifica que si other es absoluto, resolve devuelve other trivialmente."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 14: I/O",
+              "note": "Sección Operating on Path Objects (resolve)."
             }
           ]
         },
@@ -102,10 +132,40 @@
           },
           "compilerSteps": [
             {
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): Declaración de `Path` y firma de `relativize(Path)`",
+              "javacStatus": "OK",
+              "explanation": "`Path.of(\"/primate/chimpanzee\")` y `Path.of(\"bananas.txt\")` son válidos, y `Path relativize(Path other)` no declara excepciones *checked* (`IllegalArgumentException` es *unchecked*), por lo que el código compila sin errores."
+            },
+            {
               "line": 3,
-              "title": "Mezcla de absoluta y relativa",
+              "title": "Fase 2 (JVM): Incompatibilidad entre ruta con raíz y ruta relativa",
               "javacStatus": "RUNTIME",
-              "explanation": "No se puede calcular ruta relativa entre una absoluta y una relativa."
+              "explanation": "`p1` (`/primate/chimpanzee`) tiene componente raíz (`/`), mientras que `p2` (`bananas.txt`) es **relativa** (sin raíz).\n\n`Path.relativize()` exige que ambas rutas sean relativas o que ambas tengan raíz; al mezclarlas, la JVM lanza **`IllegalArgumentException`** en tiempo de ejecución.",
+              "examTrap": "En `Path`: `resolve()` permite mezclar ruta absoluta y relativa (devolviendo la absoluta), pero `relativize()` lanza `IllegalArgumentException` si una es absoluta/con raíz y la otra es relativa."
+            },
+            {
+              "line": 3,
+              "title": "Condición para que `relativize()` funcione",
+              "javacStatus": "OK",
+              "explanation": "Para construir una ruta relativa entre dos `Path`, ambos deben compartir el mismo tipo:\n- Ambos relativos (`a/b` y `c/d`) → `../../c/d`\n- Ambos con la misma raíz (`/primate/chimpanzee` y `/bananas.txt`) → `../../bananas.txt`"
+            },
+            {
+              "line": 3,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "RUNTIME",
+              "explanation": "- **Correcta:** Lanza **`IllegalArgumentException`** en tiempo de ejecución.\n- *`../../bananas.txt`*: falso, requeriría que `p2` también tuviera raíz (`/bananas.txt`).\n- *`/primate/chimpanzee/bananas.txt`*: falso, eso sería `p1.resolve(p2)`, no `relativize`.\n- *Falla la compilación*: falso, la validación de raíces ocurre en runtime."
+            }
+          ],
+          "references": [
+            {
+              "label": "JDK 17 Javadoc — Path.relativize(Path)",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/file/Path.html#relativize(java.nio.file.Path)",
+              "note": "Documenta IllegalArgumentException cuando solo una de las rutas tiene componente raíz."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 14: I/O",
+              "note": "Sección Deriving a Path with relativize()."
             }
           ]
         },
@@ -159,10 +219,51 @@
           },
           "compilerSteps": [
             {
-              "line": 2,
-              "title": "transient no se serializa",
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): Clase `Zebra implements Serializable`",
               "javacStatus": "OK",
-              "explanation": "Al reconstruir el objeto, name queda null y NO se ejecuta el constructor de Zebra."
+              "explanation": "`java.io.Serializable` es una interfaz marcadora (sin métodos). `transient` y `static` son modificadores legales en campos, y la clase compila correctamente."
+            },
+            {
+              "line": 2,
+              "title": "Fase 2 (JVM): Exclusión de campos `transient` y `static` al serializar",
+              "javacStatus": "OK",
+              "explanation": "Al escribir una instancia de `Zebra` con `ObjectOutputStream.writeObject(...)`:\n- `private transient String name`: marcado **`transient`**, se omite del flujo de bytes.\n- `private static String home`: campo **`static`** (pertenece a la clase, no a la instancia), tampoco se serializa."
+            },
+            {
+              "line": 4,
+              "title": "Fase 2 (JVM): Omisión de inicializadores y constructor al deserializar",
+              "javacStatus": "OK",
+              "explanation": "Durante `ObjectInputStream.readObject()`, Java **no** ejecuta:\n- Inicializadores en línea (`= \"Sophia\"`)\n- Bloques inicializadores de instancia (`{ name = \"Init\"; }`)\n- El constructor de `Zebra` (`public Zebra()`)\n\nSolo se invoca el constructor sin argumentos de la primera superclase **no** `Serializable` (`java.lang.Object`).",
+              "examTrap": "Si la clase padre no implementa `Serializable`, su constructor sin argumentos **sí** se ejecuta al deserializar (y debe ser accesible; si no existe, falla con `InvalidClassException`), pero los constructores e inicializadores de la subclase `Serializable` nunca corren."
+            },
+            {
+              "line": 5,
+              "title": "Fase 2 (JVM): Valores por defecto de campos `transient`",
+              "javacStatus": "OK",
+              "explanation": "Como `name` es `transient` y no se ejecutan constructor ni inicializadores de `Zebra`, `name` queda con el valor por defecto del tipo `String`: **`null`**."
+            },
+            {
+              "line": 2,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "- **Correcta:** Ni el constructor ni el inicializador se ejecutan sobre `Zebra`; los campos `transient` toman su valor por defecto (`null`).\n- *Constructor e inicializador se ejecutan*: falso, la deserialización reconstruye el objeto sin invocarlos.\n- *Solo los campos `static` se serializan*: falso, es exactamente al revés (`static` no se serializa).\n- *Lanza `NotSerializableException`*: falso, `Zebra` implementa `Serializable` y no tiene campos de instancia no serializables sin `transient`."
+            }
+          ],
+          "references": [
+            {
+              "label": "JDK 17 Javadoc — java.io.Serializable",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/io/Serializable.html",
+              "note": "Define el contrato de serialización y el rol de la primera superclase no serializable."
+            },
+            {
+              "label": "JDK 17 Javadoc — ObjectInputStream",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/io/ObjectInputStream.html",
+              "note": "Explica la reconstrucción de objetos sin invocar el constructor de la clase Serializable."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 14: I/O",
+              "note": "Sección Serializing Data (transient, static y deserialización)."
             }
           ]
         },
@@ -210,10 +311,40 @@
           },
           "compilerSteps": [
             {
-              "line": 3,
-              "title": "resolve() con ruta absoluta",
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): Construcción de `Path` con `Path.of`",
               "javacStatus": "OK",
-              "explanation": "Cuando el argumento pasado a `resolve()` es absoluto (`/dogs`), `Path.resolve()` ignora el receptor (`/cats`) y retorna `/dogs`."
+              "explanation": "`Path.of(\"/cats\")` y `Path.of(\"/dogs\")` devuelven objetos `Path` válidos; `p1.resolve(p2)` enlaza con `Path resolve(Path other)` sin excepciones *checked*."
+            },
+            {
+              "line": 3,
+              "title": "Fase 2 (JVM): Evaluación de argumento absoluto en `resolve()`",
+              "javacStatus": "OK",
+              "explanation": "En el modelo POSIX del examen 1Z0-829, `/dogs` comienza con `/` y es una ruta **absoluta**.\n\nSegún el contrato de `Path.resolve(Path other)`, si `other` es absoluto, `resolve` descarta `p1` (`/cats`) y retorna `other` (`/dogs`).",
+              "examTrap": "No confundas `p1.resolve(\"/dogs\")` (absoluta → `/dogs`) con `p1.resolve(\"dogs\")` (relativa → `/cats/dogs`)."
+            },
+            {
+              "line": 3,
+              "title": "Comparativa con `resolveSibling`",
+              "javacStatus": "OK",
+              "explanation": "Tanto `p1.resolve(Path.of(\"/dogs\"))` como `p1.resolveSibling(Path.of(\"/dogs\"))` devuelven `/dogs` porque el argumento es absoluto; solo con rutas relativas (`\"dogs\"`) cambia el resultado (`/cats/dogs` vs `/dogs`)."
+            },
+            {
+              "line": 3,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "- **Correcta:** Retorna **`/dogs`**.\n- *`/cats/dogs`*: falso, solo ocurriría si `p2` fuera relativa (`\"dogs\"`).\n- *`/cats`*: falso, `resolve` retorna `p1` únicamente si `p2` es una ruta vacía `\"\"`.\n- *Lanza `IllegalArgumentException`*: falso, `resolve` no lanza esa excepción al pasar una ruta absoluta."
+            }
+          ],
+          "references": [
+            {
+              "label": "JDK 17 Javadoc — Path.resolve(Path)",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/file/Path.html#resolve(java.nio.file.Path)",
+              "note": "Retorna el parámetro directamente cuando isAbsolute() es true."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 14: I/O",
+              "note": "Sección Joining Paths with resolve()."
             }
           ]
         }

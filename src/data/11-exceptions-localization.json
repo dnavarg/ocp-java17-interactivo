@@ -65,10 +65,51 @@
           },
           "compilerSteps": [
             {
-              "line": 7,
-              "title": "Cierre en orden inverso",
+              "line": 4,
+              "title": "Fase 1 (`javac 17`): implementación de `AutoCloseable.close()` sin *checked exceptions*",
               "javacStatus": "OK",
-              "explanation": "Imprime T, cierra d2(2), cierra d1(1), luego finally(F)."
+              "explanation": "`Door` implementa `AutoCloseable` y sobrescribe `public void close()` sin declarar `throws Exception`.\n\nAl estrechar (eliminar) la cláusula `throws`, el `try-with-resources` no obliga a capturar ni declarar ninguna excepción *checked* en el método contenedor."
+            },
+            {
+              "line": 6,
+              "title": "Fase 2 (JVM): apertura de recursos y cuerpo del `try`",
+              "javacStatus": "OK",
+              "explanation": "Los recursos se inicializan en orden de declaración (`d1` con `\"1\"`, luego `d2` con `\"2\"`).\n\nA continuación se ejecuta el cuerpo del `try`, imprimiendo **`T`**."
+            },
+            {
+              "line": 6,
+              "title": "Fase 2 (JVM): cierre automático en orden inverso (LIFO)",
+              "javacStatus": "OK",
+              "explanation": "Al terminar el bloque `try`, la JVM ejecuta el `finally` implícito del *try-with-resources* cerrando los recursos en **orden inverso** al de su apertura:\n1. `d2.close()` imprime **`2`**.\n2. `d1.close()` imprime **`1`**.",
+              "examTrap": "Los recursos de un `try-with-resources` siempre se cierran en orden inverso (LIFO) y **antes** de cualquier bloque `catch` o `finally` explícito."
+            },
+            {
+              "line": 9,
+              "title": "Fase 2 (JVM): ejecución del `finally` explícito",
+              "javacStatus": "OK",
+              "explanation": "Una vez cerrados `d2` y `d1`, se ejecuta el bloque `finally` explícito, imprimiendo **`F`**."
+            },
+            {
+              "line": 9,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "La salida exacta es **`T21F`**.\n\n- **`T12F`:** invierte el orden de cierre (usa FIFO en lugar de LIFO).\n- **`TF21`:** asume erróneamente que el `finally` explícito se ejecuta antes del cierre automático de recursos.\n- **`Compilation fails`:** falso, `Door.close()` no lanza excepciones *checked* y es `public`."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §14.20.3 try-with-resources (Execution order)",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-14.html#jls-14.20.3",
+              "note": "Especifica el cierre en orden inverso antes de catch y finally."
+            },
+            {
+              "label": "JDK 17 Javadoc — java.lang.AutoCloseable",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/AutoCloseable.html",
+              "note": "Interfaz requerida para recursos en try-with-resources."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 11: Exceptions and Localization",
+              "note": "Orden de ejecución de try-with-resources, catch y finally."
             }
           ]
         },
@@ -120,10 +161,51 @@
           },
           "compilerSteps": [
             {
-              "line": 4,
-              "title": "Primary vs Suppressed",
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): `AutoCloseable` como interfaz funcional",
               "javacStatus": "OK",
-              "explanation": "e.getMessage() es \"A\" y e.getSuppressed()[0] es \"B\"."
+              "explanation": "`AutoCloseable` tiene un único método abstracto (`void close() throws Exception`), por lo que puede instanciarse con una expresión lambda.\n\nAunque `close()` declara `throws Exception`, el `catch (Exception e)` de la línea 3 maneja cualquier excepción *checked* o *unchecked*."
+            },
+            {
+              "line": 2,
+              "title": "Fase 2 (JVM): el bloque `try` lanza la excepción primaria",
+              "javacStatus": "RUNTIME",
+              "explanation": "Al ejecutarse el cuerpo del `try`, la línea 2 lanza `new RuntimeException(\"A\")`.\n\nLa JVM la registra como la **excepción primaria** y procede a cerrar el recurso `ac` antes de buscar un bloque `catch`."
+            },
+            {
+              "line": 1,
+              "title": "Fase 2 (JVM): `ac.close()` lanza una excepción secundaria suprimida",
+              "javacStatus": "RUNTIME",
+              "explanation": "Durante el cierre automático, `ac.close()` lanza `new RuntimeException(\"B\")`.\n\nComo ya existe una excepción primaria activa (`\"A\"`), la JVM **no reemplaza** la primaria: adjunta `\"B\"` mediante `primary.addSuppressed(secondary)`.",
+              "examTrap": "En un `try-finally` tradicional, una excepción en `finally` sobrescribiría la del `try`. En `try-with-resources`, la excepción del `try` siempre gana como primaria y las de `close()` pasan a `getSuppressed()`."
+            },
+            {
+              "line": 3,
+              "title": "Fase 2 (JVM): captura en `catch (Exception e)`",
+              "javacStatus": "OK",
+              "explanation": "El `catch (Exception e)` recibe la excepción primaria (`\"A\"`) con 1 excepción suprimida (`\"B\"`) almacenada en `e.getSuppressed()`."
+            },
+            {
+              "line": 4,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "`e.getMessage()` es `\"A\"` y `e.getSuppressed().length` es `1`, imprimiendo **`A / 1`**.\n\n- **`B / 1` y `B / 0`:** confunden la excepción primaria con la lanzada en `close()`.\n- **`A / 0`:** ignora que la excepción de `close()` queda registrada como suprimida."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §14.20.3.1 Basic try-with-resources (Suppressed exceptions)",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-14.html#jls-14.20.3.1",
+              "note": "Define la regla de addSuppressed cuando el cuerpo y close() lanzan excepciones."
+            },
+            {
+              "label": "JDK 17 Javadoc — Throwable.getSuppressed()",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Throwable.html#getSuppressed()",
+              "note": "Devuelve el arreglo de excepciones suprimidas."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 11: Exceptions and Localization",
+              "note": "Excepción primaria frente a excepciones suprimidas."
             }
           ]
         },
@@ -169,10 +251,40 @@
           },
           "compilerSteps": [
             {
-              "line": 2,
-              "title": "Fallback al Locale por defecto antes que bundle raíz",
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): configuración del `Locale` por defecto",
               "javacStatus": "OK",
-              "explanation": "Al no existir fr_CA ni fr, usa el default en_US antes de caer a Zoo.properties."
+              "explanation": "`new Locale(\"en\", \"US\")` y `ResourceBundle.getBundle(String, Locale)` compilan limpiamente en Java 17.\n\nLa línea 1 fija el `Locale` por defecto de la JVM en `en_US`."
+            },
+            {
+              "line": 2,
+              "title": "Fase 2 (JVM): búsqueda del *locale* solicitado (`fr_CA`)",
+              "javacStatus": "OK",
+              "explanation": "`ResourceBundle.getBundle(\"Zoo\", new Locale(\"fr\", \"CA\"))` intenta primero los candidatos del *locale* solicitado:\n1. `Zoo_fr_CA` (no existe)\n2. `Zoo_fr` (no existe)"
+            },
+            {
+              "line": 2,
+              "title": "Fase 2 (JVM): *fallback* al `Locale` por defecto (`en_US`) antes del paquete raíz",
+              "javacStatus": "OK",
+              "explanation": "Al no encontrar variantes para `fr`, Java **no salta directamente a `Zoo.properties`**: primero consulta los candidatos del `Locale.getDefault()` (`en_US`):\n3. **`Zoo_en_US.properties`** → **¡Encontrado y seleccionado!**\n\n(Solo si tampoco existiera `Zoo_en_US` ni `Zoo_en`, caería finalmente al bundle raíz `Zoo.properties`.)",
+              "examTrap": "Trampa clásica del 1Z0-829: mucha gente cree que `Zoo.properties` tiene prioridad sobre el `Locale` por defecto. El orden real siempre evalúa `defaultLocale` antes que el bundle sin sufijo."
+            },
+            {
+              "line": 2,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "El archivo seleccionado es **`Zoo_en_US.properties`**.\n\n- **`Zoo.properties`:** solo se usa como último recurso si tampoco coinciden `Zoo_en_US` ni `Zoo_en`.\n- **`Throws MissingResourceException`:** solo ocurriría si no existiera ninguno de los candidatos (ni siquiera `Zoo.properties`).\n- **`Compilation fails`:** falso, la API es totalmente válida en Java 17."
+            }
+          ],
+          "references": [
+            {
+              "label": "JDK 17 Javadoc — ResourceBundle.getBundle(String, Locale)",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/ResourceBundle.html#getBundle(java.lang.String,java.util.Locale)",
+              "note": "Documenta la secuencia exacta de candidatos y el fallback al Locale por defecto."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 11: Exceptions and Localization (ResourceBundle)",
+              "note": "Tabla completa de orden de búsqueda de ResourceBundle."
             }
           ]
         },
@@ -238,16 +350,57 @@
           },
           "compilerSteps": [
             {
+              "line": 2,
+              "title": "Fase 1 (`javac 17`): sobrescritura de `AutoCloseable.close()`",
+              "javacStatus": "OK",
+              "explanation": "`Box` implementa `AutoCloseable` y declara `public void close()` sin cláusula `throws`.\n\nLanzar `IllegalStateException` dentro de `close()` es válido porque es una excepción *unchecked* (`RuntimeException`)."
+            },
+            {
+              "line": 6,
+              "title": "Fase 1 (`javac 17`): inferencia de `var b` en `try-with-resources`",
+              "javacStatus": "OK",
+              "explanation": "`try (var b = new Box())` infiere `Box` como tipo del recurso, el cual implementa `AutoCloseable` y por tanto es aceptado por `javac`."
+            },
+            {
               "line": 7,
-              "title": "Excepción primaria",
+              "title": "Fase 2 (JVM): excepción primaria en el bloque `try`",
               "javacStatus": "RUNTIME",
-              "explanation": "Cuando el bloque `try` lanza una excepción y `close()` lanza otra, la excepción primaria es la del `try` (`\"try\"`)."
+              "explanation": "Al ejecutarse `main`, la línea 7 lanza `new RuntimeException(\"try\")`.\n\nEsta pasa a ser la **excepción primaria** antes de iniciar el cierre automático de `b`."
+            },
+            {
+              "line": 2,
+              "title": "Fase 2 (JVM): `b.close()` lanza `IllegalStateException(\"close\")`",
+              "javacStatus": "RUNTIME",
+              "explanation": "Antes de entrar al `catch`, la JVM llama a `b.close()`, que lanza `IllegalStateException(\"close\")`.\n\nEsta excepción se suprime y se añade al arreglo `suppressed` de `RuntimeException(\"try\")`.",
+              "examTrap": "Aunque `IllegalStateException` y `RuntimeException` sean de tipos distintos, la regla no depende de la jerarquía: la excepción lanzada dentro del cuerpo `try` siempre es la primaria."
             },
             {
               "line": 9,
-              "title": "getSuppressed()",
+              "title": "Fase 2 (JVM): lectura de `e.getMessage()` y `e.getSuppressed().length`",
               "javacStatus": "OK",
-              "explanation": "La excepción lanzada por `close()` se adjunta en `e.getSuppressed()`, por lo que su longitud es `1`."
+              "explanation": "El bloque `catch (Exception e)` captura `RuntimeException(\"try\")`, por lo que `e.getMessage()` devuelve `\"try\"` y `e.getSuppressed().length` devuelve `1`."
+            },
+            {
+              "line": 9,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "La salida exacta es **`try / 1`**.\n\n- **`close / 1` y `close / 0`:** colocan erróneamente la excepción de `close()` como primaria.\n- **`try / 0`:** omite la excepción suprimida generada al cerrar `Box`."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §14.20.3.1 Basic try-with-resources",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-14.html#jls-14.20.3.1",
+              "note": "Prioridad de la excepción del cuerpo try frente a las excepciones de cierre."
+            },
+            {
+              "label": "JDK 17 Javadoc — Throwable.getSuppressed()",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Throwable.html#getSuppressed()",
+              "note": "Acceso a las excepciones suprimidas durante el cierre."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 11: Exceptions and Localization",
+              "note": "Suppressed exceptions en try-with-resources."
             }
           ]
         },
@@ -299,17 +452,45 @@
           },
           "compilerSteps": [
             {
+              "line": 2,
+              "title": "Fase 1 (`javac 17`): lanzamiento de `FileNotFoundException`",
+              "javacStatus": "OK",
+              "explanation": "`java.io.FileNotFoundException` es una excepción *checked* (subclase directa de `java.io.IOException`). Lanzarla dentro de un `try` es válido si el `catch` la cubre."
+            },
+            {
               "line": 3,
-              "title": "Jerarquía en multi-catch",
+              "title": "Fase 1 (`javac 17`): tipos relacionados por herencia en `multi-catch`",
               "javacStatus": "ERROR",
-              "explanation": "Un multi-catch no puede incluir una subclase y su superclase (`FileNotFoundException` ya extiende `IOException`)."
+              "explanation": "`javac` rechaza la línea 3 con el error:\n`error: Alternatives in a multi-catch statement cannot be related by subclassing`\n\nEn un `multi-catch` (`A | B e`), las alternativas deben ser **disjuntas** (ninguna puede ser subclase de otra)."
             },
             {
               "line": 4,
-              "title": "Variable effectively final",
+              "title": "Fase 1 (`javac 17`): reasignación de parámetro `final` en `multi-catch`",
               "javacStatus": "ERROR",
-              "explanation": "En un bloque multi-catch, la variable `e` es implícitamente `final` y no puede reasignarse.",
-              "examTrap": "En un catch simple sí puedes reasignar `e`, en multi-catch no."
+              "explanation": "Según la JLS §14.20, el parámetro `e` de un bloque `multi-catch` es **implícitamente `final`** (*effectively final*), por lo que `e = new java.io.IOException();` también produce un error de compilación.",
+              "examTrap": "En un `catch (IOException e)` simple sí está permitido reasignar `e`; en un `multi-catch` (`catch (Ex1 | Ex2 e)`) está prohibido porque el tipo efectivo de `e` es la unión de ambos tipos."
+            },
+            {
+              "line": 3,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "El código falla por **ambas razones**: subclase redundante en el `multi-catch` y reasignación de `e`.\n\n- **`Only because IOException is checked`:** falso, las excepciones *checked* pueden capturarse normalmente.\n- **`Only because e is reassigned`:** incompleto, omite el error de jerarquía en la línea 3.\n- **`It compiles without errors`:** falso, existen dos errores de compilación."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §14.20 The try statement (Multi-catch & final parameter)",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-14.html#jls-14.20",
+              "note": "Prohíbe tipos relacionados por subclase y define el parámetro multi-catch como implícitamente final."
+            },
+            {
+              "label": "JDK 17 Javadoc — java.io.FileNotFoundException",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/io/FileNotFoundException.html",
+              "note": "Extiende java.io.IOException."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 11: Exceptions and Localization",
+              "note": "Reglas de multi-catch en 1Z0-829."
             }
           ]
         },
@@ -357,10 +538,40 @@
           },
           "compilerSteps": [
             {
-              "line": 2,
-              "title": "Escapado con comillas simples",
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): creación de `LocalDateTime`",
               "javacStatus": "OK",
-              "explanation": "`'at'` se interpreta como texto literal `at` (sin comillas). Sin comillas simples, `'a'` y `'t'` provocarían `IllegalArgumentException`."
+              "explanation": "`LocalDateTime.of(2026, 5, 10, 14, 30)` compila y construye la fecha/hora `2026-05-10T14:30` (inferida como `LocalDateTime` en `var dt`)."
+            },
+            {
+              "line": 2,
+              "title": "Fase 2 (JVM): análisis del patrón en `DateTimeFormatter.ofPattern`",
+              "javacStatus": "OK",
+              "explanation": "`ofPattern(\"yyyy-MM-dd 'at' HH:mm\")` valida el patrón en tiempo de ejecución:\n- `yyyy-MM-dd`: año, mes y día de 2 dígitos.\n- `'at'`: texto literal delimitado por comillas simples (`'...'`), que evita interpretar `a` (*am/pm*) o `t` (letra desconocida).\n- `HH:mm`: hora en formato 24h y minutos.",
+              "examTrap": "Sin comillas simples alrededor de `at`, `ofPattern` lanzaría `IllegalArgumentException: Unknown pattern letter: t`. Para imprimir una comilla simple literal se usa `''`."
+            },
+            {
+              "line": 3,
+              "title": "Fase 2 (JVM): formateo e impresión con `dt.format(fmt)`",
+              "javacStatus": "OK",
+              "explanation": "`dt.format(fmt)` produce la cadena **`2026-05-10 at 14:30`** sin conservar las comillas simples delimitadoras."
+            },
+            {
+              "line": 3,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "La salida exacta es **`2026-05-10 at 14:30`**.\n\n- **`2026-05-10 'at' 14:30`:** falso, las comillas simples actúan como delimitadores de escape y no se imprimen.\n- **`Throws IllegalArgumentException`:** falso, `'at'` está correctamente escapado.\n- **`Does not compile`:** falso, todas las firmas son válidas."
+            }
+          ],
+          "references": [
+            {
+              "label": "JDK 17 Javadoc — DateTimeFormatter (Patterns for Formatting and Parsing)",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/time/format/DateTimeFormatter.html#patterns",
+              "note": "Uso de comillas simples para escapar texto literal y '' para comilla literal."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 11: Exceptions and Localization (Formatting Dates and Times)",
+              "note": "Escapado de literales en DateTimeFormatter."
             }
           ]
         },
@@ -370,13 +581,8 @@
           "difficulty": "medium",
           "multiSelect": false,
           "source": "OCP 17 Lab",
-          "questionEn": "Given default Locale = en_US and requested Locale = fr_CA, which bundle is checked FIRST by ResourceBundle.getBundle(\"Zoo\", new Locale.Builder().setLanguage(\"fr\").setRegion(\"CA\").build())?",
-          "code": [
-            "// Available files:",
-            "// Zoo.properties",
-            "// Zoo_en.properties",
-            "// Zoo_fr.properties"
-          ],
+          "questionEn": "Given default Locale = en_US, requested Locale = fr_CA, and available files: Zoo.properties, Zoo_en.properties, Zoo_fr.properties.\n\nWhich bundle is checked FIRST by ResourceBundle.getBundle(\"Zoo\", new Locale.Builder().setLanguage(\"fr\").setRegion(\"CA\").build())?",
+          "code": [],
           "options": [
             {
               "key": "A",
@@ -400,20 +606,58 @@
           ],
           "playground": {
             "code": [
-              "// Available files:",
-              "// Zoo.properties",
-              "// Zoo_en.properties",
-              "// Zoo_fr.properties"
+              "// Conceptual ResourceBundle lookup order:",
+              "// 1. Zoo_fr_CA (.class / .properties)",
+              "// 2. Zoo_fr    (.class / .properties)",
+              "// 3. Zoo_en_US (.class / .properties)",
+              "// 4. Zoo_en    (.class / .properties)",
+              "// 5. Zoo       (.class / .properties)"
             ],
-            "expectedOutput": "// Conceptual",
-            "hint": "Primero busca el Locale solicitado completo (idioma + país)."
+            "expectedOutput": "Zoo_en_US / Zoo_fr_CA lookup order",
+            "hint": "Primero busca el Locale solicitado completo (idioma + país) antes de degradar o consultar los archivos existentes."
           },
           "compilerSteps": [
             {
               "line": 1,
-              "title": "Orden de búsqueda",
+              "title": "Construcción del `Locale` solicitado y *locale* por defecto",
               "javacStatus": "OK",
-              "explanation": "Siempre comienza por `Zoo_fr_CA` (archivo `.java` y luego `.properties`), luego `Zoo_fr`, después el Locale por defecto (`Zoo_en_US` -> `Zoo_en`) y finalmente `Zoo.properties`."
+              "explanation": "`new Locale.Builder().setLanguage(\"fr\").setRegion(\"CA\").build()` crea el `Locale` **`fr_CA`**, mientras el `Locale` por defecto permanece en **`en_US`**.\n\nNota: `ResourceBundle.getBundle(\"Zoo\", locale)` siempre sigue un orden fijo de candidatos sin importar cuáles archivos existan realmente en disco."
+            },
+            {
+              "line": 1,
+              "title": "Secuencia completa de búsqueda en `ResourceBundle.getBundle`",
+              "javacStatus": "OK",
+              "explanation": "El orden exacto que comprueba la JVM (buscando primero `.class` y luego `.properties` en cada nivel) es:\n\n| Paso | Candidato | Estado |\n| --- | --- | --- |\n| 1 | `Zoo_fr_CA` | **Comprobado primero** (no existe) |\n| 2 | `Zoo_fr` | Comprobado segundo (**seleccionado** porque existe) |\n| 3 | `Zoo_en_US` | Fallback del default |\n| 4 | `Zoo_en` | Fallback del default |\n| 5 | `Zoo` | Bundle raíz |"
+            },
+            {
+              "line": 1,
+              "title": "Diferencia clave: *checked FIRST* vs *selected*",
+              "javacStatus": "OK",
+              "explanation": "Aunque `Zoo_fr_CA.properties` **no está** en la lista de archivos disponibles, `ResourceBundle.getBundle` **intenta buscar `Zoo_fr_CA` en primer lugar** antes de pasar a `Zoo_fr.properties`.",
+              "examTrap": "Lee con cuidado el verbo de la pregunta en 1Z0-829: *checked FIRST* (primer candidato buscado = `Zoo_fr_CA.properties`) es distinto de *selected* (archivo finalmente cargado = `Zoo_fr.properties`)."
+            },
+            {
+              "line": 1,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "El primer bundle comprobado es **`Zoo_fr_CA.properties`**.\n\n- **`Zoo_fr.properties`:** es el *segundo* comprobado (y el que finalmente se cargaría).\n- **`Zoo_en_US.properties`:** pertenece al `Locale` por defecto, que solo se consulta si fallan los candidatos de `fr`.\n- **`Zoo.properties`:** es el último recurso en toda la cadena."
+            }
+          ],
+          "theoretical": true,
+          "references": [
+            {
+              "label": "JDK 17 Javadoc — ResourceBundle.getBundle(String, Locale)",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/ResourceBundle.html#getBundle(java.lang.String,java.util.Locale)",
+              "note": "Algoritmo oficial de generación de nombres candidatos de ResourceBundle."
+            },
+            {
+              "label": "JDK 17 Javadoc — Locale.Builder",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/Locale.Builder.html",
+              "note": "Construcción segura de objetos Locale con language y region."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 11: Exceptions and Localization",
+              "note": "Orden de búsqueda y resolución de claves en ResourceBundle."
             }
           ]
         }

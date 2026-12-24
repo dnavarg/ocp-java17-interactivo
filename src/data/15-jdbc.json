@@ -55,10 +55,46 @@
           },
           "compilerSteps": [
             {
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): `try-with-resources` y firmas de `PreparedStatement`",
+              "javacStatus": "OK",
+              "explanation": "`PreparedStatement` extiende `AutoCloseable`, por lo que `try (var ps = conn.prepareStatement(sql))` compila correctamente (asumiendo manejo de `SQLException`).\n\n`ps.setString(0, \"Leo\")` y `ps.setInt(1, 5)` coinciden en tipos (`(int, String)` y `(int, int)`), así que `javac 17` **no** detecta el índice `0`."
+            },
+            {
               "line": 3,
-              "title": "Índice 0 inválido",
+              "title": "Fase 2 (JVM + JDBC): Índice `0` inválido (JDBC es 1-based)",
               "javacStatus": "RUNTIME",
-              "explanation": "Compila, pero lanza SQLException en ejecución."
+              "explanation": "En JDBC, tanto los marcadores `?` de `PreparedStatement` como las columnas de `ResultSet` se numeran desde **`1`** (nunca desde `0`).\n\nAl ejecutar `ps.setString(0, \"Leo\")`, el driver JDBC lanza **`SQLException`** en tiempo de ejecución.",
+              "examTrap": "El compilador acepta `0` porque el parámetro es un `int` cualquiera; el fallo es siempre en **runtime** (`SQLException`), nunca en compilación."
+            },
+            {
+              "line": 4,
+              "title": "Fase 2 (JVM + JDBC): Efecto secundario en el índice `1`",
+              "javacStatus": "RUNTIME",
+              "explanation": "Incluso si la línea 3 no hubiera fallado, `ps.setInt(1, 5)` habría asignado `5` al **primer** `?` (`name`), dejando el segundo `?` (`WHERE id = ?`) sin valor."
+            },
+            {
+              "line": 5,
+              "title": "Uso correcto de índices 1-based",
+              "javacStatus": "OK",
+              "explanation": "La asignación válida para `\"UPDATE animals SET name = ? WHERE id = ?\"` es:\n- `ps.setString(1, \"Leo\");`\n- `ps.setInt(2, 5);`\n- `ps.executeUpdate();`"
+            },
+            {
+              "line": 3,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "RUNTIME",
+              "explanation": "- **Correcta:** Lanza **`SQLException`** en tiempo de ejecución.\n- *Actualiza limpiamente*: falso, el índice `0` es ilegal en JDBC.\n- *Falla la compilación en línea 3 o línea 5*: falso, los tipos de método son válidos para `javac 17`."
+            }
+          ],
+          "references": [
+            {
+              "label": "JDK 17 Javadoc — PreparedStatement.setString(int, String)",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.sql/java/sql/PreparedStatement.html#setString(int,java.lang.String)",
+              "note": "Especifica que el primer parámetro es 1, el segundo 2, etc., y lanza SQLException si el índice es inválido."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 15: Working with a Database Using JDBC",
+              "note": "Sección Working with PreparedStatement Parameters."
             }
           ]
         },
@@ -107,10 +143,40 @@
           },
           "compilerSteps": [
             {
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): Firma de `PreparedStatement.executeQuery()`",
+              "javacStatus": "OK",
+              "explanation": "`PreparedStatement` compila la SQL al crearse con `conn.prepareStatement(sql)`.\n\nLuego `ps.executeQuery()` (sin argumentos) devuelve `ResultSet` y declara `throws SQLException`. `javac 17` no inspecciona el texto SQL, así que compila sin errores."
+            },
+            {
               "line": 3,
-              "title": "executeQuery solo acepta SELECT",
+              "title": "Fase 2 (JVM + JDBC): `executeQuery()` sobre una sentencia `INSERT`",
               "javacStatus": "RUNTIME",
-              "explanation": "Usa executeUpdate() o execute() para DML."
+              "explanation": "Por especificación JDBC, **`executeQuery()`** está reservado exclusivamente para sentencias que producen un `ResultSet` (como `SELECT`).\n\nInvocarlo sobre un `INSERT` (DML que no devuelve filas) provoca **`SQLException`** en tiempo de ejecución.",
+              "examTrap": "No confundas `executeQuery()` (solo `SELECT`, devuelve `ResultSet`) con `executeUpdate()` (`INSERT`/`UPDATE`/`DELETE`, devuelve `int`) ni con `execute()` (cualquier SQL, devuelve `boolean`)."
+            },
+            {
+              "line": 3,
+              "title": "Tabla de métodos de ejecución en `PreparedStatement`",
+              "javacStatus": "OK",
+              "explanation": "| Método | SQL permitido | Retorno |\n| --- | --- | --- |\n| `executeQuery()` | `SELECT` | `ResultSet` |\n| `executeUpdate()` | `INSERT`, `UPDATE`, `DELETE`, DDL | `int` (filas afectadas) |\n| `execute()` | Cualquiera | `boolean` (`true` si hay `ResultSet`) |"
+            },
+            {
+              "line": 3,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "RUNTIME",
+              "explanation": "- **Correcta:** Lanza **`SQLException`** en tiempo de ejecución.\n- *Inserta la fila y devuelve `ResultSet` vacío / devuelve `null`*: falsos, JDBC prohíbe usar `executeQuery()` con DML y nunca retorna `null`.\n- *Falla la compilación en línea 3*: falso, el compilador no valida el contenido del `String` SQL."
+            }
+          ],
+          "references": [
+            {
+              "label": "JDK 17 Javadoc — PreparedStatement.executeQuery()",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.sql/java/sql/PreparedStatement.html#executeQuery()",
+              "note": "Documenta que lanza SQLException si la sentencia no devuelve un ResultSet."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 15: Working with a Database Using JDBC",
+              "note": "Sección Executing a PreparedStatement (executeQuery vs executeUpdate vs execute)."
             }
           ]
         },
@@ -158,10 +224,40 @@
           },
           "compilerSteps": [
             {
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): `try-with-resources` con `PreparedStatement` y `ResultSet`",
+              "javacStatus": "OK",
+              "explanation": "Tanto `PreparedStatement` como `ResultSet` implementan `AutoCloseable`. `rs.getInt(1)` tiene firma válida `(int) -> int`, por lo que `javac 17` compila el fragmento sin errores."
+            },
+            {
               "line": 3,
-              "title": "Cursor antes de la fila 1",
+              "title": "Fase 2 (JVM + JDBC): Cursor `beforeFirst` antes de llamar a `rs.next()`",
               "javacStatus": "RUNTIME",
-              "explanation": "Siempre usa if (rs.next()) o while (rs.next())."
+              "explanation": "Cuando `executeQuery()` devuelve un `ResultSet`, su cursor se sitúa **antes de la primera fila** (*beforeFirst*), no sobre la fila 1.\n\nLlamar a `rs.getInt(1)` sin haber avanzado el cursor con `rs.next()` lanza **`SQLException`** en tiempo de ejecución.",
+              "examTrap": "Aunque el `SELECT` devuelva una sola fila (por ejemplo `COUNT(*)`), **siempre** debes llamar a `if (rs.next())` antes de invocar cualquier `getXxx(...)`."
+            },
+            {
+              "line": 3,
+              "title": "Lectura segura con `if (rs.next())` o `while (rs.next())`",
+              "javacStatus": "OK",
+              "explanation": "`rs.next()` mueve el cursor a la siguiente fila y devuelve `true` si existe una fila válida (o `false` si no hay más filas). Solo entonces es seguro leer `rs.getInt(1)`."
+            },
+            {
+              "line": 3,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "RUNTIME",
+              "explanation": "- **Correcta:** Lanza **`SQLException`**.\n- *Imprime el id de la primera fila / imprime `0`*: falsos, el cursor aún no apunta a ninguna fila.\n- *Falla la compilación*: falso, la posición del cursor es un estado de ejecución."
+            }
+          ],
+          "references": [
+            {
+              "label": "JDK 17 Javadoc — ResultSet.next()",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.sql/java/sql/ResultSet.html#next()",
+              "note": "El cursor de ResultSet inicia posicionado antes de la primera fila."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 15: Working with a Database Using JDBC",
+              "note": "Sección Reading Data from a ResultSet."
             }
           ]
         },
@@ -212,10 +308,46 @@
           },
           "compilerSteps": [
             {
-              "line": 5,
-              "title": "Parámetro 2 conservado",
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): Sentencia parametrizada con 3 marcadores `?`",
               "javacStatus": "OK",
-              "explanation": "ps mantiene el 1 en la posición 2 para la segunda fila."
+              "explanation": "`INSERT INTO names VALUES(?, ?, ?)` define tres parámetros posicionales (`1`, `2`, `3`). `try (var ps = conn.prepareStatement(sql))` compila correctamente."
+            },
+            {
+              "line": 3,
+              "title": "Fase 2 (JVM + JDBC): Primera ejecución (`20, 1, \"Ester\"`)",
+              "javacStatus": "OK",
+              "explanation": "Se asignan los 3 parámetros:\n- Índice `1` → `20`\n- Índice `2` → `1`\n- Índice `3` → `\"Ester\"`\n\n`ps.executeUpdate()` inserta `(20, 1, \"Ester\")`. Ejecutar el statement **no** limpia los parámetros ligados."
+            },
+            {
+              "line": 5,
+              "title": "Fase 2 (JVM + JDBC): Reutilización del parámetro `2` en la segunda ejecución",
+              "javacStatus": "OK",
+              "explanation": "En la línea 5 solo se sobrescriben los índices `1` (`21`) y `3` (`\"Elias\"`).\n\nEn JDBC, un `PreparedStatement` **conserva** los valores anteriores hasta que se sobrescriben o se llama a `ps.clearParameters()`, por lo que el parámetro `2` sigue valiendo **`1`**.",
+              "examTrap": "Muchos candidatos asumen que `executeUpdate()` reinicia los parámetros a `null` o `unset` y esperan una `SQLException`; en realidad el valor previo permanece ligado."
+            },
+            {
+              "line": 6,
+              "title": "Fase 2 (JVM + JDBC): Segunda inserción `(21, 1, \"Elias\")`",
+              "javacStatus": "OK",
+              "explanation": "`ps.executeUpdate()` se ejecuta con `(21, 1, \"Elias\")` sin errores."
+            },
+            {
+              "line": 5,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "- **Correcta:** Reutiliza **`1`** de la ejecución anterior.\n- *Lanza `SQLException` por parámetro 2 sin asignar*: falso, conserva el `1` previamente asignado.\n- *Pasa `null` para el parámetro 2*: falso, nunca se asignó `null` ni se llamó `clearParameters()`.\n- *Falla la compilación*: falso, es completamente válido en `javac 17`."
+            }
+          ],
+          "references": [
+            {
+              "label": "JDK 17 Javadoc — PreparedStatement.clearParameters()",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.sql/java/sql/PreparedStatement.html#clearParameters()",
+              "note": "Los valores de parámetros permanecen vigentes en ejecuciones sucesivas hasta ser reemplazados o limpiados."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 15: Working with a Database Using JDBC",
+              "note": "Sección Reusing a PreparedStatement."
             }
           ]
         },
@@ -225,10 +357,8 @@
           "difficulty": "easy",
           "multiSelect": false,
           "source": "OCP 17 Lab",
-          "questionEn": "What is the proper order to close JDBC resources when opened separately?",
-          "code": [
-            "// Resources: Connection conn, PreparedStatement ps, ResultSet rs"
-          ],
+          "questionEn": "What is the proper order to close a Connection, PreparedStatement, and ResultSet when opened separately?",
+          "code": [],
           "options": [
             {
               "key": "A",
@@ -260,9 +390,45 @@
           "compilerSteps": [
             {
               "line": 1,
-              "title": "Cierre en orden inverso",
+              "title": "Cadena de dependencia entre `Connection`, `PreparedStatement` y `ResultSet`",
               "javacStatus": "OK",
-              "explanation": "Cerrar Connection cierra automáticamente sus statements y resultsets."
+              "explanation": "En JDBC los recursos forman una jerarquía de creación y dependencia:\n1. **`Connection`** representa la sesión física con la base de datos.\n2. **`PreparedStatement`** (o `Statement` / `CallableStatement`) se crea a partir de la `Connection`.\n3. **`ResultSet`** se produce al ejecutar una consulta sobre el `PreparedStatement`."
+            },
+            {
+              "line": 1,
+              "title": "Regla de cierre en orden inverso: `ResultSet` → `PreparedStatement` → `Connection`",
+              "javacStatus": "OK",
+              "explanation": "Cuando se cierran manualmente (por ejemplo en un bloque `finally`), deben cerrarse en el **orden inverso al de apertura**:\n- Primero **`ResultSet.close()`**\n- Después **`PreparedStatement.close()`**\n- Por último **`Connection.close()`**\n\nCerrar un recurso padre cierra automáticamente sus hijos pendientes (cerrar `Connection` cierra sus statements y resultsets; cerrar `PreparedStatement` cierra su `ResultSet` activo), pero cerrarlos explícitamente de hijo a padre evita errores si luego intentas cerrar un recurso ya cerrado o liberar cursores tarde.",
+              "examTrap": "En `try-with-resources`, Java cierra los recursos automáticamente en **orden inverso** al de su declaración. Por eso, si declaras `try (var conn = ...; var ps = ...; var rs = ...)`, la JVM ejecuta `rs.close()`, luego `ps.close()` y al final `conn.close()`."
+            },
+            {
+              "line": 1,
+              "title": "Buenas prácticas en Java 17 (`AutoCloseable`)",
+              "javacStatus": "OK",
+              "explanation": "`Connection`, `PreparedStatement` y `ResultSet` implementan `java.lang.AutoCloseable`.\n\nUsar `try-with-resources` declarando primero `Connection`, luego `PreparedStatement` y por último `ResultSet` garantiza el orden de cierre correcto incluso si ocurre una `SQLException`."
+            },
+            {
+              "line": 1,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "- **Correcta:** **`ResultSet`, `PreparedStatement`, `Connection`** (orden inverso a la creación).\n- *`Connection, PreparedStatement, ResultSet`*: falso, es el orden de apertura, no el de cierre.\n- *`PreparedStatement, ResultSet, Connection`*: falso, cierra el statement antes que su `ResultSet`.\n- *El orden no importa*: falso, el orden estándar y seguro en JDBC es inverso al de apertura."
+            }
+          ],
+          "theoretical": true,
+          "references": [
+            {
+              "label": "JDK 17 Javadoc — Connection.close()",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.sql/java/sql/Connection.html#close()",
+              "note": "Libera inmediatamente los recursos JDBC y de base de datos de la conexión."
+            },
+            {
+              "label": "JDK 17 Javadoc — Statement.close()",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.sql/java/sql/Statement.html#close()",
+              "note": "Al cerrar un Statement también se cierra su ResultSet actual si existe."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 15: Working with a Database Using JDBC",
+              "note": "Sección Closing Database Resources."
             }
           ]
         },
@@ -312,10 +478,51 @@
           },
           "compilerSteps": [
             {
-              "line": 3,
-              "title": "registerOutParameter obligatorio",
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): Sintaxis de llamada y `conn.prepareCall(sql)`",
               "javacStatus": "OK",
-              "explanation": "Si no lo registras, getInt(1) o execute() lanzará SQLException."
+              "explanation": "`var sql = \"{?= call magic_number()}\";` usa la sintaxis de escape JDBC para una función almacenada con valor de retorno en el primer `?` (índice `1`).\n\n`conn.prepareCall(sql)` devuelve un `CallableStatement` (extiende `PreparedStatement` y `AutoCloseable`)."
+            },
+            {
+              "line": 3,
+              "title": "Fase 1 & 2: Registro obligatorio del parámetro `OUT` con `registerOutParameter`",
+              "javacStatus": "OK",
+              "explanation": "Antes de invocar `cs.execute()`, todo parámetro `OUT` o `INOUT` debe registrarse indicando su índice 1-based y su tipo SQL (`java.sql.Types`):\n`cs.registerOutParameter(1, Types.INTEGER);`",
+              "examTrap": "No confundas `setInt` / `setNull` (que asignan valores de entrada `IN`) con `registerOutParameter(index, sqlType)` (obligatorio para parámetros `OUT`). Sin registrarlo, `execute()` o `getInt(1)` lanzará `SQLException`."
+            },
+            {
+              "line": 4,
+              "title": "Fase 2 (JVM + JDBC): Ejecución con `cs.execute()`",
+              "javacStatus": "OK",
+              "explanation": "`cs.execute()` invoca el procedimiento almacenado en la base de datos y rellena el parámetro de salida registrado en la posición `1`."
+            },
+            {
+              "line": 5,
+              "title": "Fase 2 (JVM + JDBC): Lectura del resultado con `cs.getInt(1)`",
+              "javacStatus": "OK",
+              "explanation": "Tras `cs.execute()`, `cs.getInt(1)` recupera el entero devuelto por el parámetro `OUT` `1` y lo imprime."
+            },
+            {
+              "line": 3,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "- **Correcta:** **`cs.registerOutParameter(1, Types.INTEGER);`**.\n- *`cs.setInt(1, 0);` / `cs.setNull(1, Types.INTEGER);`*: falsos, sirven para parámetros `IN`, no registran un `OUT`.\n- *No requiere registro*: falso, JDBC exige `registerOutParameter` antes de ejecutar para todo parámetro `OUT`."
+            }
+          ],
+          "references": [
+            {
+              "label": "JDK 17 Javadoc — CallableStatement.registerOutParameter(int, int)",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.sql/java/sql/CallableStatement.html#registerOutParameter(int,int)",
+              "note": "Exige registrar cada parámetro OUT con su código java.sql.Types antes de ejecutar."
+            },
+            {
+              "label": "JDK 17 Javadoc — java.sql.Types",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.sql/java/sql/Types.html",
+              "note": "Define constantes SQL estándar como Types.INTEGER."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 15: Working with a Database Using JDBC",
+              "note": "Sección Calling a CallableStatement (IN, OUT e INOUT)."
             }
           ]
         },
@@ -363,10 +570,51 @@
           },
           "compilerSteps": [
             {
-              "line": 4,
-              "title": "rollback revierte la transacción",
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): Métodos de control transaccional en `Connection`",
               "javacStatus": "OK",
-              "explanation": "Si hubiera un Savepoint, rollback(sp) revertiría solo hasta ese punto."
+              "explanation": "`conn.setAutoCommit(false)`, `ps1.executeUpdate()`, `ps2.executeUpdate()` y `conn.rollback()` declaran `SQLException` (*checked*). Asumiendo el manejo en el método, el código compila sin errores."
+            },
+            {
+              "line": 1,
+              "title": "Fase 2 (JVM + JDBC): Desactivación de *auto-commit*",
+              "javacStatus": "OK",
+              "explanation": "Por defecto en JDBC, `autoCommit` es `true` (cada sentencia se confirma automáticamente).\n\n`conn.setAutoCommit(false)` agrupa las sentencias siguientes dentro de una **única transacción** que no se confirma hasta llamar a `conn.commit()`."
+            },
+            {
+              "line": 2,
+              "title": "Fase 2 (JVM + JDBC): Ejecución de `ps1` y `ps2` sin `commit()`",
+              "javacStatus": "OK",
+              "explanation": "`ps1.executeUpdate()` y `ps2.executeUpdate()` envían ambos `INSERT` a la base de datos dentro de la transacción abierta, pero **ninguno** queda confirmado de forma permanente todavía."
+            },
+            {
+              "line": 4,
+              "title": "Fase 2 (JVM + JDBC): Reversión completa con `conn.rollback()`",
+              "javacStatus": "OK",
+              "explanation": "`conn.rollback()` (sin `Savepoint`) deshace **todos** los cambios realizados desde el inicio de la transacción (o desde el último `commit()`), dejando la tabla sin ninguna de las dos filas.",
+              "examTrap": "Si hubiera un `Savepoint sp = conn.setSavepoint();` entre `ps1` y `ps2` y se llamara `conn.rollback(sp)`, se conservaría la primera fila (pendiente de `commit`); con `conn.rollback()` sin argumentos se revierte todo."
+            },
+            {
+              "line": 4,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "- **Correcta:** **Ninguna fila se guarda** (*Neither row is saved*).\n- *Ambas filas se guardan / solo la primera se guarda*: falsos, porque nunca se invocó `conn.commit()` ni se usó un `Savepoint`.\n- *Lanza `SQLException`*: falso, `rollback()` es válido cuando `autoCommit` es `false`."
+            }
+          ],
+          "references": [
+            {
+              "label": "JDK 17 Javadoc — Connection.setAutoCommit(boolean)",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.sql/java/sql/Connection.html#setAutoCommit(boolean)",
+              "note": "Controla si cada sentencia SQL se confirma automáticamente o forma parte de una transacción."
+            },
+            {
+              "label": "JDK 17 Javadoc — Connection.rollback()",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.sql/java/sql/Connection.html#rollback()",
+              "note": "Deshace todos los cambios realizados en la transacción actual."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 15: Working with a Database Using JDBC",
+              "note": "Sección Controlling Data with Transactions (commit, rollback, Savepoint)."
             }
           ]
         },
@@ -414,10 +662,40 @@
           },
           "compilerSteps": [
             {
+              "line": 2,
+              "title": "Fase 1 (`javac 17`): Getters válidos en `java.sql.ResultSet`",
+              "javacStatus": "OK",
+              "explanation": "En `java.sql.ResultSet`, existen sobrecargas por índice (`int`) y por nombre (`String`) para `getBoolean(1)`, `getObject(2)` y `getString(4)`.\n\nLas líneas 2, 3 y 5 compilan sin problemas."
+            },
+            {
               "line": 4,
-              "title": "getChar() no existe en JDBC",
+              "title": "Fase 1 (`javac 17`): `rs.getChar(3)` no existe en `ResultSet`",
               "javacStatus": "ERROR",
-              "explanation": "cannot find symbol: method getChar(int)."
+              "explanation": "La interfaz `java.sql.ResultSet` **no define** ningún método `getChar(int)` ni `getChar(String)`.\n\n`javac 17` falla en la línea 4 con:\n`error: cannot find symbol: method getChar(int)`.",
+              "examTrap": "En JDBC no existe `getChar()` (ni `getCharacter()`). Para leer caracteres de una columna SQL (`CHAR`/`VARCHAR`), debes usar `rs.getString(...)`."
+            },
+            {
+              "line": 4,
+              "title": "Tabla de getters de `ResultSet` frecuentes en 1Z0-829",
+              "javacStatus": "OK",
+              "explanation": "| Método en `ResultSet` | ¿Existe en JDK 17? | Tipo Java retornado |\n| --- | --- | --- |\n| `getBoolean(...)` | Sí | `boolean` |\n| `getInt(...)` / `getLong(...)` / `getDouble(...)` | Sí | `int` / `long` / `double` |\n| `getString(...)` | Sí | `String` |\n| `getObject(...)` | Sí | `Object` |\n| `getChar(...)` | **No** | — (error de compilación) |"
+            },
+            {
+              "line": 4,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "ERROR",
+              "explanation": "- **Correcta:** **`getChar`** no existe en `java.sql.ResultSet`.\n- *`getBoolean`, `getObject` y `getString`*: falsos, los tres son métodos estándar de `ResultSet`."
+            }
+          ],
+          "references": [
+            {
+              "label": "JDK 17 Javadoc — java.sql.ResultSet",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.sql/java/sql/ResultSet.html",
+              "note": "Lista completa de métodos getXxx; no incluye getChar."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 15: Working with a Database Using JDBC",
+              "note": "Sección Reading Data from a ResultSet (Tabla de métodos get)."
             }
           ]
         },
@@ -464,10 +742,45 @@
           },
           "compilerSteps": [
             {
-              "line": 2,
-              "title": "Tipo antes que concurrencia",
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): Firma `prepareStatement(sql, resultSetType, resultSetConcurrency)`",
               "javacStatus": "OK",
-              "explanation": "El orden en prepareStatement es (sql, resultSetType, resultSetConcurrency)."
+              "explanation": "`conn.prepareStatement(String sql, int resultSetType, int resultSetConcurrency)` espera primero el tipo de desplazamiento y luego el modo de concurrencia.\n\nLas constantes `ResultSet.TYPE_SCROLL_SENSITIVE` y `ResultSet.CONCUR_READ_ONLY` son `int`, por lo que compila correctamente."
+            },
+            {
+              "line": 2,
+              "title": "Constantes de tipo de `ResultSet` (desplazamiento y sensibilidad)",
+              "javacStatus": "OK",
+              "explanation": "| Constante `ResultSet` | ¿Permite desplazarse atrás/adelante? | ¿Refleja cambios en BD? |\n| --- | --- | --- |\n| `TYPE_FORWARD_ONLY` | No (solo hacia adelante) | No |\n| `TYPE_SCROLL_INSENSITIVE` | Sí (`previous()`, `absolute()`, etc.) | No (datos estáticos) |\n| `TYPE_SCROLL_SENSITIVE` | Sí | **Sí** |",
+              "examTrap": "Un error típico es confundir el orden de parámetros o mezclar `CONCUR_UPDATABLE` (que controla si puedes **modificar** filas a través del `ResultSet`) con el tipo de scroll (`TYPE_SCROLL_*`)."
+            },
+            {
+              "line": 3,
+              "title": "Constantes de concurrencia (`CONCUR_READ_ONLY` vs `CONCUR_UPDATABLE`)",
+              "javacStatus": "OK",
+              "explanation": "El tercer argumento controla únicamente si el `ResultSet` es de solo lectura (`CONCUR_READ_ONLY`) o actualizable (`CONCUR_UPDATABLE`), no su capacidad de desplazamiento ni de ver cambios externos."
+            },
+            {
+              "line": 2,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "- **Correcta:** **`TYPE_SCROLL_SENSITIVE`** (permite desplazarse en cualquier dirección y ver cambios realizados en la base de datos).\n- *`TYPE_FORWARD_ONLY`*: falso, solo avanza con `next()`.\n- *`TYPE_SCROLL_INSENSITIVE`*: falso, permite desplazarse pero **no** refleja cambios de la BD.\n- *`CONCUR_UPDATABLE`*: falso, es una constante de concurrencia (3.er parámetro), no de tipo de scroll."
+            }
+          ],
+          "references": [
+            {
+              "label": "JDK 17 Javadoc — Connection.prepareStatement(String, int, int)",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.sql/java/sql/Connection.html#prepareStatement(java.lang.String,int,int)",
+              "note": "Recibe (sql, resultSetType, resultSetConcurrency)."
+            },
+            {
+              "label": "JDK 17 Javadoc — ResultSet.TYPE_SCROLL_SENSITIVE",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.sql/java/sql/ResultSet.html#TYPE_SCROLL_SENSITIVE",
+              "note": "Indica un ResultSet desplazable y sensible a cambios en la fuente de datos."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 15: Working with a Database Using JDBC",
+              "note": "Sección Controlling ResultSet Types and Concurrency."
             }
           ]
         }

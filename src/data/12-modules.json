@@ -56,10 +56,40 @@
           },
           "compilerSteps": [
             {
-              "line": 3,
-              "title": "requires transitive",
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): declaración del módulo `com.b`",
               "javacStatus": "OK",
-              "explanation": "C hereda la lectura sobre com.a al requerir com.b."
+              "explanation": "`module com.b` declara su descriptor en `module-info.java`.\n\nDado que el módulo `C` tiene `requires com.b;`, `C` puede leer los paquetes exportados de `com.b` (`com.b.api`), pero **no** automáticamente las dependencias internas de `com.b`."
+            },
+            {
+              "line": 2,
+              "title": "Fase 1 (`javac 17`): `exports` vs legibilidad transitiva",
+              "javacStatus": "OK",
+              "explanation": "`exports com.b.api;` expone el paquete `com.b.api` hacia otros módulos.\n\nSi la API pública de `com.b.api` devuelve o recibe tipos del módulo `com.a`, cualquier consumidor `C` necesita **leer** `com.a` para compilar."
+            },
+            {
+              "line": 3,
+              "title": "Fase 1 (`javac 17`): `requires transitive com.a;`",
+              "javacStatus": "OK",
+              "explanation": "Al escribir **`requires transitive com.a;`** en `com.b`, todo módulo que declare `requires com.b;` adquiere **legibilidad implícita** (*implied readability*) sobre `com.a` tanto en compilación como en ejecución.",
+              "examTrap": "Si `com.b` solo declara `requires com.a;` (sin `transitive`), `C` fallará al compilar si referencia tipos de `com.a`, aunque `com.b` los devuelva en su API pública."
+            },
+            {
+              "line": 3,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "La directiva correcta es **`requires transitive com.a;`**.\n\n- **`requires com.a;`:** solo permite a `com.b` leer `com.a`; no propaga la lectura a `C`.\n- **`exports com.a to com.c;`:** error de compilación en `com.b`, pues un módulo solo puede exportar paquetes propios y `com.a` es un nombre de módulo.\n- **`opens com.a;`:** `opens` habilita reflexión sobre paquetes propios, no declara dependencias."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §7.7.1 Dependences (requires transitive)",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-7.html#jls-7.7.1",
+              "note": "Define la legibilidad implícita mediante el modificador transitive."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 12: Modules",
+              "note": "Uso de requires frente a requires transitive."
             }
           ]
         },
@@ -110,9 +140,38 @@
           "compilerSteps": [
             {
               "line": 1,
-              "title": "java.base implícito",
+              "title": "Fase 1 (`javac 17`): dependencia implícita de `java.base`",
               "javacStatus": "OK",
-              "explanation": "Contiene java.lang, java.util, java.io, java.nio, etc."
+              "explanation": "Según la JLS §7.7.1, todo módulo nombrado distinto de `java.base` depende implícitamente de **`java.base`** como si hubiera escrito `requires mandated java.base;`.\n\nPor ello `module zoo.app` compila perfectamente sin declarar `requires java.base;`."
+            },
+            {
+              "line": 2,
+              "title": "Fase 1 (`javac 17`): alcance de `java.base`",
+              "javacStatus": "OK",
+              "explanation": "`java.base` es la raíz del grafo de módulos del JDK y exporta paquetes fundamentales como `java.lang`, `java.util`, `java.io`, `java.nio` y `java.time`.\n\nSin embargo, **no** incluye módulos como `java.sql`, `java.logging` o `java.desktop`, que sí requieren `requires` explícito.",
+              "examTrap": "Escribir `requires java.base;` es redundante (aunque compila), pero otros módulos estándar como `java.sql` o `java.net.http` **sí** deben declararse explícitamente."
+            },
+            {
+              "line": 1,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "La afirmación verdadera es que **compila porque `java.base` se requiere implícitamente**.\n\n- **`Fails to compile without requires java.base;`:** falso, `java.base` siempre es implícito.\n- **`Only exports java.lang`:** falso, exporta decenas de paquetes esenciales (`java.util`, `java.io`, `java.time`, etc.).\n- **`Must be placed on classpath`:** falso, `java.base` es un módulo del sistema en la imagen modular del JDK."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §7.7.1 Dependences (Implicit dependence on java.base)",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-7.html#jls-7.7.1",
+              "note": "Todo módulo distinto de java.base tiene una dependencia implícita sobre java.base."
+            },
+            {
+              "label": "JDK 17 Javadoc — Module java.base",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/module-summary.html",
+              "note": "Listado completo de paquetes exportados por java.base."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 12: Modules",
+              "note": "Módulos del JDK y rol especial de java.base."
             }
           ]
         },
@@ -122,11 +181,8 @@
           "difficulty": "medium",
           "multiSelect": false,
           "source": "OCP 17 Lab",
-          "questionEn": "What automatic module name does Java derive for commons2-x-1.0.0-SNAPSHOT.jar (without Automatic-Module-Name)?",
-          "code": [
-            "// JAR filename: commons2-x-1.0.0-SNAPSHOT.jar",
-            "// Placed on --module-path without module-info.java"
-          ],
+          "questionEn": "What automatic module name does Java derive for commons2-x-1.0.0-SNAPSHOT.jar placed on --module-path (without module-info.java or Automatic-Module-Name)?",
+          "code": [],
           "options": [
             {
               "key": "A",
@@ -159,9 +215,40 @@
           "compilerSteps": [
             {
               "line": 1,
-              "title": "Algoritmo de automatic module name",
+              "title": "Prioridad de `Automatic-Module-Name` frente al nombre del JAR",
               "javacStatus": "OK",
-              "explanation": "commons2-x-1.0.0-SNAPSHOT.jar -> commons2-x -> commons2.x."
+              "explanation": "Cuando un JAR sin `module-info.class` se coloca en `--module-path`, `ModuleFinder` revisa primero el atributo `Automatic-Module-Name` en `META-INF/MANIFEST.MF`.\n\nAl no estar presente, deriva el nombre directamente del archivo `commons2-x-1.0.0-SNAPSHOT.jar`."
+            },
+            {
+              "line": 1,
+              "title": "Algoritmo oficial de derivación paso a paso",
+              "javacStatus": "OK",
+              "explanation": "| Paso | Transformación | Resultado |\n| --- | --- | --- |\n| 1 | Eliminar extensión `.jar` | `commons2-x-1.0.0-SNAPSHOT` |\n| 2 | Eliminar sufijo de versión `-(\\d+(\\.|$))` | `commons2-x` |\n| 3 | Reemplazar no alfanuméricos por `.` | **`commons2.x`** |\n| 4 | Colapsar `..` y recortar `.` extremos | `commons2.x` |"
+            },
+            {
+              "line": 1,
+              "title": "Por qué se conserva el `2` de `commons2`",
+              "javacStatus": "OK",
+              "explanation": "El número `2` en `commons2` está pegado a letras y **no** va precedido de un guion (`-`), por lo que no coincide con el patrón de versión y permanece intacto como parte del identificador.",
+              "examTrap": "Solo se recorta la parte que empieza con `-` seguido de un dígito (`-1.0.0-SNAPSHOT`). Los dígitos pegados al nombre (como `commons2`) y letras tras guion (como `-x`) se conservan."
+            },
+            {
+              "line": 1,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "El nombre derivado es **`commons2.x`**.\n\n- **`commons2-x`:** inválido porque los nombres de módulo en Java no pueden contener guiones (`-`).\n- **`commons2.x.1.0.0`:** conserva erróneamente la versión del JAR.\n- **`commons2`:** descarta por error el segmento `-x`."
+            }
+          ],
+          "theoretical": true,
+          "references": [
+            {
+              "label": "JDK 17 Javadoc — ModuleFinder.of(Path...) (Automatic module naming)",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/module/ModuleFinder.html#of(java.nio.file.Path...)",
+              "note": "Especificación exacta de limpieza de versión y caracteres no alfanuméricos."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 12: Modules (Automatic Modules)",
+              "note": "Reglas de derivación de nombres para JARs en --module-path."
             }
           ]
         },
@@ -171,11 +258,8 @@
           "difficulty": "easy",
           "multiSelect": false,
           "source": "OCP 17 Lab",
-          "questionEn": "What happens if module A has 'requires B;' and module B has 'requires A;'?",
-          "code": [
-            "// module A: requires B;",
-            "// module B: requires A;"
-          ],
+          "questionEn": "What happens if module A has 'requires B;' and module B has 'requires A;' in their module-info.java declarations?",
+          "code": [],
           "options": [
             {
               "key": "A",
@@ -208,9 +292,34 @@
           "compilerSteps": [
             {
               "line": 1,
-              "title": "Ciclo prohibido",
+              "title": "Regla de grafo acíclico dirigido (DAG) en JPMS",
               "javacStatus": "ERROR",
-              "explanation": "error: cyclic involvement with module B."
+              "explanation": "El sistema de módulos de Java exige que el grafo de dependencias `requires` sea estrictamente **acíclico**.\n\nSi el módulo `A` declara `requires B;` y `B` declara `requires A;`, `javac` detecta el ciclo inmediatamente en tiempo de compilación."
+            },
+            {
+              "line": 1,
+              "title": "Error emitido por `javac 17`",
+              "javacStatus": "ERROR",
+              "explanation": "Al compilar ambos descriptores `module-info.java`, el compilador falla con:\n`error: cyclic involvement with module B` (o `module A`).\n\nNi siquiera se generan archivos `.class` ejecutables.",
+              "examTrap": "Las clases dentro de un *mismo* módulo sí pueden referenciarse mutuamente, pero **dos módulos distintos nunca pueden tener un ciclo de `requires`** (ni directo ni transitivo)."
+            },
+            {
+              "line": 1,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "La respuesta correcta es que **la compilación falla por dependencia cíclica (`cyclic involvement`)**.\n\n- **`Compiles cleanly` / `Throws StackOverflowError at runtime`:** falsos, JPMS bloquea el ciclo en compilación (y también en `ModuleLayer` si se ensamblaran JARs por separado).\n- **`Only allowed with transitive`:** falso, `requires transitive` tampoco permite ciclos."
+            }
+          ],
+          "theoretical": true,
+          "references": [
+            {
+              "label": "JLS SE 17 — §7.7.1 Dependences (Cycle prohibition)",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-7.html#jls-7.7.1",
+              "note": "Prohíbe dependencias cíclicas en la relación de legibilidad de módulos."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 12: Modules",
+              "note": "Diseño modular acíclico y cómo romper ciclos extrayendo un módulo SPI."
             }
           ]
         },
@@ -252,17 +361,52 @@
             "code": [
               "// ServiceLoader descubre implementaciones declaradas con 'provides ... with ...'",
               "System.out.println(\"ServiceLoader API disponible: \" + ServiceLoader.class.getName());",
-              "System.out.println(\"requires transitive propaga dependencias de lectura.\");"
+              "System.out.println(\"El consumidor declara 'uses zoo.spi.Tour;' y el proveedor 'provides ... with ...'.\");"
             ],
             "expectedOutput": "uses zoo.spi.Tour;",
             "hint": "El módulo que llama a ServiceLoader.load(Tour.class) debe declarar 'uses zoo.spi.Tour;'."
           },
           "compilerSteps": [
             {
-              "line": 3,
-              "title": "uses para consumir servicios",
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): rol del módulo `zoo.locator`",
               "javacStatus": "OK",
-              "explanation": "El provider usa 'provides ... with ...'; el consumidor/locator usa 'uses ...'."
+              "explanation": "`zoo.locator` actúa como **Service Locator / Consumer**: su código llamará a `ServiceLoader.load(Tour.class)` para descubrir proveedores en tiempo de ejecución."
+            },
+            {
+              "line": 2,
+              "title": "Fase 1 (`javac 17`): `requires zoo.spi;` da acceso a la interfaz",
+              "javacStatus": "OK",
+              "explanation": "`requires zoo.spi;` permite compilar contra la interfaz `zoo.spi.Tour` (expuesta por `zoo.spi`).\n\nSin embargo, sin declarar el uso del servicio, `ServiceLoader.load(Tour.class)` devolvería vacío o fallaría con `ServiceConfigurationError`."
+            },
+            {
+              "line": 3,
+              "title": "Fase 1 (`javac 17`): directiva `uses zoo.spi.Tour;`",
+              "javacStatus": "OK",
+              "explanation": "El módulo que invoca `ServiceLoader.load(Tour.class)` debe declarar **`uses zoo.spi.Tour;`** en su `module-info.java`.\n\nEn contraste, el módulo proveedor declara `provides zoo.spi.Tour with <Impl>;`.",
+              "examTrap": "No confundas `uses` (en el módulo consumidor/locator) con `provides ... with ...` (en el módulo proveedor). Además, `provides` sin `with` ni siquiera compila."
+            },
+            {
+              "line": 3,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "La directiva correcta es **`uses zoo.spi.Tour;`**.\n\n- **`provides zoo.spi.Tour;`:** sintaxis incompleta (falta `with <Impl>`) y pertenece al proveedor, no al locator.\n- **`exports zoo.spi.Tour;` y `opens zoo.spi.Tour;`:** son inválidas porque `exports` y `opens` solo aceptan nombres de **paquete**, nunca nombres de clase o interfaz."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §7.7.3 Service Consumption (uses)",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-7.html#jls-7.7.3",
+              "note": "Sintaxis y propósito de la directiva uses para ServiceLoader."
+            },
+            {
+              "label": "JDK 17 Javadoc — java.util.ServiceLoader",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/ServiceLoader.html",
+              "note": "Exige que el módulo llamante declare uses <service>."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 12: Modules (Services)",
+              "note": "Los 4 roles del patrón ServiceLoader: SPI, Provider, Locator y Consumer."
             }
           ]
         },
@@ -272,11 +416,8 @@
           "difficulty": "medium",
           "multiSelect": false,
           "source": "OCP 17 Lab",
-          "questionEn": "Which statement is true about code on the classpath vs module path?",
-          "code": [
-            "// Code A on --class-path (unnamed module)",
-            "// Code B on --module-path (named module)"
-          ],
+          "questionEn": "Which statement is true about code on the --class-path (unnamed module) versus code on the --module-path (named module)?",
+          "code": [],
           "options": [
             {
               "key": "A",
@@ -309,9 +450,34 @@
           "compilerSteps": [
             {
               "line": 1,
-              "title": "Regla de visibilidad classpath/module-path",
+              "title": "Qué es el *unnamed module* en `--class-path`",
               "javacStatus": "OK",
-              "explanation": "Las dependencias hacia el classpath están bloqueadas desde módulos nombrados."
+              "explanation": "Todo código cargado desde `--class-path` pertenece a un único **unnamed module**.\n\nNo tiene `module-info.java` y, por compatibilidad con aplicaciones Java pre-9, **puede leer** todos los módulos del `--module-path` (sus paquetes exportados)."
+            },
+            {
+              "line": 1,
+              "title": "Por qué un *named module* no puede leer `--class-path`",
+              "javacStatus": "OK",
+              "explanation": "Un **named module** en `--module-path` declara explícitamente sus dependencias mediante `requires <module>` en `module-info.java`.\n\nComo el *unnamed module* no tiene nombre, ningún *named module* puede declararlo en `requires`, impidiendo que dependa del classpath.",
+              "examTrap": "Resumen de legibilidad en 1Z0-829: **Unnamed lee a Named (lo exportado), pero Named NUNCA lee a Unnamed**."
+            },
+            {
+              "line": 1,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "La única afirmación verdadera es que **el *unnamed module* en el *classpath* puede leer los paquetes exportados de los módulos nombrados**.\n\n- **`Named modules can read the unnamed module on classpath`:** falso, está prohibido.\n- **`Unnamed module exports all its packages to named modules`:** falso, solo los exporta a otros módulos sin nombre o automáticos, nunca a módulos con nombre.\n- **`Named modules ignore module-info.java`:** falso, precisamente se rigen por su `module-info.java`."
+            }
+          ],
+          "theoretical": true,
+          "references": [
+            {
+              "label": "JLS SE 17 — §7.7.5 Unnamed Modules",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-7.html#jls-7.7.5",
+              "note": "Define las reglas de lectura y exportación del módulo sin nombre."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 12: Modules",
+              "note": "Matriz de visibilidad entre named, automatic y unnamed modules."
             }
           ]
         },
@@ -359,10 +525,34 @@
           },
           "compilerSteps": [
             {
-              "line": 2,
-              "title": "opens habilita reflexión",
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): encapsulación fuerte en Java 17",
               "javacStatus": "OK",
-              "explanation": "Puedes usar 'opens pkg;' o 'opens pkg to targetModule;'."
+              "explanation": "En Java 17 (JEP 403), los tipos y miembros privados o *package-private* dentro de un módulo nombrado están fuertemente encapsulados frente a reflexión externa (`setAccessible(true)`)."
+            },
+            {
+              "line": 2,
+              "title": "Fase 1 (`javac 17`): `exports` vs `opens`",
+              "javacStatus": "OK",
+              "explanation": "- `exports pkg;` solo expone los tipos y miembros `public` en compilación y ejecución (no permite reflexión profunda sobre miembros `private`).\n- **`opens pkg;`** (o `opens pkg to target;`) habilita **reflexión profunda en tiempo de ejecución** sobre todos los tipos y miembros del paquete (incluidos los privados).",
+              "examTrap": "Si una librería (como Hibernate o Jackson) necesita acceder por reflexión a campos `private` sin hacer el paquete público en compilación, se usa `opens` (o `open module` para todo el módulo)."
+            },
+            {
+              "line": 2,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "La directiva correcta es **`opens com.model.internal;`**.\n\n- **`exports com.model.internal;`:** no autoriza `setAccessible(true)` sobre miembros privados.\n- **`uses` y `requires`:** declaran consumo de servicios o dependencias de módulos, no acceso reflexivo a un paquete propio."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §7.7.2 Exported and Opened Packages (opens)",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-7.html#jls-7.7.2",
+              "note": "Diferencia entre exports (acceso estático/público) y opens (reflexión profunda)."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 12: Modules",
+              "note": "Uso de opens, opens ... to y open module."
             }
           ]
         },
@@ -372,10 +562,8 @@
           "difficulty": "easy",
           "multiSelect": false,
           "source": "OCP 17 Lab",
-          "questionEn": "Which command creates a custom smaller Java runtime image containing only needed modules?",
-          "code": [
-            "// Create custom runtime in folder zooApp"
-          ],
+          "questionEn": "Which command creates a custom smaller Java runtime image containing only needed modules in the folder zooApp?",
+          "code": [],
           "options": [
             {
               "key": "A",
@@ -409,9 +597,34 @@
           "compilerSteps": [
             {
               "line": 1,
-              "title": "jlink --module-path --add-modules --output",
+              "title": "Propósito de `jlink` en el JDK 17",
               "javacStatus": "OK",
-              "explanation": "jdeps analiza dependencias; jlink crea el runtime."
+              "explanation": "`jlink` es el enlazador modular del JDK que toma un conjunto de módulos raíz (`--add-modules`), resuelve sus dependencias transitivas en `--module-path` y genera una imagen de ejecución mínima autocontenida en `--output zooApp`."
+            },
+            {
+              "line": 1,
+              "title": "Comparativa de herramientas CLI de JPMS",
+              "javacStatus": "OK",
+              "explanation": "| Herramienta | Función principal |\n| --- | --- |\n| **`jlink`** | Crea una imagen de runtime Java personalizada (`--add-modules`, `--output`) |\n| `jdeps` | Analiza dependencias de paquetes/módulos (no crea runtimes ni usa `--output` así) |\n| `jmod` | Crea o inspecciona archivos `.jmod` individuales |\n| `jar` | Empaqueta archivos `.jar` |"
+            },
+            {
+              "line": 1,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "El comando correcto es **`jlink --module-path mods --add-modules zoo.talks --output zooApp`**.\n\nLas opciones con `jdeps`, `jmod` y `jar` corresponden a otras herramientas de análisis o empaquetado que no generan una imagen de runtime ejecutable.",
+              "examTrap": "En 1Z0-829 suelen mezclar `jdeps` (solo analiza dependencias) con `jlink` (ensambla el runtime mínimo); recuerda que *link* = enlazar módulos en una imagen ejecutable."
+            }
+          ],
+          "theoretical": true,
+          "references": [
+            {
+              "label": "JDK 17 Tools Reference — jlink",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/specs/man/jlink.html",
+              "note": "Documentación oficial de opciones --module-path, --add-modules y --output."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 12: Modules (jlink)",
+              "note": "Creación de imágenes personalizadas con jlink."
             }
           ]
         }

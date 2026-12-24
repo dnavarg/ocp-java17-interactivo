@@ -55,10 +55,51 @@
           },
           "compilerSteps": [
             {
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): Sobrecargas `execute(Runnable)` vs `submit(Callable<T>)`",
+              "javacStatus": "OK",
+              "explanation": "Se declara `ExecutorService pool = Executors.newSingleThreadExecutor();`.\n\n| Método en `ExecutorService` | Interfaz funcional esperada | Firma del método abstracto |\n| --- | --- | --- |\n| `execute(...)` | `Runnable` | `void run()` (sin retorno) |\n| `submit(...)` | `Runnable` o `Callable<T>` | `T call() throws Exception` (con retorno) |"
+            },
+            {
+              "line": 2,
+              "title": "Fase 1 (`javac 17`): Lambda *void-compatible* en `pool.execute(...)`",
+              "javacStatus": "OK",
+              "explanation": "La expresión `() -> System.out.println(\"A\")` invoca un método `void`, por lo que es una *statement expression* compatible con `void run()` de `Runnable`.\n\n`javac 17` la acepta sin errores."
+            },
+            {
               "line": 3,
-              "title": "execute con Callable",
+              "title": "Fase 1 (`javac 17`): Error al pasar `() -> 42` a `execute(Runnable)`",
               "javacStatus": "ERROR",
-              "explanation": "incompatible types: bad return type in lambda expression."
+              "explanation": "La lambda `() -> 42` devuelve un valor `int` y **no** es compatible con `void`.\n\nComo `execute` solo acepta `Runnable` (no `Callable`), `javac 17` falla en la línea 3 con:\n`error: incompatible types: lambda body is not compatible with a void functional interface`.",
+              "examTrap": "En 1Z0-829 distingue `execute(Runnable)` (única sobrecarga, exige retorno `void` y no permite excepciones *checked*) de `submit(...)` (sobrecargado para `Runnable` y `Callable<T>`)."
+            },
+            {
+              "line": 4,
+              "title": "Fase 1 (`javac 17`): Inferencia de `Callable<Integer>` en `pool.submit(() -> 42)`",
+              "javacStatus": "OK",
+              "explanation": "`submit` sí está sobrecargado con `submit(Callable<T>)`. Aquí `() -> 42` hace *autoboxing* de `int` a `Integer`, infiere `Callable<Integer>` y devuelve `Future<Integer>`."
+            },
+            {
+              "line": 5,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "- **Correcta:** Falla la compilación en la **línea 3** (`pool.execute(() -> 42);`).\n- *Línea 2*: compila porque `System.out.println(\"A\")` es `void` y encaja en `Runnable`.\n- *Línea 4*: compila porque `submit` acepta `Callable<Integer>`.\n- *Todas compilan*: falso por el retorno `int` incompatible con `Runnable` en la línea 3."
+            }
+          ],
+          "references": [
+            {
+              "label": "JDK 17 Javadoc — Executor.execute(Runnable)",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/concurrent/Executor.html#execute(java.lang.Runnable)",
+              "note": "Acepta únicamente Runnable (retorno void)."
+            },
+            {
+              "label": "JDK 17 Javadoc — ExecutorService.submit(Callable)",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/concurrent/ExecutorService.html#submit(java.util.concurrent.Callable)",
+              "note": "Sobrecarga para tareas que retornan valor y devuelven Future<T>."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 13: Concurrency",
+              "note": "Sección Submitting Tasks: Runnable vs Callable."
             }
           ]
         },
@@ -108,10 +149,40 @@
           },
           "compilerSteps": [
             {
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): Inferencia de `var` y firma de `reduce(identity, accumulator)`",
+              "javacStatus": "OK",
+              "explanation": "`List.of(\"a\", \"b\", \"c\").parallelStream()` produce un `Stream<String>` paralelo.\n\nEn `.reduce(\"X\", String::concat)`, `javac 17` enlaza con `reduce(String identity, BinaryOperator<String> accumulator)` e infiere `var result` como `String`. El código compila sin errores."
+            },
+            {
               "line": 3,
-              "title": "Identity debe ser neutro",
+              "title": "Fase 2 (JVM): Contrato de identidad en `reduce` paralelo",
               "javacStatus": "RUNTIME",
-              "explanation": "Solo \"\" es neutro para String::concat."
+              "explanation": "Para que `reduce(identity, accumulator)` sea determinista en paralelo, `identity` debe ser un **elemento neutro**: `accumulator.apply(identity, x)` debe equivaler a `x`.\n\nAquí `\"X\".concat(\"a\")` es `\"Xa\"` (distinto de `\"a\"`), por lo que `\"X\"` **viola** la condición de identidad (solo `\"\"` es neutro para `String::concat`).",
+              "examTrap": "En `parallelStream()`, un `identity` no neutro se inyecta al inicio de **cada** sub-tarea del `ForkJoinPool`, multiplicando el prefijo en la salida."
+            },
+            {
+              "line": 4,
+              "title": "Fase 2 (JVM): Combinación de particiones paralelas",
+              "javacStatus": "RUNTIME",
+              "explanation": "Al dividirse los 3 elementos en hilos paralelos:\n- Partición 1: `\"X\".concat(\"a\")` → `\"Xa\"`\n- Partición 2: `\"X\".concat(\"b\")` → `\"Xb\"`\n- Partición 3: `\"X\".concat(\"c\")` → `\"Xc\"`\n\nAl combinarse los resultados parciales se imprime **`XaXbXc`** (o una variante con múltiples `\"X\"` según cómo parta el `Spliterator`)."
+            },
+            {
+              "line": 4,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "RUNTIME",
+              "explanation": "- **Correcta:** Puede imprimir `\"X\"` múltiples veces (por ejemplo, `XaXbXc`).\n- *Siempre imprime `Xabc`*: falso, eso solo ocurre en un stream secuencial.\n- *Falla la compilación*: falso, los tipos de `reduce(\"X\", String::concat)` son válidos.\n- *Lanza `ConcurrentModificationException`*: falso, `List.of(...)` no se modifica durante el stream."
+            }
+          ],
+          "references": [
+            {
+              "label": "JDK 17 Javadoc — Stream.reduce(T, BinaryOperator)",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/stream/Stream.html#reduce(T,java.util.function.BinaryOperator)",
+              "note": "Exige que identity sea neutro y accumulator asociativo."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 13: Concurrency",
+              "note": "Sección Processing Parallel Reductions y regla de identity."
             }
           ]
         },
@@ -165,10 +236,46 @@
           },
           "compilerSteps": [
             {
-              "line": 4,
-              "title": "Snapshot iterator",
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): Declaración de `CopyOnWriteArrayList<Integer>`",
               "javacStatus": "OK",
-              "explanation": "No lanza ConcurrentModificationException y el loop corre 3 veces."
+              "explanation": "`List<Integer> list = new CopyOnWriteArrayList<>(List.of(4, 3, 42));` compila sin errores.\n\nEn el bucle `for (var n : list)`, el compilador infiere `var n` como `Integer` y `n + 1` aplica *unboxing* a `int` y *autoboxing* a `Integer`."
+            },
+            {
+              "line": 2,
+              "title": "Fase 2 (JVM): Iterador *snapshot* (instantánea inmutable)",
+              "javacStatus": "OK",
+              "explanation": "Al entrar en el `for-each`, `CopyOnWriteArrayList` crea un iterador que apunta al arreglo interno **original** `[4, 3, 42]`.\n\nEste iterador **nunca** refleja modificaciones posteriores ni lanza `ConcurrentModificationException`."
+            },
+            {
+              "line": 4,
+              "title": "Fase 2 (JVM): Traza de iteraciones con `list.add(n + 1)`",
+              "javacStatus": "OK",
+              "explanation": "Cada `list.add(...)` copia el arreglo subyacente con el nuevo elemento mientras el iterador sigue leyendo la instantánea de 3 elementos:\n\n| Iteración | `n` (snapshot) | Impreso | Nuevo contenido de `list` |\n| --- | --- | --- | --- |\n| 1 | `4` | `4 ` | `[4, 3, 42, 5]` |\n| 2 | `3` | `3 ` | `[4, 3, 42, 5, 4]` |\n| 3 | `42` | `42 ` | `[4, 3, 42, 5, 4, 43]` |",
+              "examTrap": "A diferencia de `ArrayList` (que lanza `ConcurrentModificationException`), `CopyOnWriteArrayList` permite modificar la lista mientras se itera porque cada escritura crea una nueva copia del arreglo."
+            },
+            {
+              "line": 6,
+              "title": "Fase 2 (JVM): Tamaño final tras salir del bucle",
+              "javacStatus": "OK",
+              "explanation": "Tras completar las 3 iteraciones, `list` contiene 6 elementos (`[4, 3, 42, 5, 4, 43]`).\n\n`System.out.print(\"Size:\" + list.size());` imprime `Size:6`."
+            },
+            {
+              "line": 6,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "- **Correcta:** Imprime **`4 3 42 Size:6`**.\n- *`4 3 42 5 4 43 Size:6` / bucle infinito*: falsos, el iterador recorre solo la instantánea original de 3 elementos.\n- *Lanza `ConcurrentModificationException`*: falso, `CopyOnWriteArrayList` usa iteradores *fail-safe* basados en *snapshot*."
+            }
+          ],
+          "references": [
+            {
+              "label": "JDK 17 Javadoc — java.util.concurrent.CopyOnWriteArrayList",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/concurrent/CopyOnWriteArrayList.html",
+              "note": "Documenta el comportamiento snapshot del iterador sin ConcurrentModificationException."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 13: Concurrency",
+              "note": "Sección Using Concurrent Collections."
             }
           ]
         },
@@ -219,9 +326,50 @@
           "compilerSteps": [
             {
               "line": 1,
-              "title": "Pool de 2 vs barrera de 4",
+              "title": "Fase 1 (`javac 17`): Pool de 2 hilos y `CyclicBarrier(4)`",
+              "javacStatus": "OK",
+              "explanation": "`var service = Executors.newFixedThreadPool(2);` infiere `ExecutorService` y `var barrier = new CyclicBarrier(4);` crea una barrera que exige **4** llamadas a `await()` para abrirse."
+            },
+            {
+              "line": 4,
+              "title": "Fase 1 (`javac 17`): Resolución de `service.submit(() -> barrier.await())`",
+              "javacStatus": "OK",
+              "explanation": "`barrier.await()` retorna `int` y declara excepciones *checked* (`InterruptedException`, `BrokenBarrierException`).\n\nPor eso `javac 17` selecciona la sobrecarga **`submit(Callable<Integer>)`** (cuyo `call()` declara `throws Exception`) en lugar de `submit(Runnable)` (que no permitiría excepciones *checked*).",
+              "examTrap": "Si la lambda fuera un bloque con `return` ausente o usara `execute(...)`, fallaría al compilar por las excepciones *checked* de `await()`; con `submit(() -> barrier.await())` compila como `Callable<Integer>`."
+            },
+            {
+              "line": 2,
+              "title": "Fase 2 (JVM): Capacidad del pool frente al umbral de la barrera",
               "javacStatus": "RUNTIME",
-              "explanation": "Nunca habrá 4 hilos simultáneos alcanzando la barrera."
+              "explanation": "Se envían 4 tareas al `FixedThreadPool(2)`, pero el pool solo tiene **2 hilos trabajadores** disponibles simultáneamente.\n\nLas tareas 1 y 2 entran a ejecutarse; las tareas 3 y 4 permanecen en la cola esperando un hilo libre."
+            },
+            {
+              "line": 4,
+              "title": "Fase 2 (JVM): *Thread starvation deadlock*",
+              "javacStatus": "RUNTIME",
+              "explanation": "Ambos hilos activos llaman a `barrier.await()`, quedando bloqueados esperando a que otros 2 hilos lleguen a la barrera.\n\nComo no quedan hilos libres en el pool para ejecutar las tareas 3 y 4, la barrera nunca alcanza 4 llegadas y el programa **se cuelga indefinidamente**."
+            },
+            {
+              "line": 4,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "RUNTIME",
+              "explanation": "- **Correcta:** *Deadlock / hangs forever* (bloqueo permanente por inanición de hilos).\n- *Las 4 tareas terminan rápido*: falso, solo 2 pueden correr a la vez.\n- *Lanza `BrokenBarrierException` de inmediato*: falso, `await()` sin timeout espera indefinidamente si nadie interrumpe ni rompe la barrera.\n- *Falla la compilación*: falso, `submit` resuelve la lambda como `Callable<Integer>`."
+            }
+          ],
+          "references": [
+            {
+              "label": "JDK 17 Javadoc — java.util.concurrent.CyclicBarrier",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/concurrent/CyclicBarrier.html#await()",
+              "note": "await() bloquea hasta que el número de parties configurado invoque await()."
+            },
+            {
+              "label": "JDK 17 Javadoc — Executors.newFixedThreadPool(int)",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/concurrent/Executors.html#newFixedThreadPool(int)",
+              "note": "Limita el número máximo de hilos activos simultáneos."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 13: Concurrency",
+              "note": "Sección Orchestrating Tasks with a CyclicBarrier."
             }
           ]
         },
@@ -267,10 +415,40 @@
           },
           "compilerSteps": [
             {
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): Declaración de `Lock` y firma de `unlock()`",
+              "javacStatus": "OK",
+              "explanation": "`Lock lock = new ReentrantLock();` crea un cerrojo reentrante sin adquirirlo todavía.\n\nEl método `void unlock()` no declara excepciones *checked* y su retorno es `void`, por lo que `lock.unlock();` en la línea 2 **compila sin errores**."
+            },
+            {
               "line": 2,
-              "title": "unlock sin lock previo",
+              "title": "Fase 2 (JVM): Verificación de propiedad en `ReentrantLock.unlock()`",
               "javacStatus": "RUNTIME",
-              "explanation": "Siempre verifica tryLock() o llama unlock() solo dentro de finally tras lock()."
+              "explanation": "Al ejecutar `lock.unlock()`, `ReentrantLock` comprueba si el hilo actual es el propietario del cerrojo (`Thread.currentThread() == getExclusiveOwnerThread()`).\n\nComo ningún hilo llamó antes a `lock()` o `tryLock()`, la JVM lanza **`java.lang.IllegalMonitorStateException`**.",
+              "examTrap": "Nunca llames a `lock.unlock()` sin haber adquirido el lock antes; si usas `tryLock()`, protege `unlock()` dentro de `if (lock.tryLock()) { try { ... } finally { lock.unlock(); } }`."
+            },
+            {
+              "line": 2,
+              "title": "Regla de conteo de retención (*hold count*) en `ReentrantLock`",
+              "javacStatus": "OK",
+              "explanation": "Un hilo puede adquirir el mismo `ReentrantLock` varias veces (incrementando su *hold count*), pero debe llamar a `unlock()` exactamente el mismo número de veces.\n\nSi el *hold count* ya es `0` para el hilo actual, cualquier `unlock()` dispara `IllegalMonitorStateException`."
+            },
+            {
+              "line": 2,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "RUNTIME",
+              "explanation": "- **Correcta:** Lanza **`IllegalMonitorStateException`** en tiempo de ejecución.\n- *No hace nada*: falso, `ReentrantLock` exige propiedad estricta del lock.\n- *Retorna `false`*: falso, `unlock()` tiene retorno `void` (quien retorna `boolean` es `tryLock()`).\n- *Falla la compilación*: falso, la verificación de propiedad ocurre en runtime."
+            }
+          ],
+          "references": [
+            {
+              "label": "JDK 17 Javadoc — ReentrantLock.unlock()",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/concurrent/locks/ReentrantLock.html#unlock()",
+              "note": "Documenta que lanza IllegalMonitorStateException si el hilo actual no posee el lock."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 13: Concurrency",
+              "note": "Sección Understanding the Lock Framework."
             }
           ]
         }

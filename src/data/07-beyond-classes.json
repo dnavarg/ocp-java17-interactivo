@@ -58,15 +58,50 @@
           "compilerSteps": [
             {
               "line": 1,
-              "title": "varargs en record",
+              "title": "Fase 1 (`javac 17`): Cabecera `record Packet(int id, String... tags)`",
               "javacStatus": "OK",
-              "explanation": "Válido como último componente."
+              "explanation": "Según **JLS §8.10.1**, un `record` permite declarar su **último** componente con sintaxis *varargs* (`String... tags`), lo cual genera un campo `private final String[] tags` y un constructor canónico `Packet(int, String...)`."
+            },
+            {
+              "line": 2,
+              "title": "Fase 1 (`javac 17`): Sintaxis del *compact constructor* `public Packet {`",
+              "javacStatus": "OK",
+              "explanation": "El *compact constructor* omite la lista de parámetros y permite validar o normalizar los parámetros implícitos (`id`, `tags`) antes de que `javac` inserte automáticamente las asignaciones `this.id = id; this.tags = tags;` al final (**JLS §8.10.4**)."
+            },
+            {
+              "line": 3,
+              "title": "Fase 1 (`javac 17`): Validación previa en el *compact constructor*",
+              "javacStatus": "OK",
+              "explanation": "Lanzar `IllegalArgumentException` si `id < 0` es un patrón idiomático y válido en constructores compactos."
             },
             {
               "line": 4,
-              "title": "Reasignación en compact constructor",
+              "title": "Fase 1 (`javac 17`): Reasignación del parámetro `tags`",
               "javacStatus": "OK",
-              "explanation": "Modifica el parámetro local tags antes de asignarlo a this.tags."
+              "explanation": "`tags = new String[]{\"default\"};` modifica el **parámetro local** implícito `tags`, **no** el campo `final` `this.tags`. Al terminar el bloque, `javac` asigna ese nuevo arreglo a `this.tags`.",
+              "examTrap": "En un *compact constructor* **sí** puedes reasignar `tags = ...`, pero **no** puedes escribir `this.tags = ...` (fallaría en compilación porque `this.tags` lo asigna el compilador al final del constructor)."
+            },
+            {
+              "line": 1,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "El `record Packet` **compila sin errores**.\n\n- **Falla en línea 1**: *varargs* es válido si es el último componente del `record`.\n- **Falla en línea 2 / línea 4**: tanto el *compact constructor* como la reasignación del parámetro `tags` antes de su copia final a `this.tags` son legales en Java 17."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §8.10.4 Record Constructor Declarations",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-8.html#jls-8.10.4",
+              "note": "Reglas del constructor compacto y asignación implícita de campos `final`."
+            },
+            {
+              "label": "OpenJDK JEP 395 — Records",
+              "url": "https://openjdk.org/jeps/395",
+              "note": "Componentes varargs y constructores compactos en records."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 7: Beyond Classes (Understanding Record Immutability)",
+              "note": "Validación y transformación en compact constructors."
             }
           ]
         },
@@ -116,10 +151,51 @@
           },
           "compilerSteps": [
             {
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): Declaración `sealed class Shape permits Circle, Square, Triangle`",
+              "javacStatus": "OK",
+              "explanation": "`Shape` declara explícitamente sus tres subclases directas permitidas mediante `permits` (**JEP 409 / JLS §8.1.1.4**)."
+            },
+            {
+              "line": 2,
+              "title": "Fase 1 (`javac 17`): Subclase `final` (`Circle`)",
+              "javacStatus": "OK",
+              "explanation": "Marcar `Circle` como `final` cierra esa rama: ninguna clase podrá heredar de `Circle`."
+            },
+            {
+              "line": 3,
+              "title": "Fase 1 (`javac 17`): Subclase `non-sealed` (`Square`)",
+              "javacStatus": "OK",
+              "explanation": "Marcar `Square` como `non-sealed` reabre la jerarquía de forma controlada: cualquier clase podrá extender `Square` aunque no figure en `Shape`."
+            },
+            {
               "line": 4,
-              "title": "Falta modificador sealed/non-sealed/final",
+              "title": "Fase 1 (`javac 17`): Subclase `Triangle` sin modificador de sellado",
               "javacStatus": "ERROR",
-              "explanation": "sealed, non-sealed or final modifiers expected."
+              "explanation": "Toda subclase directa de una clase `sealed` debe declarar exactamente uno de tres modificadores: **`final`**, **`sealed`** o **`non-sealed`**.\n\nAl omitirlo en `Triangle`, `javac` falla en la línea 4 con:\n`error: sealed, non-sealed or final modifiers expected`.",
+              "examTrap": "Además del modificador obligatorio, toda subclase directa de una clase `sealed` debe estar en el **mismo paquete** (o mismo módulo nombrado) y extender explícitamente a la clase `sealed`."
+            },
+            {
+              "line": 4,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "Únicamente la **línea 4** falla en compilación.\n\n- **Línea 1 / Línea 2 / Línea 3**: `Shape`, `Circle` (`final`) y `Square` (`non-sealed`) cumplen todas las reglas de `sealed classes` en Java 17."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §8.1.1.4 sealed, non-sealed, and final Classes",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-8.html#jls-8.1.1.4",
+              "note": "Modificadores obligatorios en subclases directas de tipos sellados."
+            },
+            {
+              "label": "OpenJDK JEP 409 — Sealed Classes",
+              "url": "https://openjdk.org/jeps/409",
+              "note": "Diseño de jerarquías selladas en Java 17."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 7: Beyond Classes (Sealing Classes)",
+              "note": "Reglas de `sealed`, `permits`, `final` y `non-sealed`."
             }
           ]
         },
@@ -171,16 +247,46 @@
           },
           "compilerSteps": [
             {
-              "line": 2,
-              "title": "Campo static en record",
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): Cabecera `record Crane(int eggs, String name)`",
               "javacStatus": "OK",
-              "explanation": "Los campos static sí están permitidos."
+              "explanation": "Los componentes `eggs` y `name` en la cabecera definen el único estado de instancia permitido para `Crane`."
+            },
+            {
+              "line": 2,
+              "title": "Fase 1 (`javac 17`): Campo `static` permitido en el cuerpo del `record`",
+              "javacStatus": "OK",
+              "explanation": "`private static int type = 10;` pertenece a la clase `Crane`, no a cada instancia, por lo que **sí** es legal dentro de un `record`."
             },
             {
               "line": 3,
-              "title": "Campo de instancia extra",
+              "title": "Fase 1 (`javac 17`): Campo de instancia adicional prohibido",
               "javacStatus": "ERROR",
-              "explanation": "field declaration must be static; instance fields are not allowed in records."
+              "explanation": "Según **JLS §8.10.2**, el cuerpo de un `record` **no puede declarar campos de instancia** ni inicializadores de instancia.\n\n`public int size = 5;` falla en la línea 3 con:\n`error: field declaration must be static (consider replacing field with record component)`.",
+              "examTrap": "Un `record` puede tener campos `static`, métodos de instancia/estáticos, clases anidadas y constructores sobrecargados, pero **nunca** campos de instancia extra fuera de la cabecera."
+            },
+            {
+              "line": 4,
+              "title": "Fase 1 (`javac 17`): Constructor sobrecargado `Crane(String name)`",
+              "javacStatus": "OK",
+              "explanation": "Un constructor no canónico en un `record` es válido siempre que su **primera sentencia** delegue mediante `this(...)` a otro constructor (aquí `this(1, name);` llama al canónico)."
+            },
+            {
+              "line": 3,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "Falla únicamente la **línea 3**.\n\n- **Línea 2**: los campos `static` son legales en `record`.\n- **Línea 4**: delegar con `this(1, name)` cumple las reglas de constructores sobrecargados.\n- **Todas compilan**: imposible por el campo de instancia `size`."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §8.10.2 Record Body & §8.10.4 Record Constructor Declarations",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-8.html#jls-8.10.2",
+              "note": "Prohibición de campos de instancia en el cuerpo del record."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 7: Beyond Classes (Declaring Records)",
+              "note": "Miembros permitidos y prohibidos en records."
             }
           ]
         },
@@ -228,11 +334,40 @@
           },
           "compilerSteps": [
             {
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): Dos interfaces independientes con `default void show()`",
+              "javacStatus": "OK",
+              "explanation": "`A` (línea 1) y `B` (línea 2) definen cada una un método `default void show()` con cuerpo distinto, y ninguna hereda de la otra."
+            },
+            {
               "line": 3,
-              "title": "Conflicto de default methods",
+              "title": "Fase 1 (`javac 17`): Conflicto de herencia múltiple de `default` en `C`",
               "javacStatus": "ERROR",
-              "explanation": "class C inherits unrelated defaults for show() from types A and B.",
-              "examTrap": "Para resolverlo: public void show() { A.super.show(); }"
+              "explanation": "Como `A` y `B` no tienen relación de subtipo entre sí, `javac` no puede decidir qué implementación hereda `C` (**JLS §9.4.1.3**) y falla en la línea 3 con:\n\n`error: types A and B are incompatible; class C inherits unrelated defaults for show() from types A and B`.",
+              "examTrap": "Si `B extends A` y `B` sobrescribe `show()`, entonces **no** hay conflicto: gana la interfaz más específica (`B`). El error ocurre solo cuando las dos interfaces son independientes."
+            },
+            {
+              "line": 3,
+              "title": "Fase 1 (`javac 17`): Cómo resolver el conflicto en `C`",
+              "javacStatus": "OK",
+              "explanation": "`C` debe sobrescribir explícitamente `public void show()` (recuerda que los métodos de interfaz son `public`), pudiendo delegar con `A.super.show();` o `B.super.show();`."
+            },
+            {
+              "line": 3,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "La compilación **falla en la línea 3**.\n\n- **Imprime `A` / Imprime `B`**: el orden en `implements A, B` **no** establece prioridad.\n- **Lanza `AbstractMethodError`**: el conflicto se rechaza estáticamente en `javac`, no en tiempo de ejecución."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §9.4.1.3 Inheriting Methods with Override-Equivalent Signatures",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-9.html#jls-9.4.1.3",
+              "note": "Error de compilación cuando una clase hereda métodos `default` no relacionados."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 7: Beyond Classes (Inheriting Duplicate default Methods)",
+              "note": "Resolución de conflictos con `InterfaceName.super.method()`."
             }
           ]
         },
@@ -290,10 +425,46 @@
           },
           "compilerSteps": [
             {
+              "line": 2,
+              "title": "Fase 1 (`javac 17`): `length` es *effectively final*",
+              "javacStatus": "OK",
+              "explanation": "`int length = 5;` se inicializa una única vez y nunca cambia de valor en el método, por lo que cumple la condición de ser *effectively final* (**JLS §4.12.4**)."
+            },
+            {
+              "line": 4,
+              "title": "Fase 1 (`javac 17`): `width = 12;` invalida *effectively final*",
+              "javacStatus": "OK",
+              "explanation": "Reasignar `width` en la línea 4 es válido como sentencia local, pero provoca que `width` **deje** de ser *effectively final* en todo el ámbito del método."
+            },
+            {
+              "line": 5,
+              "title": "Fase 1 (`javac 17`): Declaración de la clase local `Local`",
+              "javacStatus": "OK",
+              "explanation": "Declarar una clase dentro de un método es válido en Java (**JLS §14.3**); la restricción solo aplica cuando su cuerpo referencia variables locales del método envolvente."
+            },
+            {
               "line": 6,
-              "title": "width no es effectively final",
+              "title": "Fase 1 (`javac 17`): Captura ilegal de `width` desde `Local.area()`",
               "javacStatus": "ERROR",
-              "explanation": "local variables referenced from an inner class must be final or effectively final."
+              "explanation": "Al igual que las lambdas y clases anónimas, una clase local solo puede capturar variables locales `final` o *effectively final*. Como `width` fue modificada en la línea 4, la línea 6 falla con:\n\n`error: local variables referenced from an inner class must be final or effectively final`.",
+              "examTrap": "No importa si la modificación (`width = 12;`) ocurre **antes** o **después** de declarar `class Local`: basta con que exista más de una asignación a `width` en el método para que la línea de uso dentro de `Local` falle."
+            },
+            {
+              "line": 6,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "La compilación **falla en la línea 6**.\n\n- **Compila limpio**: imposible al capturar una variable local reasignada.\n- **Falla en línea 4**: `width = 12;` es válida; el error se produce en el punto de captura (línea 6).\n- **Lanza `IllegalStateException`**: rechazo en tiempo de compilación, no en runtime."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §14.3 Local Class and Interface Declarations & §4.12.4 final Variables",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-4.html#jls-4.12.4",
+              "note": "Definición de variable `effectively final` y requisito de captura en clases internas."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 7: Beyond Classes (Creating Nested Classes — Local Classes)",
+              "note": "Reglas de acceso a variables locales desde clases locales."
             }
           ]
         },
@@ -351,10 +522,40 @@
           },
           "compilerSteps": [
             {
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): Clases `Bird` y `Fish` sin relación de herencia",
+              "javacStatus": "OK",
+              "explanation": "`Bird` (línea 1) y `Fish` (línea 2) extienden únicamente de `java.lang.Object`; ninguna es subtipo ni supertipo de la otra."
+            },
+            {
+              "line": 5,
+              "title": "Fase 1 (`javac 17`): Por qué `(Bird) o` sí compila en `javac`",
+              "javacStatus": "OK",
+              "explanation": "`Object o = new Fish();` es un *upcast* implícito válido. En la línea 6, `javac` evalúa el *cast* `(Bird) o` usando únicamente el **tipo de referencia** de `o` (`Object`).\n\nComo `Bird` es subtipo de `Object`, el *downcast* es legal en tiempo de compilación según **JLS §5.5**.",
+              "examTrap": "Si escribieras directamente `Bird b = (Bird) new Fish();`, **`javac` sí fallaría** (*incompatible types*) porque conoce que `Fish` y `Bird` son clases hermanas no relacionadas. Al pasar por `Object`, el compilador confía y delega la comprobación a la JVM."
+            },
+            {
               "line": 6,
-              "title": "Cast entre tipos no relacionados vía Object",
+              "title": "Fase 2 (JVM): `ClassCastException` en tiempo de ejecución",
               "javacStatus": "RUNTIME",
-              "explanation": "Compila, pero lanza ClassCastException al ejecutar."
+              "explanation": "En tiempo de ejecución, la instrucción `checkcast Bird` inspecciona el objeto real en el heap al que apunta `o`. Como es una instancia de **`Fish`** (y no de `Bird` ni subclase suya), la JVM lanza **`java.lang.ClassCastException`**."
+            },
+            {
+              "line": 6,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "El código compila y **lanza `ClassCastException` en tiempo de ejecución**.\n\n- **Falla en compilación en línea 6**: ocurriría solo si `o` tuviera tipo `Fish`, no `Object`.\n- **Termina sin salida / `NullPointerException`**: `o` no es `null` y el cast inválido falla inmediatamente antes de terminar `main`."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §5.5 Casting Contexts",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-5.html#jls-5.5",
+              "note": "Cuándo permite `javac` un cast de referencia y cuándo se comprueba en runtime."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 7: Beyond Classes (Understanding Polymorphism — Casting Objects)",
+              "note": "Diferencia entre error de compilación por tipos inconexos y ClassCastException en runtime."
             }
           ]
         }

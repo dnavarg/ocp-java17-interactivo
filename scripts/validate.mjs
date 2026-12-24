@@ -89,30 +89,32 @@ for (let idx = 0; idx < jsonFiles.length; idx++) {
         }
       }
 
-      if (q.id.startsWith('ocp17-q')) {
+      assert.ok(
+        q.compilerSteps.length >= 3,
+        `Expected >= 3 compilerSteps in ${q.id}, got ${q.compilerSteps.length}`,
+      );
+      assert.ok(
+        Array.isArray(q.references) && q.references.length >= 2,
+        `Expected >= 2 references in ${q.id}`,
+      );
+      assert.ok(
+        q.references.some((r) => typeof r.url === 'string' && r.url.startsWith('https://')),
+        `Expected at least one https:// official reference URL in ${q.id}`,
+      );
+      for (const step of q.compilerSteps) {
         assert.ok(
-          q.compilerSteps.length >= 3,
-          `Expected >= 3 compilerSteps in ${q.id}, got ${q.compilerSteps.length}`,
+          !/opci[oó]n\s+[A-H]\b|respuesta correcta es\s+(la\s+)?\*?\*?[A-H]\b/i.test(step.explanation),
+          `Hardcoded option letter in ${q.id} explanation`,
         );
-        assert.ok(
-          Array.isArray(q.references) && q.references.length >= 2,
-          `Expected >= 2 references in ${q.id}`,
-        );
-        assert.ok(
-          q.references.some((r) => typeof r.url === 'string' && r.url.startsWith('https://')),
-          `Expected at least one https:// official reference URL in ${q.id}`,
-        );
-        for (const step of q.compilerSteps) {
+        if (step.examTrap) {
           assert.ok(
-            !/opci[oó]n\s+[A-H]\b|respuesta correcta es\s+(la\s+)?\*?\*?[A-H]\b/i.test(step.explanation),
-            `Hardcoded option letter in ${q.id} explanation`,
+            !/opci[oó]n\s+[A-H]\b|respuesta correcta es\s+(la\s+)?\*?\*?[A-H]\b/i.test(step.examTrap),
+            `Hardcoded option letter in ${q.id} examTrap`,
           );
-          if (step.examTrap) {
-            assert.ok(
-              !step.examTrap.includes('Prueba este código en el sandbox Java 17 y modifica líneas'),
-              `Generic boilerplate examTrap left in ${q.id}`,
-            );
-          }
+          assert.ok(
+            !step.examTrap.includes('Prueba este código en el sandbox Java 17 y modifica líneas'),
+            `Generic boilerplate examTrap left in ${q.id}`,
+          );
         }
       }
     }

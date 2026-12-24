@@ -61,10 +61,45 @@
           },
           "compilerSteps": [
             {
-              "line": 6,
-              "title": "Resolución de sobrecarga",
+              "line": 2,
+              "title": "Fase 1 (`javac 17`): Inventario de sobrecargas de `go`",
               "javacStatus": "OK",
-              "explanation": "Orden: exacto -> primitivo mayor (long) -> autoboxed (Integer) -> varargs."
+              "explanation": "La clase `Over` declara tres métodos sobrecargados:\n\n| Firma | Categoría de conversión | Retorno |\n|---|---|---|\n| `go(Integer i)` | *Autoboxing* (`int -> Integer`) | `\"I\"` |\n| `go(long l)` | *Widening* primitivo (`int -> long`) | `\"L\"` |\n| `go(int... x)` | *Varargs* (`int -> int[]`) | `\"V\"` |\n\nNinguna tiene coincidencia exacta para un argumento `int`, pero todas son aplicables."
+            },
+            {
+              "line": 6,
+              "title": "Fase 1 (`javac 17`): Resolución de sobrecarga para `go(5)`",
+              "javacStatus": "OK",
+              "explanation": "El literal `5` es de tipo primitivo **`int`**. Según **JLS §15.12.2**, `javac` resuelve la sobrecarga en fases estrictas:\n\n1. Coincidencia exacta (`int`) → no existe\n2. *Widening* primitivo (`int -> long`) → **elige `go(long l)`**\n3. *Autoboxing* (`Integer`) → no se evalúa si ya hubo candidato en fase 1\n4. *Varargs* (`int...`) → última prioridad",
+              "examTrap": "Muchos candidatos confunden *autoboxing* con *widening* y creen que `Integer` está \"más cerca\" de `int` que `long`. En Java, el *widening* primitivo **siempre** gana al *autoboxing*."
+            },
+            {
+              "line": 3,
+              "title": "Fase 2 (JVM): Ejecución de `go(long l)`",
+              "javacStatus": "OK",
+              "explanation": "En tiempo de ejecución, el bytecode ya invoca directamente a `Over.go(long)` pasando `5L`. El método retorna `\"L\"` y `System.out.println` imprime **`L`**."
+            },
+            {
+              "line": 6,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "El programa compila sin errores e imprime **`L`**.\n\n- **`I`**: ocurriría solo si no existiera `go(long)` (entonces `int` haría *autoboxing* a `Integer`).\n- **`V`**: *varargs* es el último recurso cuando fallan coincidencia exacta, *widening* y *autoboxing*.\n- **Fallo de compilación**: las tres sobrecargas tienen firmas distintas y la llamada no es ambigua."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §15.12.2 Compile-Time Step 2: Determine Method Signature",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-15.html#jls-15.12.2",
+              "note": "Fases de resolución: coincidencia estricta/widening antes de boxing y varargs."
+            },
+            {
+              "label": "JLS SE 17 — §5.1.2 Widening Primitive Conversion",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-5.html#jls-5.1.2",
+              "note": "Conversión implícita sin pérdida de `int` a `long`."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 5: Methods (Overloading Methods)",
+              "note": "Orden de prioridad: exacto -> widening -> autoboxing -> varargs."
             }
           ]
         },
@@ -118,11 +153,40 @@
           },
           "compilerSteps": [
             {
+              "line": 2,
+              "title": "Fase 1 (`javac 17`): Firma de `accept(Long l)`",
+              "javacStatus": "OK",
+              "explanation": "El parámetro `l` es del tipo de referencia **`java.lang.Long`** (clase *wrapper*), no del primitivo `long`."
+            },
+            {
               "line": 4,
-              "title": "int no se convierte a Long",
+              "title": "Fase 1 (`javac 17`): Doble conversión implícita prohibida (`int -> Long`)",
               "javacStatus": "ERROR",
-              "explanation": "incompatible types: int cannot be converted to Long.",
-              "examTrap": "Tendrías que pasar 5L."
+              "explanation": "El literal `5` es de tipo `int`. Para pasar a `Long`, Java necesitaría encadenar **dos** conversiones:\n\n1. *Widening* primitivo: `int -> long`\n2. *Autoboxing*: `long -> Long`\n\nSegún **JLS §5.3**, las invocaciones de métodos solo permiten *boxing* seguido de *widening de referencia* (por ejemplo `int -> Integer -> Number`), **nunca** *widening primitivo* seguido de *autoboxing*. `javac` falla con:\n`error: incompatible types: int cannot be converted to Long`.",
+              "examTrap": "`long l = 5;` compila (*widening* solo) y `Integer i = 5;` compila (*autoboxing* solo), pero `Long l = 5;` o `accept(5)` para `Long` **siempre** fallan. Para que compile debes pasar `5L`."
+            },
+            {
+              "line": 4,
+              "title": "Fase 1 (`javac 17`): Comparativa de conversiones válidas vs inválidas",
+              "javacStatus": "OK",
+              "explanation": "| Expresión | Conversiones necesarias | ¿Compila? |\n|---|---|---|\n| `accept(5L)` | `long -> Long` (solo *boxing*) | Sí |\n| `Long x = 5;` | `int -> long -> Long` (*widening* + *boxing*) | No |\n| `Number n = 5;` | `int -> Integer -> Number` (*boxing* + *upcast*) | Sí |\n| `long x = 5;` | `int -> long` (solo *widening*) | Sí |"
+            },
+            {
+              "line": 4,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "La compilación **falla en la línea 4**.\n\n- **Imprime `5` / imprime `null`**: el código ni siquiera genera `.class`.\n- **Lanza `ClassCastException`**: no hay ningún *cast* en tiempo de ejecución; el rechazo es estático en `javac`."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §5.2 Assignment Contexts & §5.3 Invocation Contexts",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-5.html#jls-5.2",
+              "note": "Por qué no se permite widening primitivo seguido de boxing."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 5: Methods (Autoboxing and Unboxing)",
+              "note": "Regla de una sola conversión entre primitivos y wrappers."
             }
           ]
         },
@@ -180,10 +244,34 @@
           },
           "compilerSteps": [
             {
+              "line": 2,
+              "title": "Fase 1 (`javac 17`): Miembros `static` vs de instancia en `Gorilla`",
+              "javacStatus": "OK",
+              "explanation": "`count` es un campo `static` (pertenece a la clase `Gorilla`), mientras que `total` (línea 3) es un campo de **instancia** (pertenece a cada objeto `new Gorilla()`).\n\nEn la línea 5, `count++;` dentro de `static void test()` compila sin problemas porque ambos son `static`."
+            },
+            {
               "line": 6,
-              "title": "Acceso a instancia desde static",
+              "title": "Fase 1 (`javac 17`): Acceso ilegal a campo de instancia desde contexto `static`",
               "javacStatus": "ERROR",
-              "explanation": "non-static variable total cannot be referenced from a static context."
+              "explanation": "Un método `static` no recibe referencia implícita **`this`**. Al intentar ejecutar `total++;`, `javac` no tiene ninguna instancia sobre la cual leer o incrementar `total` y falla con:\n\n`error: non-static variable total cannot be referenced from a static context`.",
+              "examTrap": "La asimetría es clave en el examen: un método **de instancia** sí puede acceder directamente a campos y métodos `static`, pero un método **`static`** nunca puede acceder a miembros de instancia sin crear o recibir una referencia a un objeto (ej. `new Gorilla().total++`)."
+            },
+            {
+              "line": 6,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "Únicamente la **línea 6** falla en compilación.\n\n- **Línea 5**: `count++` accede a un campo `static` desde un método `static`, lo cual es válido.\n- **Líneas 5 y 6 / Compila limpio**: incorrectos porque la línea 5 es válida y la línea 6 viola JLS §8.4.3.2."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §8.4.3.2 static Methods",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-8.html#jls-8.4.3.2",
+              "note": "Prohibición de usar `this` o miembros de instancia sin calificar en métodos `static`."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 5: Methods (Accessing a static Variable or Method)",
+              "note": "Reglas de acceso entre contexto estático y de instancia."
             }
           ]
         },
@@ -245,16 +333,46 @@
           },
           "compilerSteps": [
             {
-              "line": 3,
-              "title": "Muta el objeto apuntado",
+              "line": 7,
+              "title": "Fase 1 (`javac 17`): Paso de parámetros por valor (*Pass-by-Value*)",
               "javacStatus": "OK",
-              "explanation": "b sigue apuntando al mismo StringBuilder, ahora \"hi!\"."
+              "explanation": "El código compila limpiamente (`var b` se infiere como `StringBuilder`). En Java, **todos** los argumentos se pasan por valor (**JLS §8.4.1**):\n\n- `a` (`1`) pasa una copia del `int` al parámetro `x`.\n- `b` pasa una copia de la **referencia** (dirección en el heap) al parámetro `sb`."
+            },
+            {
+              "line": 2,
+              "title": "Fase 2 (JVM): Reasignación del primitivo local `x = 99;`",
+              "javacStatus": "OK",
+              "explanation": "Cambiar `x` a `99` modifica únicamente la variable local del *stack frame* de `change`. La variable `a` en `main` conserva su valor original **`1`**."
+            },
+            {
+              "line": 3,
+              "title": "Fase 2 (JVM): Mutación del objeto apuntado por `sb`",
+              "javacStatus": "OK",
+              "explanation": "En este punto `sb` y `b` apuntan al **mismo** `StringBuilder(\"hi\")` en el heap. Invocar `sb.append(\"!\")` muta el estado interno del objeto compartido, que pasa a contener **`\"hi!\"`**."
             },
             {
               "line": 4,
-              "title": "Reasignación local de referencia",
+              "title": "Fase 2 (JVM): Reasignación local de `sb`",
               "javacStatus": "OK",
-              "explanation": "Solo cambia la copia local del parámetro sb."
+              "explanation": "`sb = new StringBuilder(\"reset\");` redirige solo la copia local `sb` hacia un objeto nuevo. La referencia `b` en `main` **no** se ve afectada y sigue apuntando al `StringBuilder` original (`\"hi!\"`).",
+              "examTrap": "Reasignar un parámetro de tipo referencia dentro de un método **nunca** cambia la variable del llamador; solo mutar el objeto al que apunta (como `sb.append(...)`) es visible fuera."
+            },
+            {
+              "line": 9,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "`System.out.println(a + \" \" + b);` imprime **`1 hi!`**.\n\n- **`99 reset` / `99 hi!`**: asumen erróneamente paso por referencia para el primitivo `a`.\n- **`1 reset`**: confunde reasignar la referencia local `sb` con reemplazar el objeto referenciado por `b`."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §8.4.1 Formal Parameters",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-8.html#jls-8.4.1",
+              "note": "Los parámetros formales reciben copias de los valores de los argumentos."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 5: Methods (Passing Data Among Methods)",
+              "note": "Diferencia entre reasignar una referencia y mutar el objeto."
             }
           ]
         },
@@ -304,16 +422,40 @@
           },
           "compilerSteps": [
             {
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): Firmas válidas `m1` y `m2`",
+              "javacStatus": "OK",
+              "explanation": "Según **JLS §8.4.1**, un método puede declarar como máximo **un** parámetro *varargs* (`tipo...`) y debe ocupar siempre la **última** posición de la lista de parámetros.\n\n- `m1(int... a)` (línea 1): único parámetro y es *varargs* → válido.\n- `m2(int a, int... b)` (línea 2): *varargs* al final → válido."
+            },
+            {
               "line": 3,
-              "title": "varargs no al final",
+              "title": "Fase 1 (`javac 17`): `m3(int... a, int b)` no coloca *varargs* al final",
               "javacStatus": "ERROR",
-              "explanation": "varargs parameter must be the last parameter."
+              "explanation": "Al haber un parámetro `int b` después de `int... a`, `javac` rechaza la firma con:\n\n`error: varargs parameter must be the last parameter`."
             },
             {
               "line": 4,
-              "title": "Múltiples varargs",
+              "title": "Fase 1 (`javac 17`): `m4(int... a, int... b)` declara dos *varargs*",
               "javacStatus": "ERROR",
-              "explanation": "Solo se permite un varargs por método."
+              "explanation": "El primer `int... a` ya viola la regla de ser el último parámetro; en Java es ilegal tener más de un parámetro *varargs* en una misma firma (`varargs parameter must be the last parameter`).",
+              "examTrap": "Cuidado con confundir arreglos con *varargs*: `void m(int[] a, int... b)` **sí** compila porque `int[]` es un parámetro normal, mientras que `void m(int... a, int[] b)` **no** compila."
+            },
+            {
+              "line": 3,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "Fallan en compilación **las líneas 3 y 4**.\n\n- **Solo línea 3 / Solo línea 4**: ambas violan JLS §8.4.1.\n- **Todas compilan**: falso; `m3` y `m4` son errores sintácticos en `javac`."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §8.4.1 Formal Parameters (Variable Arity Methods)",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-8.html#jls-8.4.1",
+              "note": "Solo el último parámetro formal puede ser de aridad variable (`...`)."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 5: Methods (Working with Varargs)",
+              "note": "Reglas de declaración y llamada a métodos varargs."
             }
           ]
         },
@@ -369,16 +511,46 @@
           },
           "compilerSteps": [
             {
-              "line": 4,
-              "title": "final String name sin valor",
+              "line": 2,
+              "title": "Fase 1 (`javac 17`): Campo `final age` inicializado en línea",
               "javacStatus": "OK",
-              "explanation": "Aún tiene oportunidad de asignarse en un bloque o constructor."
+              "explanation": "`final int age = 10;` queda definitivamente asignado en su propia declaración."
+            },
+            {
+              "line": 3,
+              "title": "Fase 1 (`javac 17`): Campo `final fish` asignado en bloque de instancia",
+              "javacStatus": "OK",
+              "explanation": "`final int fish;` se declara sin valor (*blank final*), pero el bloque inicializador `{ fish = 5; }` (línea 5) lo asigna antes de ejecutar el cuerpo de cualquier constructor."
+            },
+            {
+              "line": 4,
+              "title": "Fase 1 (`javac 17`): Campo *blank final* `name` en su declaración",
+              "javacStatus": "OK",
+              "explanation": "La línea 4 **no** es un error por sí sola: **JLS §8.3.1.2** permite declarar un campo `final` sin valor siempre que quede definitivamente asignado al finalizar **todos** los constructores de la clase."
             },
             {
               "line": 6,
-              "title": "Constructor termina sin asignar name",
+              "title": "Fase 1 (`javac 17`): El constructor `PolarBear()` termina sin asignar `name`",
               "javacStatus": "ERROR",
-              "explanation": "variable name might not have been initialized."
+              "explanation": "`javac` verifica la asignación definitiva al final de cada constructor que no delega con `this(...)`. Como `PolarBear()` termina sin inicializar `name`, la línea 6 falla con:\n\n`error: variable name might not have been initialized`.",
+              "examTrap": "El error de `javac` se reporta en el **constructor** (línea 6), **no** en la línea donde se declara el campo (línea 4). Además, si hubiera dos constructores y uno solo asignara `name`, fallaría únicamente el otro."
+            },
+            {
+              "line": 6,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "La compilación **falla en la línea 6**.\n\n- **Compila sin errores**: imposible; `name` no recibe valor en ningún sitio.\n- **Falla en línea 3 o línea 4**: declarar un `final` sin `=` es completamente legal si un bloque o constructor lo inicializa."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §8.3.1.2 final Fields & §16.9 Definite Assignment and Constructors",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-8.html#jls-8.3.1.2",
+              "note": "Obligación de asignación definitiva de campos `final` de instancia."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 5: Methods (final Instance Variables)",
+              "note": "Los tres lugares válidos para inicializar un campo `final`."
             }
           ]
         },
@@ -426,16 +598,34 @@
           },
           "compilerSteps": [
             {
-              "line": 2,
-              "title": "final antes de public",
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): Orden libre de modificadores antes del tipo de retorno",
               "javacStatus": "OK",
-              "explanation": "Orden de modificadores es flexible antes del tipo de retorno."
+              "explanation": "Según **JLS §8.4**, la sintaxis de un método exige:\n`[Modificadores] TipoRetorno nombre(...)`\n\nTanto `public final void m1()` (línea 1) como `final public void m2()` (línea 2) colocan el modificador de acceso y `final` **antes** de `void`, por lo que ambas compilan."
             },
             {
               "line": 3,
-              "title": "final después de void",
+              "title": "Fase 1 (`javac 17`): `final` después del tipo de retorno `void`",
               "javacStatus": "ERROR",
-              "explanation": "No puede ir después del tipo de retorno."
+              "explanation": "En `public void final m3() {}`, `final` aparece **después** del tipo de retorno `void`. `javac` espera el nombre del método tras `void` y falla con error de sintaxis (`<identifier> expected`).",
+              "examTrap": "Puedes intercambiar `public`, `static`, `final`, `abstract` o `synchronized` en cualquier orden entre sí, pero **jamás** puedes colocar ninguno después del tipo de retorno (incluido `void`)."
+            },
+            {
+              "line": 3,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "Compilan **las líneas 1 y 2**.\n\n- **Solo línea 1**: ignora que `final public` es totalmente válido.\n- **Líneas 1 y 3 / Todas**: `m3` es sintácticamente ilegal en Java."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §8.4.3 Method Modifiers",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-8.html#jls-8.4.3",
+              "note": "Posición gramatical de los modificadores respecto al tipo de retorno."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 5: Methods (Designing Methods)",
+              "note": "Orden permitido de modificadores y especificadores opcionales."
             }
           ]
         }

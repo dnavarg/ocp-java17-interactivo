@@ -54,15 +54,50 @@
               "  \"\"\";",
               "System.out.println(a.length() + \" \" + c.length());"
             ],
-            "expectedOutput": "Compilation fails at line 2",
+            "expectedOutput": "Compilation fails at line 3",
             "hint": "Las comillas de apertura \"\"\" siempre requieren un salto de línea después."
           },
           "compilerSteps": [
             {
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): Text Block válido en líneas 1–2",
+              "javacStatus": "OK",
+              "explanation": "Un *Text Block* (JLS §3.10.6) abre con `\"\"\"` seguido obligatoriamente de espacios/tabs opcionales y un **terminador de línea** (`\\n` o `\\r\\n`).\n\nLa línea 1 cumple esa regla, y las comillas de cierre `\"\"\"` pueden ir al final de la línea 2 (`  hello\"\"\"`)."
+            },
+            {
               "line": 3,
-              "title": "Falta salto tras \"\"\"",
+              "title": "Fase 1 (`javac 17`): Falta salto de línea tras `\"\"\"` de apertura",
               "javacStatus": "ERROR",
-              "explanation": "illegal text block open delimiter sequence, missing line terminator."
+              "explanation": "En la línea 3 (`String b = \"\"\"hello\"\"\";`), el contenido `hello` aparece en la **misma línea** que el delimitador de apertura `\"\"\"`.\n\n`javac` rechaza la línea 3 con:\n`error: illegal text block open delimiter sequence, missing line terminator`.",
+              "examTrap": "El cierre `\"\"\"` SÍ puede estar en la misma línea que el último texto (como en la línea 2), pero la apertura `\"\"\"` **nunca** puede llevar texto de contenido en su misma línea."
+            },
+            {
+              "line": 4,
+              "title": "Fase 1 (`javac 17`): Text Block válido en líneas 4–6",
+              "javacStatus": "OK",
+              "explanation": "La línea 4 abre con salto de línea y la línea 6 coloca `\"\"\"` en una línea nueva, controlando la indentación incidental (elimina los 2 espacios comunes de `  hello` y deja un `\\n` final)."
+            },
+            {
+              "line": 3,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "El error de compilación ocurre en la **línea 3**.\n\n- **Por qué fallan las demás alternativas:**\n  - *Línea 1* y *Línea 4*: Ambos *Text Blocks* respetan el salto de línea obligatorio tras `\"\"\"`.\n  - *Compila sin errores*: La línea 3 viola JLS §3.10.6."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §3.10.6 Text Blocks",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-3.html#jls-3.10.6",
+              "note": "Especifica la sintaxis obligatoria de terminador de línea tras el delimitador de apertura \"\"\"."
+            },
+            {
+              "label": "JEP 378 — Text Blocks",
+              "url": "https://openjdk.org/jeps/378",
+              "note": "Ejemplos de indentación incidental y posición de delimitadores de cierre."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 4: Core APIs",
+              "note": "Reglas de formato y errores de compilación frecuentes en Text Blocks."
             }
           ]
         },
@@ -112,16 +147,51 @@
           },
           "compilerSteps": [
             {
-              "line": 2,
-              "title": "Constant folding",
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): Literal `\"Java\"` en el *String Pool*",
               "javacStatus": "OK",
-              "explanation": "s1 y s2 apuntan al mismo literal del String Pool (== es true)."
+              "explanation": "`String s1 = \"Java\";` almacena (o reutiliza) el objeto literal `\"Java\"` dentro del **String Pool**."
+            },
+            {
+              "line": 2,
+              "title": "Fase 1 (`javac 17`): *Constant folding* de `\"Ja\" + \"va\"`",
+              "javacStatus": "OK",
+              "explanation": "Como ambos operandos son literales constantes en compilación (JLS §15.28), `javac` pliega `\"Ja\" + \"va\"` a `\"Java\"` **antes de ejecutar**.\n\nEn consecuencia, `s2` recibe la **misma referencia** del String Pool que `s1`."
             },
             {
               "line": 3,
-              "title": "new String",
+              "title": "Fase 2 (JVM): `new String(\"Java\")` crea un objeto nuevo en *heap*",
               "javacStatus": "OK",
-              "explanation": "Crea una instancia nueva fuera del pool (== es false)."
+              "explanation": "`new String(\"Java\")` fuerza explícitamente la creación de una **nueva instancia** en el *heap* fuera del String Pool, por lo que `s3` tiene una dirección de memoria distinta a `s1` y `s2`.",
+              "examTrap": "Si fuera `String a = \"Ja\"; String s2 = a + \"va\";` (con variable no `final`), la concatenación ocurriría en runtime y `s1 == s2` sería `false`. Aquí son dos literales, así que `s1 == s2` es `true`."
+            },
+            {
+              "line": 4,
+              "title": "Fase 2 (JVM): Comparación de referencias con `==`",
+              "javacStatus": "OK",
+              "explanation": "| Comparación | Ubicación de objetos | Resultado |\n| --- | --- | --- |\n| `s1 == s2` | Ambos apuntan al mismo `\"Java\"` del *String Pool* | **`true`** |\n| `s1 == s3` | Pool vs nueva instancia en *heap* | **`false`** |"
+            },
+            {
+              "line": 4,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "La salida exacta es **`true false`**.\n\n- **Por qué fallan las demás alternativas:**\n  - *`true true`*: Confunde `==` (identidad de referencia) con `.equals()` (igualdad de contenido).\n  - *`false true`* y *`false false`*: Ignoran el *constant folding* de `\"Ja\" + \"va\"` en tiempo de compilación."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §3.10.5 String Literals",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-3.html#jls-3.10.5",
+              "note": "Garantiza que expresiones constantes de tipo String comparten instancia en el String Pool."
+            },
+            {
+              "label": "JDK 17 Javadoc — String.intern()",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html#intern()",
+              "note": "Explica la diferencia entre instancias en heap y referencias del pool."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 4: Core APIs",
+              "note": "Sección String Pool y operador == vs equals()."
             }
           ]
         },
@@ -173,16 +243,45 @@
           },
           "compilerSteps": [
             {
-              "line": 2,
-              "title": "String inmutable",
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): Tipos `String` y `StringBuilder`",
               "javacStatus": "OK",
-              "explanation": "s sigue siendo \"abc\"."
+              "explanation": "`String.concat(String)` y `StringBuilder.append(String)` son métodos válidos. El compilador permite invocar métodos sin capturar su valor de retorno."
+            },
+            {
+              "line": 2,
+              "title": "Fase 2 (JVM): Inmutabilidad de `String` en `s.concat(\"d\")`",
+              "javacStatus": "OK",
+              "explanation": "`String` es **inmutable**: `s.concat(\"d\")` construye un nuevo `String` `\"abcd\"`, pero como el resultado **no se asigna** a `s`, se descarta y `s` permanece apuntando a **`\"abc\"`**.",
+              "examTrap": "Cualquier método de transformación de `String` (`concat`, `toUpperCase`, `trim`, `replace`) devuelve un nuevo `String`; si no reasignas (`s = s.concat(\"d\")`), la variable original no cambia."
             },
             {
               "line": 4,
-              "title": "StringBuilder mutable",
+              "title": "Fase 2 (JVM): Mutación *in-place* de `StringBuilder`",
               "javacStatus": "OK",
-              "explanation": "sb pasa a ser \"abcd\"."
+              "explanation": "`StringBuilder` es **mutable**: `sb.append(\"d\")` modifica el búfer interno del propio objeto `sb`, pasando su contenido de `\"abc\"` a **`\"abcd\"`**."
+            },
+            {
+              "line": 5,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "La línea 5 imprime **`abc abcd`**.\n\n- **Por qué fallan las demás alternativas:**\n  - *`abcd abcd`*: Supone erróneamente que `s.concat(\"d\")` muta `s`.\n  - *`abc abc`*: Ignora que `StringBuilder.append` sí muta *in-place*.\n  - *`abcd abc`*: Invierte las propiedades de mutabilidad entre `String` y `StringBuilder`."
+            }
+          ],
+          "references": [
+            {
+              "label": "JDK 17 Javadoc — String.concat(String)",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html#concat(java.lang.String)",
+              "note": "Retorna una nueva cadena sin modificar el String receptor."
+            },
+            {
+              "label": "JDK 17 Javadoc — StringBuilder.append(String)",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/StringBuilder.html#append(java.lang.String)",
+              "note": "Modifica la secuencia de caracteres de la misma instancia StringBuilder."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 4: Core APIs",
+              "note": "Comparativa de inmutabilidad de String frente a mutabilidad de StringBuilder."
             }
           ]
         },
@@ -230,10 +329,45 @@
           },
           "compilerSteps": [
             {
-              "line": 3,
-              "title": "compare vs mismatch",
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): Declaración de `int[]` y firmas de `Arrays`",
               "javacStatus": "OK",
-              "explanation": "compare(a,b) retorna -1 porque a[2] < b[2]; mismatch retorna 2."
+              "explanation": "`Arrays.compare(int[], int[])` y `Arrays.mismatch(int[], int[])` existen desde Java 9 y aceptan arreglos primitivos `int[]` del mismo tipo."
+            },
+            {
+              "line": 3,
+              "title": "Fase 2 (JVM): `Arrays.compare(a, b)` elemento a elemento",
+              "javacStatus": "OK",
+              "explanation": "`Arrays.compare(a, b)` compara lexicográficamente desde el índice `0`:\n\n| Índice | `a[i]` | `b[i]` | Resultado |\n| --- | --- | --- | --- |\n| `0` | `1` | `1` | Iguales, continúa |\n| `1` | `2` | `2` | Iguales, continúa |\n| `2` | `3` | `4` | `3 < 4` → retorna **`-1`** |"
+            },
+            {
+              "line": 3,
+              "title": "Fase 2 (JVM): `Arrays.mismatch(a, b)` primer índice distinto",
+              "javacStatus": "OK",
+              "explanation": "`Arrays.mismatch(a, b)` devuelve el **primer índice** donde los arreglos difieren (o `-1` si son idénticos).\n\nComo `a[0] == b[0]` y `a[1] == b[1]`, la primera diferencia ocurre en el índice **`2`** (`3` vs `4`).",
+              "examTrap": "No confundas el `-1` de `mismatch` (que significa \"arreglos iguales\") con el `-1` de `compare` (que significa \"el primer arreglo es menor que el segundo\")."
+            },
+            {
+              "line": 3,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "La salida exacta es **`-1 2`**.\n\n- **Por qué fallan las demás alternativas:**\n  - *`1 2`*: Invierte el signo de `compare(a, b)` (`a[2] < b[2]` da negativo, no positivo).\n  - *`-1 -1`*: `mismatch` solo devuelve `-1` cuando ambos arreglos son idénticos.\n  - *`0 2`*: `compare` solo devuelve `0` si ambos arreglos son iguales."
+            }
+          ],
+          "references": [
+            {
+              "label": "JDK 17 Javadoc — Arrays.compare(int[], int[])",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/Arrays.html#compare(int[],int[])",
+              "note": "Comparación lexicográfica de arreglos de enteros."
+            },
+            {
+              "label": "JDK 17 Javadoc — Arrays.mismatch(int[], int[])",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/Arrays.html#mismatch(int[],int[])",
+              "note": "Devuelve el índice del primer elemento distinto o -1 si coinciden."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 4: Core APIs",
+              "note": "Métodos compare y mismatch de java.util.Arrays."
             }
           ]
         },
@@ -281,10 +415,40 @@
           },
           "compilerSteps": [
             {
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): Arreglo desordenado `{3, 2, 1}`",
+              "javacStatus": "OK",
+              "explanation": "La declaración `int[] nums = {3, 2, 1};` y las llamadas a `Arrays.binarySearch(int[], int)` compilan sin errores ni advertencias: el compilador no verifica si el arreglo está ordenado."
+            },
+            {
               "line": 2,
-              "title": "Precondición de binarySearch",
-              "javacStatus": "RUNTIME",
-              "explanation": "Java no ordena ni valida el array; en arrays desordenados el resultado no es predecible."
+              "title": "Fase 2 (JVM): Precondición violada en `binarySearch(nums, 2)`",
+              "javacStatus": "OK",
+              "explanation": "`Arrays.binarySearch` asume que el arreglo está ordenado ascendentemente. En `{3, 2, 1}`, la búsqueda binaria empieza en el punto medio (índice `1`, valor `2`) y aquí casualmente devuelve `1`, pero **no** garantiza ordenación."
+            },
+            {
+              "line": 3,
+              "title": "Fase 2 (JVM): Fallo silencioso en `binarySearch(nums, 3)`",
+              "javacStatus": "OK",
+              "explanation": "Al buscar `3`, como `3 > 2` (punto medio), la búsqueda binaria descarta la mitad izquierda (donde estaba `3` en el índice `0`) y busca hacia la derecha, devolviendo **`-4`** (índice de inserción negativo) aunque `3` sí está en el arreglo.\n\nPor contrato del Javadoc, cuando el arreglo no está ordenado, **el resultado es indefinido** (y **no** lanza excepción).",
+              "examTrap": "`Arrays.binarySearch` sobre un arreglo desordenado **nunca lanza `IllegalArgumentException`**: simplemente devuelve valores impredecibles (a veces acierta por azar, a veces devuelve un negativo erróneo)."
+            },
+            {
+              "line": 3,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "Lo correcto es que **la salida es indefinida**.\n\n- **Por qué fallan las demás alternativas:**\n  - *Siempre imprime `1` luego `0`*: En runtime con Java 17 imprime `1` y `-4`, no `0`.\n  - *Lanza `IllegalArgumentException`*: Java no valida ni ordena el arreglo antes de buscar.\n  - *Falla de compilación*: `Arrays.binarySearch(int[], int)` es totalmente válido en compilación."
+            }
+          ],
+          "references": [
+            {
+              "label": "JDK 17 Javadoc — Arrays.binarySearch(int[], int)",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/Arrays.html#binarySearch(int[],int)",
+              "note": "Advierte explícitamente que si el arreglo no está ordenado, el resultado es indefinido."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 4: Core APIs",
+              "note": "Reglas y precondiciones de Arrays.binarySearch."
             }
           ]
         },
@@ -332,10 +496,45 @@
           },
           "compilerSteps": [
             {
-              "line": 2,
-              "title": "Resultado descartado",
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): Inferencia `var` con `LocalDate.of`",
               "javacStatus": "OK",
-              "explanation": "date.plusDays(5) retorna un nuevo LocalDate; date no cambia."
+              "explanation": "`var` infiere el tipo `LocalDate` a partir de `LocalDate.of(2025, Month.JANUARY, 15)`. Tanto `Month.JANUARY` como los métodos `plusDays(long)` y `getDayOfMonth()` son válidos en compilación."
+            },
+            {
+              "line": 2,
+              "title": "Fase 2 (JVM): Inmutabilidad de `LocalDate` en `date.plusDays(5)`",
+              "javacStatus": "OK",
+              "explanation": "Todas las clases de `java.time` (`LocalDate`, `LocalTime`, `LocalDateTime`, `ZonedDateTime`) son **inmutables**.\n\n`date.plusDays(5)` crea una nueva instancia `2025-01-20` y la devuelve, pero al **no reasignar** `date = date.plusDays(5);`, ese nuevo objeto se descarta y `date` sigue siendo `2025-01-15`.",
+              "examTrap": "En el examen 1Z0-829 es muy común encadenar o llamar `.plusDays(...)` / `.minusMonths(...)` sin asignar el retorno; la fecha original **jamás** muta."
+            },
+            {
+              "line": 3,
+              "title": "Fase 2 (JVM): Lectura de `date.getDayOfMonth()`",
+              "javacStatus": "OK",
+              "explanation": "Como `date` continúa siendo `2025-01-15`, `date.getDayOfMonth()` devuelve **`15`**."
+            },
+            {
+              "line": 3,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "El código imprime **`15`**.\n\n- **Por qué fallan las demás alternativas:**\n  - *`20`*: Solo ocurriría si se hubiera reasignado `date = date.plusDays(5);`.\n  - *Falla de compilación*: `var`, `Month.JANUARY` y `plusDays(5)` son válidos.\n  - *Lanza `DateTimeException`*: `15` de enero de `2025` es una fecha válida."
+            }
+          ],
+          "references": [
+            {
+              "label": "JDK 17 Javadoc — java.time.LocalDate",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/time/LocalDate.html",
+              "note": "Documenta que LocalDate es inmutable y thread-safe."
+            },
+            {
+              "label": "JDK 17 Javadoc — LocalDate.plusDays(long)",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/time/LocalDate.html#plusDays(long)",
+              "note": "Retorna una copia con los días añadidos sin alterar la instancia original."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 4: Core APIs",
+              "note": "Inmutabilidad en las clases de fecha y hora de java.time."
             }
           ]
         },
@@ -387,10 +586,51 @@
           },
           "compilerSteps": [
             {
+              "line": 3,
+              "title": "Fase 1 (`javac 17`): Firma `LocalDate.plus(TemporalAmount)`",
+              "javacStatus": "OK",
+              "explanation": "Tanto `Period` (`Period.ofDays(2)`) como `Duration` (`Duration.ofHours(24)`) implementan la interfaz **`TemporalAmount`**.\n\nPor eso `date.plus(d)` en la línea 5 **compila sin errores**: la incompatibilidad de unidades solo se comprueba en tiempo de ejecución."
+            },
+            {
+              "line": 4,
+              "title": "Fase 2 (JVM): `date.plus(p)` con `Period`",
+              "javacStatus": "OK",
+              "explanation": "`LocalDate` representa únicamente fecha (año, mes, día), por lo que soporta unidades de `Period` (`DAYS`, `MONTHS`, `YEARS`).\n\nLa línea 4 imprime **`2025-03-03`**."
+            },
+            {
               "line": 5,
-              "title": "Duration sobre LocalDate",
+              "title": "Fase 2 (JVM): `date.plus(d)` lanza `UnsupportedTemporalTypeException`",
               "javacStatus": "RUNTIME",
-              "explanation": "LocalDate soporta Period (días/meses/años), pero lanza UnsupportedTemporalTypeException con Duration."
+              "explanation": "`Duration` almacena segundos y nanosegundos (incluso `Duration.ofHours(24)` o `Duration.ofDays(1)` se almacena en segundos).\n\nComo `LocalDate` no tiene campo de hora/segundos, la línea 5 lanza en runtime:\n`java.time.temporal.UnsupportedTemporalTypeException: Unsupported unit: Seconds`.",
+              "examTrap": "`date.plus(Duration.ofDays(1))` también falla en runtime sobre `LocalDate`: `Duration.ofDays(1)` crea 86400 segundos, no un `Period` de días."
+            },
+            {
+              "line": 5,
+              "title": "Tabla comparativa de compatibilidad `Period` vs `Duration`",
+              "javacStatus": "OK",
+              "explanation": "| Tipo `java.time` | ¿Soporta `Period`? | ¿Soporta `Duration`? |\n| --- | --- | --- |\n| `LocalDate` | Sí | **No** (`UnsupportedTemporalTypeException`) |\n| `LocalTime` | **No** (`UnsupportedTemporalTypeException`) | Sí |\n| `LocalDateTime` / `ZonedDateTime` | Sí | Sí |"
+            },
+            {
+              "line": 5,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "Imprime **`2025-03-03`** y luego lanza **`UnsupportedTemporalTypeException`**.\n\n- **Por qué fallan las demás alternativas:**\n  - *Imprime `2025-03-03` luego `2025-03-02`*: `LocalDate` no acepta `Duration` en runtime.\n  - *Falla de compilación en línea 5*: `plus(TemporalAmount)` acepta cualquier `TemporalAmount` en compilación.\n  - *Lanza `DateTimeParseException`*: Esa excepción ocurre al parsear texto, no al sumar duraciones."
+            }
+          ],
+          "references": [
+            {
+              "label": "JDK 17 Javadoc — LocalDate.plus(TemporalAmount)",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/time/LocalDate.html#plus(java.time.temporal.TemporalAmount)",
+              "note": "Indica que lanza UnsupportedTemporalTypeException si la unidad no está soportada."
+            },
+            {
+              "label": "JDK 17 Javadoc — java.time.Duration",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/time/Duration.html",
+              "note": "Cantidad basada en tiempo (segundos y nanosegundos)."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 4: Core APIs",
+              "note": "Compatibilidad entre LocalDate, LocalTime, Period y Duration."
             }
           ]
         },
@@ -440,10 +680,51 @@
           },
           "compilerSteps": [
             {
-              "line": 4,
-              "title": "Salto DST",
+              "line": 2,
+              "title": "Fase 1 (`javac 17`): Construcción de fecha, hora y zona",
               "javacStatus": "OK",
-              "explanation": "De 01:30 + 1h pasa a 03:30 (getHour() == 3) y el offset cambia de -05:00 a -04:00."
+              "explanation": "`LocalDate.of(2022, Month.MARCH, 13)`, `LocalTime.of(1, 30)` y `ZonedDateTime.of(..., ZoneId.of(\"US/Eastern\"))` compilan correctamente."
+            },
+            {
+              "line": 3,
+              "title": "Fase 2 (JVM): Instante inicial antes del salto DST",
+              "javacStatus": "OK",
+              "explanation": "El 13 de marzo de 2022 a las `01:30` en `US/Eastern` aún rige el horario estándar (EST), por lo que `zdt` vale **`2022-03-13T01:30-05:00[US/Eastern]`**."
+            },
+            {
+              "line": 4,
+              "title": "Fase 2 (JVM): Salto *Spring Forward* al ejecutar `zdt.plusHours(1)`",
+              "javacStatus": "OK",
+              "explanation": "Sumar 1 hora física (`plusHours(1)`) avanza 60 minutos reales:\n- `01:30 -05:00` + 30 min → `02:00`, instante en que el reloj salta directamente a las **`03:00 -04:00` (EDT)**.\n- + 30 min restantes → **`2022-03-13T03:30-04:00[US/Eastern]`**.\n\n| Momento | Reloj local | Offset | `getHour()` |\n| --- | --- | --- | --- |\n| `zdt` | `01:30` | `-05:00` | `1` |\n| `zdt.plusHours(1)` | `03:30` | `-04:00` | **`3`** |",
+              "examTrap": "En *Spring Forward*, la hora entre `02:00` y `02:59` **no existe**: `01:30 + 1h` salta a `03:30` (`getHour() == 3`), nunca a `02:30`."
+            },
+            {
+              "line": 4,
+              "title": "Fase 2 (JVM): Resultado de `.getHour()`",
+              "javacStatus": "OK",
+              "explanation": "`zdt.plusHours(1).getHour()` devuelve **`3`**."
+            },
+            {
+              "line": 4,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "La salida exacta es **`3`**.\n\n- **Por qué fallan las demás alternativas:**\n  - *`2`*: Ignora el adelanto de reloj de DST de 02:00 a 03:00.\n  - *`1`*: Ocurriría en *Fall Back* (otoño), o si se olvidara que el nuevo objeto es el retornado por `plusHours(1)`.\n  - *Lanza `DateTimeException`*: `ZonedDateTime` ajusta el salto DST automáticamente sin lanzar excepción."
+            }
+          ],
+          "references": [
+            {
+              "label": "JDK 17 Javadoc — java.time.ZonedDateTime",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/time/ZonedDateTime.html",
+              "note": "Documenta el ajuste automático ante huecos (gaps) de Daylight Saving Time."
+            },
+            {
+              "label": "JDK 17 Javadoc — ZonedDateTime.plusHours(long)",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/time/ZonedDateTime.html#plusHours(long)",
+              "note": "Suma horas en la línea temporal real (Instant) antes de proyectar a la zona."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 4: Core APIs",
+              "note": "Cálculos con Daylight Saving Time (Spring Forward)."
             }
           ]
         },
@@ -489,10 +770,40 @@
           },
           "compilerSteps": [
             {
-              "line": 2,
-              "title": "indent() agrega \\n final",
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): Cadena multilínea `\" a\\n b\"`",
               "javacStatus": "OK",
-              "explanation": "A diferencia de stripIndent(), indent() añade un salto de línea final automáticamente."
+              "explanation": "`var s = \" a\\n b\";` infiere `String`. La cadena tiene dos líneas y **no** termina en `\\n`."
+            },
+            {
+              "line": 2,
+              "title": "Fase 2 (JVM): Comportamiento de `String.indent(1)`",
+              "javacStatus": "OK",
+              "explanation": "`String.indent(n)` (disponible desde Java 12) realiza dos acciones:\n1. Ajusta la indentación de cada línea (con `n = 1`, añade 1 espacio al inicio de cada línea).\n2. Normaliza los separadores de línea a `\\n` y **siempre garantiza un `\\n` final**, aunque la cadena original no lo tuviera.\n\nResultado de `s.indent(1)`: `\"  a\\n  b\\n\"`.",
+              "examTrap": "A diferencia de `stripIndent()`, `indent(n)` **siempre** agrega un `\\n` al final (incluso con `indent(0)`)."
+            },
+            {
+              "line": 2,
+              "title": "Fase 2 (JVM): `endsWith(\"\\n\")`",
+              "javacStatus": "OK",
+              "explanation": "Como `\"  a\\n  b\\n\"` termina en `\\n`, `endsWith(\"\\n\")` devuelve **`true`**."
+            },
+            {
+              "line": 2,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "La salida exacta es **`true`**.\n\n- **Por qué fallan las demás alternativas:**\n  - *`false`*: Olvida que `indent(n)` siempre añade un salto de línea final.\n  - *Falla de compilación* o *`IllegalArgumentException`*: `indent(1)` es un método estándar de `String` en Java 17 y acepta enteros positivos, cero o negativos."
+            }
+          ],
+          "references": [
+            {
+              "label": "JDK 17 Javadoc — String.indent(int)",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html#indent(int)",
+              "note": "Especifica la normalización de saltos y el añadido obligatorio del \\n final."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 4: Core APIs",
+              "note": "Métodos de indentación de String: indent() vs stripIndent()."
             }
           ]
         },
@@ -542,10 +853,45 @@
           },
           "compilerSteps": [
             {
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): Sobrecarga `Math.round(float)`",
+              "javacStatus": "OK",
+              "explanation": "`3.5f` es de tipo `float`, por lo que selecciona `Math.round(float)`, cuyo tipo de retorno es **`int`**. Asignarlo a `int a` compila correctamente."
+            },
+            {
+              "line": 2,
+              "title": "Fase 1 (`javac 17`): Sobrecarga `Math.round(double)`",
+              "javacStatus": "OK",
+              "explanation": "`3.5` sin sufijo es de tipo `double`, por lo que selecciona `Math.round(double)`, cuyo tipo de retorno es **`long`**. Asignarlo a `long b` compila correctamente."
+            },
+            {
               "line": 3,
-              "title": "Math.round(double) retorna long",
+              "title": "Fase 1 (`javac 17`): Conversión con pérdida de `long` a `int`",
               "javacStatus": "ERROR",
-              "explanation": "possible lossy conversion from long to int."
+              "explanation": "`Math.round(3.5)` devuelve **`long`** (64 bits), que no cabe implícitamente en `int c` (32 bits) sin un *cast* explícito.\n\n`javac` rechaza la línea 3 con:\n`error: incompatible types: possible lossy conversion from long to int`.",
+              "examTrap": "Es una trampa clásica de sobrecargas en `java.lang.Math`: `round(float) -> int`, pero `round(double) -> long`, mientras que `ceil(double)` y `floor(double)` devuelven `double`."
+            },
+            {
+              "line": 4,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "Falla únicamente la **línea 3** (`Math.ceil(3.1)` en la línea 4 devuelve `double`, así que `double d` compila sin problemas).\n\n- **Por qué fallan las demás alternativas:**\n  - *Línea 1*: `Math.round(3.5f)` retorna `int`.\n  - *Línea 2*: `Math.round(3.5)` retorna `long`.\n  - *Línea 4*: `Math.ceil(double)` retorna `double`."
+            }
+          ],
+          "references": [
+            {
+              "label": "JDK 17 Javadoc — Math.round(double)",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Math.html#round(double)",
+              "note": "Retorna long; contrasta con Math.round(float) que retorna int."
+            },
+            {
+              "label": "JDK 17 Javadoc — Math.ceil(double)",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Math.html#ceil(double)",
+              "note": "Retorna double."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 4: Core APIs",
+              "note": "Tipos de retorno de los métodos de java.lang.Math (round, ceil, floor, pow)."
             }
           ]
         }

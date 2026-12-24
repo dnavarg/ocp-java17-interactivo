@@ -60,22 +60,39 @@
           "compilerSteps": [
             {
               "line": 2,
-              "title": "var como campo de instancia",
+              "title": "Fase 1 (`javac 17`): `var` en campo de instancia",
               "javacStatus": "ERROR",
-              "explanation": "var no está permitido en atributos de clase."
+              "explanation": "`javac` rechaza `var count = 10;` con:\n```\nerror: 'var' is not allowed here\n```\n\nLa inferencia de tipos con `var` (LVTI, *Local Variable Type Inference*) está restringida exclusivamente a **variables locales** y **parámetros de expresiones lambda**; los campos de instancia y de clase (`static`) deben declarar un tipo explícito."
             },
             {
               "line": 3,
-              "title": "var en parámetro de método",
+              "title": "Fase 1 (`javac 17`): `var` en parámetro de método",
               "javacStatus": "ERROR",
-              "explanation": "Los parámetros de métodos deben declarar su tipo explícitamente.",
-              "examTrap": "Solo las lambdas permiten (var x) -> ..."
+              "explanation": "`javac` también falla en `public void test(var input)` con el mismo error:\n```\nerror: 'var' is not allowed here\n```\n\nLos parámetros de métodos y constructores forman parte de la firma pública/binaria de la clase, por lo que su tipo debe escribirse explícitamente.",
+              "examTrap": "Solo las expresiones lambda permiten `(var x, var y) -> ...` (y si usas `var` en un parámetro lambda, debes usarlo en todos los parámetros de esa lambda). En métodos normales nunca es válido."
             },
             {
               "line": 4,
-              "title": "var local válido",
+              "title": "Fase 1 (`javac 17`): `var` en variable local con inicializador",
               "javacStatus": "OK",
-              "explanation": "Infiere String correctamente."
+              "explanation": "Dentro del método `test`, `var local = \"Java 17\";` es completamente válido: `javac` infiere el tipo `String` a partir del literal de la derecha y la línea 5 puede pasarlo a `System.out.println(local);`."
+            },
+            {
+              "line": 5,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "El archivo **no compila** porque fallan tanto la **línea 2** (campo de instancia) como la **línea 3** (parámetro de método).\n\n- **Por qué fallan las demás alternativas:**\n  - *Compila sin errores*: Falso, `var` es ilegal en campos y parámetros de método.\n  - *Falla solo en la línea 2*: Omite el error de `var input` en el parámetro del método.\n  - *Falla solo en la línea 3*: Omite el error de `var count` en el atributo de instancia."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §14.4 Local Variable Declarations (LVTI / var)",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-14.html#jls-14.4",
+              "note": "Especifica que var solo aplica a variables locales con inicializador, for mejorado/tradicional y parámetros lambda."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 1: Building Blocks",
+              "note": "Reglas de inferencia de tipos con var y restricciones en campos y parámetros."
             }
           ]
         },
@@ -132,22 +149,40 @@
           },
           "compilerSteps": [
             {
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): Identificadores con `_` acompañado y `$`",
+              "javacStatus": "OK",
+              "explanation": "Un identificador en Java puede comenzar con una letra, `$` o `_` (siempre que `_` no aparezca solo). Tanto `_score` (línea 1) como `$rate` (línea 2) son identificadores legales."
+            },
+            {
               "line": 3,
-              "title": "Guion bajo simple _",
+              "title": "Fase 1 (`javac 17`): Guion bajo simple `_` como identificador",
               "javacStatus": "ERROR",
-              "explanation": "Desde Java 9, '_' por sí solo es ilegal como identificador."
+              "explanation": "`javac` rechaza `String _ = \"test\";` con:\n```\nerror: as of release 9, '_' is a keyword, and may not be used as an identifier\n```\n\nDesde Java 9, un único guion bajo `_` está reservado como palabra clave.",
+              "examTrap": "`_score` o `__` (dos guiones bajos) sí son válidos; únicamente el identificador de un solo carácter `_` es ilegal en Java 17."
             },
             {
               "line": 4,
-              "title": "Inicio con dígito",
+              "title": "Fase 1 (`javac 17`): Identificador que comienza con dígito",
               "javacStatus": "ERROR",
-              "explanation": "Los identificadores no pueden comenzar con un número."
+              "explanation": "`javac` falla en `int 2fast = 99;` (`not a statement` / `';' expected`) porque los dígitos `0-9` pueden aparecer después del primer carácter, pero **nunca al inicio** de un identificador."
             },
             {
               "line": 5,
-              "title": "Public con mayúscula",
+              "title": "Fase 1 (`javac 17`): Sensibilidad a mayúsculas (`Public`) y veredicto",
               "javacStatus": "OK",
-              "explanation": "Java es case-sensitive: 'Public' != 'public'."
+              "explanation": "Java es *case-sensitive*: `public` es palabra reservada, pero `Public` con `P` mayúscula es un identificador válido.\n\n- **Veredicto:** Fallan únicamente las **líneas 3 y 4**.\n- **Por qué no fallan las demás:** `Line 1` (`_score`), `Line 2` (`$rate`) y `Line 5` (`Public`) cumplen todas las reglas léxicas de JLS §3.8."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §3.8 Identifiers & §3.9 Keywords",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-3.html#jls-3.8",
+              "note": "Define los caracteres iniciales permitidos y la reserva de '_' como palabra clave desde Java 9."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 1: Building Blocks",
+              "note": "Tabla de reglas de identificadores válidos, inválidos y palabras reservadas."
             }
           ]
         },
@@ -202,22 +237,39 @@
           "compilerSteps": [
             {
               "line": 2,
-              "title": "var a = null",
+              "title": "Fase 1 (`javac 17`): `var a = null;` sin tipo de referencia",
               "javacStatus": "ERROR",
-              "explanation": "cannot infer type: variable initializer is 'null'."
+              "explanation": "`javac` falla con:\n```\nerror: cannot infer type for local variable a\n  (variable initializer is 'null')\n```\n\nEl literal `null` no tiene un tipo concreto del que `var` pueda deducir una clase o interfaz."
             },
             {
               "line": 3,
-              "title": "var b = (String) null",
+              "title": "Fase 1 (`javac 17`): `var b = (String) null;` con cast explícito",
               "javacStatus": "OK",
-              "explanation": "Con cast explícito sí infiere String."
+              "explanation": "Al aplicar el cast `(String) null`, la expresión del lado derecho tiene tipo estático `String`. `javac` infiere correctamente `String b` y la línea compila sin problemas."
             },
             {
               "line": 4,
-              "title": "var c sin inicializador",
+              "title": "Fase 1 (`javac 17`): `var c;` sin inicializador",
               "javacStatus": "ERROR",
-              "explanation": "cannot use 'var' on variable without initializer.",
-              "examTrap": "No puedes declarar var y asignar después."
+              "explanation": "`javac` rechaza `var c;` con:\n```\nerror: cannot infer type for local variable c\n  (cannot use 'var' on variable without initializer)\n```",
+              "examTrap": "Aunque en la línea 5 haya `c = 5;`, `javac` **no** mira líneas posteriores para inferir el tipo de `var`: el inicializador debe estar en la misma sentencia de declaración."
+            },
+            {
+              "line": 5,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "Causan error de compilación las **líneas 2 y 4**.\n\n- **Por qué fallan las demás alternativas:**\n  - *Líneas 2, 3 y 4*: Falso, la línea 3 compila gracias al cast `(String) null`.\n  - *Solo línea 2*: Ignora que `var c;` sin inicializador también es ilegal.\n  - *Solo línea 4*: Ignora que `var a = null;` sin cast tampoco puede inferirse."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §14.4.1 Local Variable Declarators and Types",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-14.html#jls-14.4.1",
+              "note": "Prohíbe var sin inicializador y cuando el inicializador es el literal null sin tipo."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 1: Building Blocks",
+              "note": "Casos válidos e inválidos de var con null, múltiples variables y declaraciones diferidas."
             }
           ]
         },
@@ -269,22 +321,40 @@
           },
           "compilerSteps": [
             {
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): Guion bajo entre dígitos (`1_000.00`)",
+              "javacStatus": "OK",
+              "explanation": "`1_000.00` ubica el `_` estrictamente entre dos dígitos, por lo que `javac` lo acepta como literal `double` válido."
+            },
+            {
               "line": 2,
-              "title": "_ al inicio",
+              "title": "Fase 1 (`javac 17`): Guion bajo al inicio (`_1000.00`)",
               "javacStatus": "ERROR",
-              "explanation": "No puede iniciar un literal con '_'."
+              "explanation": "`javac` no reconoce `_1000.00` como literal numérico sino como identificador `_1000` seguido de `.00`, fallando con `error: ';' expected`."
             },
             {
               "line": 3,
-              "title": "_ junto al punto decimal",
+              "title": "Fase 1 (`javac 17`): Guion bajo adyacente al punto decimal",
               "javacStatus": "ERROR",
-              "explanation": "No puede ir inmediatamente antes o después del '.'."
+              "explanation": "`javac` rechaza `1000_.00` con `error: illegal underscore`. Los guiones bajos no pueden colocarse al principio, al final, junto al punto decimal `.` ni junto a prefijos (`0x`, `0b`) o sufijos (`L`, `F`, `D`).",
+              "examTrap": "En el examen suelen mezclar `_` válidos dentro de hexadecimales (`0xCAFE_BABE`) o binarios (`0b1010_0101`) con `_` pegados al prefijo (`0x_CAFE`) o al punto (`1000_.00`)."
             },
             {
               "line": 4,
-              "title": "Hexadecimal válido",
+              "title": "Fase 1 (`javac 17`): Literales hexadecimales/binarios y veredicto",
               "javacStatus": "OK",
-              "explanation": "0xCAFE_BABE es un int hexadecimal válido."
+              "explanation": "Tanto `0xCAFE_BABE` (línea 4, hexadecimal) como `0b1010_0101` (línea 5, binario) tienen el `_` entre dígitos válidos.\n\n- **Veredicto:** Compilan sin errores las **líneas 1, 4 y 5**.\n- **Por qué fallan las demás alternativas:** Omiten la línea 5 (`0b1010_0101`, totalmente válida) o incluyen las líneas 2 y 3 que rompen las reglas léxicas de JLS §3.10."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §3.10.1 Integer Literals & §3.10.2 Floating-Point Literals",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-3.html#jls-3.10.1",
+              "note": "Reglas exactas de colocación de Underscores en literales decimales, hexadecimales, binarios y flotantes."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 1: Building Blocks",
+              "note": "Ejemplos de literales numéricos y errores típicos con guiones bajos."
             }
           ]
         },
@@ -338,16 +408,34 @@
           },
           "compilerSteps": [
             {
-              "line": 3,
-              "title": "Scope de bites",
+              "line": 2,
+              "title": "Fase 1 (`javac 17`): Apertura de bloque `if (hungry)`",
               "javacStatus": "OK",
-              "explanation": "bites existe solo dentro del bloque if (líneas 2-4)."
+              "explanation": "El parámetro `hungry` tiene alcance en todo el cuerpo del método `eatIfHungry`, por lo que `if (hungry)` es válido y abre un nuevo bloque léxico `{ ... }`."
+            },
+            {
+              "line": 3,
+              "title": "Fase 1 (`javac 17`): Declaración de `bites` en el bloque interno",
+              "javacStatus": "OK",
+              "explanation": "La variable local `int bites = 1;` es completamente válida en la línea 3, pero su **alcance (*scope*)** termina al cerrarse la llave `}` en la línea 4."
             },
             {
               "line": 5,
-              "title": "Uso fuera de scope",
+              "title": "Fase 1 (`javac 17`): Uso de `bites` fuera de alcance y veredicto",
               "javacStatus": "ERROR",
-              "explanation": "cannot find symbol: variable bites."
+              "explanation": "`javac` falla en la línea 5 con:\n```\nerror: cannot find symbol\n    System.out.println(bites);\n                       ^\n  symbol: variable bites\n```\n\n- **Veredicto:** La compilación falla en la **línea 5**.\n- **Por qué fallan las demás alternativas:**\n  - *Imprime `1` o `0`*: El código ni siquiera compila, así que no llega a ejecutarse.\n  - *Falla en la línea 3*: Declarar `bites` dentro del `if` es válido; el error ocurre al referenciarla fuera del bloque.",
+              "examTrap": "Aunque `hungry` fuera `true` siempre, el alcance en Java es léxico (en tiempo de compilación), delimitado por las llaves `{ }`."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §6.3 Scope of a Declaration",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-6.html#jls-6.3",
+              "note": "El alcance de una variable local declarada en un bloque abarca desde su declaración hasta el final de ese bloque."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 1: Building Blocks",
+              "note": "Sección sobre Variable Scope (variables locales, parámetros y campos de instancia)."
             }
           ]
         },
@@ -402,16 +490,39 @@
           "compilerSteps": [
             {
               "line": 2,
-              "title": "Local x sin valor",
+              "title": "Fase 1 (`javac 17`): Declaración de variable local sin inicializar",
               "javacStatus": "OK",
-              "explanation": "Declarar sin inicializar es válido si no se lee aún."
+              "explanation": "Declarar `int x;` sin valor inicial **sí compila**; las variables locales no reciben valores por defecto (`0`), pero `javac` solo exige inicialización en el punto donde se **lee** la variable."
+            },
+            {
+              "line": 3,
+              "title": "Fase 1 (`javac 17`): `y` sí queda definitivamente asignada",
+              "javacStatus": "OK",
+              "explanation": "`int y = 5;` inicializa `y` de forma incondicional antes de cualquier lectura."
+            },
+            {
+              "line": 4,
+              "title": "Fase 1 (`javac 17`): Asignación condicional sin rama `else`",
+              "javacStatus": "OK",
+              "explanation": "`if (flag) x = 1;` solo asigna `x` cuando `flag` es `true`. Según las reglas de *Definite Assignment* (JLS §16), como no existe una rama `else` que asigne `x`, `x` **no** queda definitivamente asignada tras el `if`.",
+              "examTrap": "Si la línea 4 fuera `if (flag) x = 1; else x = 2;`, entonces todas las rutas asignarían `x` y la línea 5 compilaría sin errores."
             },
             {
               "line": 5,
-              "title": "Lectura de x posiblemente sin asignar",
+              "title": "Fase 1 (`javac 17`): Lectura de `x` sin asignación garantizada y veredicto",
               "javacStatus": "ERROR",
-              "explanation": "variable x might not have been initialized.",
-              "examTrap": "Si hubiera un else { x = 2; } sí compilaría."
+              "explanation": "`javac` falla en la línea 5 con:\n```\nerror: variable x might not have been initialized\n    return x + y;\n           ^\n```\n\n- **Veredicto:** La compilación falla en la **línea 5**.\n- **Por qué fallan las demás alternativas:**\n  - *Retorna `6` o `5`*: El método no compila; además, las variables locales nunca toman `0` por defecto.\n  - *Lanza `NullPointerException`*: `x` es un primitivo `int`, no una referencia, y el error ocurre en compilación."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §16 Definite Assignment",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-16.html",
+              "note": "Exige que toda variable local esté definitivamente asignada en todas las rutas de ejecución antes de ser leída."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 1: Building Blocks",
+              "note": "Diferencia entre valores por defecto de campos de instancia/clase y variables locales."
             }
           ]
         },
@@ -461,10 +572,34 @@
           },
           "compilerSteps": [
             {
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): Comentarios e `import` inicial",
+              "javacStatus": "OK",
+              "explanation": "Los comentarios (`// Header comment`) pueden aparecer en cualquier parte del archivo. Sin embargo, al encontrar `import java.util.*;` en la línea 2 sin un `package` previo, `javac` asume que la unidad de compilación pertenece al paquete por defecto."
+            },
+            {
               "line": 3,
-              "title": "package después de import",
+              "title": "Fase 1 (`javac 17`): Declaración `package` después de `import`",
               "javacStatus": "ERROR",
-              "explanation": "package siempre debe ser la primera sentencia no-comentario del archivo."
+              "explanation": "`javac` falla en la línea 3 con:\n```\nerror: class, interface, enum, or record expected\npackage zoo;\n^\n```\n\nLa regla **PIC** (*Package, Import, Class*) exige que `package` sea la primera sentencia no-comentario del archivo `.java`.",
+              "examTrap": "Aunque `package` e `import` son opcionales, cuando `package` está presente **siempre** debe preceder a cualquier `import` y a cualquier declaración de tipo."
+            },
+            {
+              "line": 4,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "La clase `public class Tiger {}` de la línea 4 es sintácticamente correcta, pero el archivo **falla en la línea 3** por el `package` fuera de orden.\n\n- **Por qué fallan las demás alternativas:**\n  - *Compila sin errores*: Falso, el orden `import` → `package` es ilegal en Java.\n  - *Falla en la línea 2*: Un `import` sin `package` previo es válido hasta que aparece `package zoo;` después.\n  - *Falla en la línea 4*: La declaración de la clase es válida; el token inesperado es `package` en la línea 3."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §7.3 Compilation Units",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-7.html#jls-7.3",
+              "note": "Define la gramática de un archivo fuente: [PackageDeclaration] {ImportDeclaration} {TypeDeclaration}."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 1: Building Blocks",
+              "note": "Regla mnemotécnica PIC (Package, Import, Class) para el orden de elementos en un archivo."
             }
           ]
         },
@@ -525,21 +660,45 @@
           "compilerSteps": [
             {
               "line": 2,
-              "title": "int count",
+              "title": "Fase 1 (`javac 17`): Campos de instancia sin inicializador explícito",
               "javacStatus": "OK",
-              "explanation": "Default = 0."
+              "explanation": "A diferencia de las variables locales, los **campos de instancia** (`count`, `wrapper`, `flag`) no requieren inicializador explícito: el compilador permite declararlos sin `=` y la JVM los inicializa con sus valores por defecto."
             },
             {
               "line": 3,
-              "title": "Integer wrapper",
+              "title": "Fase 1 (`javac 17`): Tipo referencia `Integer` vs primitivo `int`",
               "javacStatus": "OK",
-              "explanation": "Default = null (es una referencia de objeto)."
+              "explanation": "`Integer` es una clase *wrapper* (tipo referencia), no un primitivo. En tiempo de ejecución recibirá `null`, no `0`.",
+              "examTrap": "No confundas `Integer` con `int`: al concatenar `d.wrapper` con `\" \"`, `String.valueOf(null)` produce la cadena `\"null\"` sin lanzar `NullPointerException` (a diferencia de hacer unboxing en una operación aritmética)."
             },
             {
               "line": 4,
-              "title": "boolean flag",
+              "title": "Fase 1 (`javac 17`): Campo `boolean flag` y tipo `var d`",
               "javacStatus": "OK",
-              "explanation": "Default = false."
+              "explanation": "Un campo `boolean` toma `false` por defecto. En la línea 6, `var d = new Defaults();` es válido porque `d` es una variable local con inicializador de tipo `Defaults`."
+            },
+            {
+              "line": 6,
+              "title": "Fase 2 (JVM): Creación del objeto `Defaults` en el Heap",
+              "javacStatus": "OK",
+              "explanation": "Al ejecutar `new Defaults()`, la JVM reserva el objeto en el Heap e inicializa sus campos:\n\n| Campo | Tipo | Valor por defecto en Heap |\n| --- | --- | --- |\n| `d.count` | `int` | `0` |\n| `d.wrapper` | `Integer` | `null` |\n| `d.flag` | `boolean` | `false` |"
+            },
+            {
+              "line": 7,
+              "title": "Fase 2 (JVM): Concatenación e impresión final y veredicto",
+              "javacStatus": "OK",
+              "explanation": "La expresión `d.count + \" \" + d.wrapper + \" \" + d.flag` evalúa de izquierda a derecha produciendo `\"0 null false\"`.\n\n- **Por qué fallan las demás alternativas:**\n  - *`0 0 false`*: Confunde el valor por defecto del wrapper `Integer` (`null`) con el del primitivo `int` (`0`).\n  - *`0 null true`*: Invierte el valor por defecto de `boolean` (que siempre es `false`).\n  - *Falla la compilación*: Los campos de instancia sí tienen valores por defecto, a diferencia de las variables locales."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §4.12.5 Initial Values of Variables",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-4.html#jls-4.12.5",
+              "note": "Lista oficial de valores iniciales por defecto para cada tipo primitivo y para tipos referencia (null)."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 1: Building Blocks",
+              "note": "Valores por defecto de variables de instancia/clase y diferencia entre primitivos y wrappers."
             }
           ]
         },
@@ -590,16 +749,40 @@
           },
           "compilerSteps": [
             {
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): Declaración múltiple válida (`int a = 1, b = 2;`)",
+              "javacStatus": "OK",
+              "explanation": "El tipo `int` se escribe una sola vez al inicio y aplica a ambos declaradores (`a = 1` y `b = 2`) separados por coma."
+            },
+            {
               "line": 2,
-              "title": "Mezcla de tipos",
+              "title": "Fase 1 (`javac 17`): Mezcla de tipos en una sentencia",
               "javacStatus": "ERROR",
-              "explanation": "No puedes mezclar int y double en la misma declaración."
+              "explanation": "`javac` rechaza `int c, double d = 3.0;` con `error: <identifier> expected`: no está permitido introducir un segundo tipo (`double`) tras una coma en la misma sentencia de declaración."
+            },
+            {
+              "line": 3,
+              "title": "Fase 1 (`javac 17`): Declaración múltiple de referencias `String`",
+              "javacStatus": "OK",
+              "explanation": "`String s1 = \"a\", s2 = \"b\";` es completamente válido: ambas variables comparten el tipo `String` sin repetir la palabra `String`.",
+              "examTrap": "Recuerda que `var` **no** permite declaraciones múltiples en una sola sentencia (`var x = 1, y = 2;` no compila), aunque sean del mismo tipo."
             },
             {
               "line": 4,
-              "title": "Tipo repetido",
+              "title": "Fase 1 (`javac 17`): Tipo repetido tras coma y veredicto",
               "javacStatus": "ERROR",
-              "explanation": "No puedes repetir 'int' después de la coma."
+              "explanation": "`javac` falla en `int e = 1, int f = 2;` con `error: <identifier> expected` porque repite `int` después de la coma.\n\n- **Veredicto:** Compilan sin errores únicamente las **líneas 1 y 3**.\n- **Por qué fallan las demás alternativas:** La línea 2 mezcla tipos (`int` y `double`) y la línea 4 repite el tipo (`int`), ambas violando la sintaxis de `LocalVariableDeclaration`."
+            }
+          ],
+          "references": [
+            {
+              "label": "JLS SE 17 — §14.4 Local Variable Declarations",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-14.html#jls-14.4",
+              "note": "Gramática LocalVariableDeclaration: un único UnannType seguido de una lista de VariableDeclarator separados por comas."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 1: Building Blocks",
+              "note": "Reglas para declarar e inicializar múltiples variables en una misma sentencia."
             }
           ]
         }

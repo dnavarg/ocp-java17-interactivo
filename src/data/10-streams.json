@@ -55,10 +55,45 @@
           },
           "compilerSteps": [
             {
-              "line": 2,
-              "title": "Sin operación terminal",
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): inferencia de `var` y creación de `Stream<String>`",
               "javacStatus": "OK",
-              "explanation": "El pipeline se construye pero nunca se dispara."
+              "explanation": "`List.of(\"a\", \"b\", \"c\")` devuelve una lista inmutable de tipo `List<String>`, por lo que `var list` se infiere como `List<String>` y `list.stream()` produce un `Stream<String>`."
+            },
+            {
+              "line": 2,
+              "title": "Fase 1 (`javac 17`): firma de `filter(Predicate<? super String>)`",
+              "javacStatus": "OK",
+              "explanation": "`filter(...)` espera un `Predicate<? super String>` y devuelve otro `Stream<String>`.\n\nLa expresión lambda recibe `s` (inferido como `String`), imprime `s` como efecto secundario y retorna `true` (`boolean`), cumpliendo exactamente la firma de `Predicate.test(String)`."
+            },
+            {
+              "line": 3,
+              "title": "Fase 2 (JVM): evaluación *lazy* sin operación terminal",
+              "javacStatus": "OK",
+              "explanation": "`filter(...)` es una **operación intermedia** (*lazy*): únicamente registra la etapa en el pipeline y devuelve un nuevo `Stream<String>`.\n\nAl no encadenarse ninguna **operación terminal** (`forEach`, `count`, `collect`, `findFirst`, etc.), el pipeline **nunca se dispara** y `System.out.print(s)` jamás llega a ejecutarse.",
+              "examTrap": "En 1Z0-829 es muy común incluir `System.out.print(...)` dentro de `filter()`, `map()` o `peek()` en un stream sin operación terminal para hacerte creer que imprimirá algo."
+            },
+            {
+              "line": 2,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "El resultado correcto es que **no se imprime nada** (`Nothing is printed`).\n\n- **`abc`:** solo ocurriría si existiera una operación terminal que consumiera todos los elementos (como `.forEach(x -> {})`).\n- **`a`:** solo ocurriría con una operación terminal de cortocircuito como `.findFirst()`.\n- **`Compilation fails`:** falso, la lambda y los tipos genéricos son completamente válidos."
+            }
+          ],
+          "references": [
+            {
+              "label": "JDK 17 Javadoc — java.util.stream (Stream operations and pipelines)",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/stream/package-summary.html#StreamOps",
+              "note": "Explica la diferencia entre operaciones intermedias (lazy) y terminales (eager)."
+            },
+            {
+              "label": "JDK 17 Javadoc — Stream.filter(Predicate)",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/stream/Stream.html#filter(java.util.function.Predicate)",
+              "note": "Documenta que filter es una operación intermedia sin estado."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 10: Streams",
+              "note": "Evaluación perezosa (lazy evaluation) de pipelines."
             }
           ]
         },
@@ -101,15 +136,50 @@
               "System.out.println(s.count());",
               "System.out.println(s.count());"
             ],
-            "expectedOutput": "IllegalStateException at line 3",
+            "expectedOutput": "3 followed by IllegalStateException at line 3",
             "hint": "Un Stream solo puede consumirse una vez con una operación terminal."
           },
           "compilerSteps": [
             {
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): creación de `Stream<Integer>`",
+              "javacStatus": "OK",
+              "explanation": "`Stream.of(1, 2, 3)` realiza *autoboxing* de `int` a `Integer` y devuelve `Stream<Integer>`, inferido para `var s`.\n\n`javac` no rastrea si un `Stream` ya fue consumido; solo verifica que `s.count()` devuelve `long`, válido para `System.out.println(long)`."
+            },
+            {
+              "line": 2,
+              "title": "Fase 2 (JVM): primera operación terminal `s.count()`",
+              "javacStatus": "OK",
+              "explanation": "`count()` es una operación terminal. Recorre los 3 elementos de `s`, imprime **`3`** en consola y marca internamente el stream `s` como **consumido / cerrado**."
+            },
+            {
               "line": 3,
-              "title": "Stream ya cerrado",
+              "title": "Fase 2 (JVM): reutilización de `s` lanza `IllegalStateException`",
               "javacStatus": "RUNTIME",
-              "explanation": "stream has already been operated upon or closed."
+              "explanation": "Al invocar `s.count()` por segunda vez sobre la misma referencia `s`, la JVM detecta que el stream ya fue operado y lanza:\n`java.lang.IllegalStateException: stream has already been operated upon or closed`.",
+              "examTrap": "Un `Stream` es de **un solo uso** (a diferencia de una `Collection`). Para operar dos veces, debes obtener un nuevo stream desde la fuente (por ejemplo `list.stream()`)."
+            },
+            {
+              "line": 3,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "El programa **imprime `3` y luego lanza `IllegalStateException`**.\n\n- **`Prints 3 then 3` y `Prints 3 then 0`:** falsos, un `Stream` nunca se reinicia ni queda vacío silenciosamente tras consumirse.\n- **`Compilation fails`:** falso, el compilador no detecta el estado en tiempo de ejecución del stream."
+            }
+          ],
+          "references": [
+            {
+              "label": "JDK 17 Javadoc — Stream (Single-use contract & IllegalStateException)",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/stream/Stream.html",
+              "note": "Un Stream solo puede ser operado una vez; reutilizarlo lanza IllegalStateException."
+            },
+            {
+              "label": "JDK 17 Javadoc — BaseStream",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/stream/BaseStream.html",
+              "note": "Contrato de ciclo de vida y cierre de streams."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 10: Streams",
+              "note": "Uso único de un Stream frente a colecciones reutilizables."
             }
           ]
         },
@@ -157,10 +227,45 @@
           },
           "compilerSteps": [
             {
-              "line": 2,
-              "title": "limit(3) detiene el stream infinito",
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): sobrecarga de `Stream.iterate` de 2 argumentos",
               "javacStatus": "OK",
-              "explanation": "Imprime 135 y termina."
+              "explanation": "`Stream.iterate(1, n -> n + 2)` invoca `Stream.iterate(T seed, UnaryOperator<T> f)` con `T = Integer`.\n\nNo confundir con la sobrecarga de 3 argumentos de Java 9+ (`Stream.iterate(seed, hasNext, next)`): la versión de 2 argumentos produce un **stream infinito** bajo demanda."
+            },
+            {
+              "line": 2,
+              "title": "Fase 2 (JVM): cortocircuito con `.limit(3)`",
+              "javacStatus": "OK",
+              "explanation": "`limit(3)` es una operación intermedia con estado y **cortocircuito** (*short-circuiting*).\n\nEn lugar de materializar infinitos elementos, solo solicita 3 valores al generador:\n- Semilla: `1`\n- Siguiente (`1 + 2`): `3`\n- Siguiente (`3 + 2`): `5`"
+            },
+            {
+              "line": 3,
+              "title": "Fase 2 (JVM): `forEach(System.out::print)` imprime sin saltos de línea",
+              "javacStatus": "OK",
+              "explanation": "`forEach` dispara el pipeline y `System.out::print` imprime cada entero consecutivo sin espacios ni saltos de línea: **`135`**, tras lo cual el stream termina limpiamente.",
+              "examTrap": "Si `limit(3)` estuviera ausente (o se colocara *después* de un `filter` que nunca se cumple, como `.filter(n -> n % 2 == 0)`), el stream infinito nunca terminaría."
+            },
+            {
+              "line": 3,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "La salida exacta es **`135`**.\n\n- **`123`:** confunde el incremento `n + 2` con `n + 1`.\n- **`Runs infinitely`:** ignora que `limit(3)` corta el stream infinito tras emitir 3 elementos.\n- **`Compilation fails`:** falso, tanto `iterate` como la referencia `System.out::print` son válidos."
+            }
+          ],
+          "references": [
+            {
+              "label": "JDK 17 Javadoc — Stream.iterate(T, UnaryOperator)",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/stream/Stream.html#iterate(T,java.util.function.UnaryOperator)",
+              "note": "Genera un stream secuencial ordenado e infinito a partir de una semilla."
+            },
+            {
+              "label": "JDK 17 Javadoc — Stream.limit(long)",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/stream/Stream.html#limit(long)",
+              "note": "Operación intermedia con cortocircuito que trunca el stream."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 10: Streams",
+              "note": "Creación de streams infinitos con iterate/generate y uso de limit."
             }
           ]
         }
