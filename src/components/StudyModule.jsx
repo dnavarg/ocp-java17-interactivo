@@ -1,6 +1,7 @@
 import { useState, useEffect, useId, useRef, useMemo } from 'react';
 import { compileAndRunJava } from '../utils/javaCompiler';
 import CompilerFlowDiagram from './CompilerFlowDiagram';
+import CompilerStepper from './CompilerStepper';
 import RichText from './RichText';
 
 export default function StudyModule({
@@ -144,6 +145,46 @@ export default function StudyModule({
 
         {/* Interactive Compiler Flow Diagram */}
         <CompilerFlowDiagram diagram={lesson.diagram} />
+
+        {/* Interactive Compiler Walkthrough */}
+        {lesson.walkthrough && (
+          <div className="study-walkthrough">
+            <CompilerStepper
+              heading={lesson.walkthrough.title || 'Actúa como javac 17 — Paso a Paso'}
+              prompt={lesson.walkthrough.prompt}
+              code={lesson.walkthrough.code || []}
+              steps={lesson.walkthrough.steps || []}
+              isUnlocked={true}
+              isTheoretical={Boolean(lesson.walkthrough.theoretical)}
+              references={lesson.references || []}
+            />
+          </div>
+        )}
+
+        {!lesson.walkthrough && lesson.references?.length > 0 && (
+          <div className="references-box">
+            <h3 className="references-title">📚 Fuentes y referencias para consultar</h3>
+            <ul className="references-list">
+              {lesson.references.map((ref, idx) => (
+                <li key={idx}>
+                  {ref.url ? (
+                    <a
+                      href={ref.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="reference-link"
+                    >
+                      {ref.label} ↗
+                    </a>
+                  ) : (
+                    <span className="reference-text">{ref.label}</span>
+                  )}
+                  {ref.note && <span className="reference-note"> — {ref.note}</span>}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         {/* Oracle exam traps */}
         {lesson.traps?.length > 0 && (

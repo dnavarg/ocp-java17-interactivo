@@ -15,7 +15,8 @@ export default {
         'Reglas que `javac` exige en firmas y modificadores:\n' +
         '• **Orden de declaración:** modificadores de acceso (`public`, `protected`, `private`) y opcionales (`static`, `final`, `abstract`, `synchronized`) van **antes** del tipo de retorno (`void`, `int`, etc.). `void public m()` **no compila**.\n' +
         '• **Regla `static` → instancia:** un método `static` no puede llamar directamente a un método o variable de instancia sin una referencia a objeto.\n' +
-        '• **Variables de instancia `final`:** deben quedar inicializadas **antes de que termine el constructor** (en la declaración, en un bloque inicializador `{}` o en **todos** los constructores).',
+        '• **Variables de instancia `final`:** deben quedar inicializadas **antes de que termine el constructor** (en la declaración, en un bloque inicializador `{}` o en **todos** los constructores).\n' +
+        '• **Constantes `static final`:** deben inicializarse en su declaración o en un bloque `static {}` (nunca en un constructor).',
       tableMarkdown:
         '| Regla | ¿Compila? | Detalle |\n' +
         '|---|---|---|\n' +
@@ -25,7 +26,7 @@ export default {
         '| `final String name;` sin asignar en constructor | No | `final` de instancia debe inicializarse siempre. |',
       diagram: {
         title: '¿Por qué un contexto static no puede acceder a instancia?',
-        subtitle: 'Compara el acceso directo prohibido frente al acceso válido.',
+        subtitle: 'Compara el acceso directo prohibido, la inicialización `final` válida y el modificador mal ubicado.',
         scenarios: [
           {
             id: 'static-err',
@@ -65,11 +66,98 @@ export default {
             ],
             note: 'Si tu clase tiene 2 constructores, **ambos** deben inicializar `name` (o delegar con `this(...)` al que sí lo hace).',
           },
+          {
+            id: 'modifier-order',
+            label: '❌ Modificador tras retorno',
+            verdict: 'ERROR',
+            verdictLabel: 'javac: ERROR (illegal start of expression)',
+            code: [
+              'final public static void ok() {} // ✅ Antes de void',
+              'public void final bad() {}       // ❌ Después de void',
+            ],
+            nodes: [
+              { id: 'mo1', kind: 'start', title: '1. Lee public void', sub: 'Ya leyó el retorno' },
+              { id: 'mo2', kind: 'check', title: '2. Espera nombre', sub: 'Tras retorno va el nombre', edgeLabel: 'Valida' },
+              { id: 'mo3', kind: 'error', title: '3. Encuentra final', sub: 'Palabra reservada', edgeLabel: 'Inválido' },
+              { id: 'mo4', kind: 'error', title: '4. Error de compilación', sub: 'Firma mal formada', edgeLabel: 'ERROR' },
+            ],
+            note: 'Los especificadores opcionales (`static`, `final`, `synchronized`) pueden mezclarse antes o después del modificador de acceso, pero **siempre** antes del tipo de retorno.',
+          },
+        ],
+      },
+      walkthrough: {
+        title: 'Actúa como javac 17 — Modificadores, static y variables final',
+        prompt: 'Analiza este ejercicio línea por línea como el compilador de Java 17 antes de ejecutarlo:',
+        code: [
+          'class Penguin {',
+          '    static final int MAX_EGGS;',
+          '    final String name;',
+          '    static { MAX_EGGS = 2; }',
+          '    Penguin(String name) { this.name = name; }',
+          '    static int getMax() { return MAX_EGGS; }',
+          '    public final static void info(Penguin p) {',
+          '        System.out.println(p.name + ":" + getMax());',
+          '    }',
+          '}',
+        ],
+        steps: [
+          {
+            line: 2,
+            javacStatus: 'OK',
+            title: 'Campo static final pendiente de asignación',
+            explanation: '`MAX_EGGS` se declara sin valor aquí, lo cual es válido siempre que se inicialice exactamente una vez en un bloque `static {}` de la misma clase.',
+            examTrap: 'Si `MAX_EGGS` se intentara asignar dentro del constructor `Penguin(...)`, `javac` fallaría porque un `static final` no puede inicializarse por cada instancia.',
+          },
+          {
+            line: 4,
+            javacStatus: 'OK',
+            title: 'Bloque static {} inicializa MAX_EGGS',
+            explanation: 'El bloque `static` asigna `2` a `MAX_EGGS`. Queda garantizado por `javac` que tendrá valor al cargarse la clase.',
+            examTrap: 'Si hubiera un segundo bloque `static` intentando reasignar `MAX_EGGS = 3;`, daría error de compilación.',
+          },
+          {
+            line: 5,
+            javacStatus: 'OK',
+            title: 'Constructor inicializa el campo final de instancia',
+            explanation: 'Al tener un único constructor y asignar `this.name = name;`, `javac` verifica que `name` queda inicializado en todo objeto `Penguin`.',
+            examTrap: 'Si existiera un segundo constructor `Penguin() {}` sin `this("...")` ni asignación a `name`, fallaría la compilación.',
+          },
+          {
+            line: 7,
+            javacStatus: 'OK',
+            title: 'Orden válido: public final static void',
+            explanation: 'Aunque lo habitual es `public static final`, el orden entre modificadores de acceso y especificadores opcionales es libre antes del tipo de retorno `void`.',
+            examTrap: 'En cambio, `public void static info(...)` NO compilaría por ir después de `void`.',
+          },
+          {
+            line: 8,
+            javacStatus: 'OK',
+            title: 'Acceso válido a instancia mediante referencia p',
+            explanation: '`info` es `static`, pero accede a `p.name` usando la referencia explícita `p` (no `this.name`) y llama al método estático `getMax()`.',
+            examTrap: 'Veredicto: **Compila sin errores**. Reconoce el patrón buscando 1) modificadores antes del retorno, 2) inicialización de `final`, y 3) uso de referencia explícita en `static`.',
+          },
         ],
       },
       traps: [
         '`static final` y `final static` son igual de válidos; lo único prohibido es poner modificadores **después** del tipo de retorno.',
         'Los parámetros de un método pueden ser `final` (`void m(final int x)`), pero nunca `static`.',
+        'Un método cuyo tipo de retorno no es `void` (por ejemplo `String`) debe tener un `return` alcanzable en **todas** las ramas de ejecución (`if`/`else`).',
+      ],
+      references: [
+        {
+          label: 'Java Language Specification SE 17 — §8.4 Method Declarations',
+          url: 'https://docs.oracle.com/javase/specs/jls/se17/html/jls-8.html#jls-8.4',
+          note: 'Gramática oficial de modificadores, tipo de retorno, firma y cuerpo de métodos.',
+        },
+        {
+          label: 'Java Language Specification SE 17 — §8.3.1.2 final Fields',
+          url: 'https://docs.oracle.com/javase/specs/jls/se17/html/jls-8.html#jls-8.3.1.2',
+          note: 'Reglas de asignación definitiva (*definite assignment*) para campos `final` y `static final`.',
+        },
+        {
+          label: 'OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 5: Methods',
+          note: 'Secciones "Designing Methods", "Applying the static Keyword" y "Declaring Local and Instance Variables".',
+        },
       ],
       relatedQuestions: ['ch05-q03', 'ch05-q06', 'ch05-q07', 'ocp17-q32'],
       sandboxCode: [
@@ -110,7 +198,7 @@ export default {
         '| `void m(int[] a)` + `void m(int... a)` en la misma clase | No | Misma firma tras compilar (ambos son `int[]`). |',
       diagram: {
         title: '¿Qué pasa en memoria cuando llamas a un método?',
-        subtitle: 'Observa la diferencia entre mutar el objeto y reasignar el parámetro.',
+        subtitle: 'Observa la diferencia entre mutar el objeto, reasignar el parámetro y pasar `null` a un varargs.',
         scenarios: [
           {
             id: 'pass-val',
@@ -149,10 +237,91 @@ export default {
             ],
             note: '`javac` exige que cualquier `varargs` sea único y vaya al final de la lista de parámetros.',
           },
+          {
+            id: 'varargs-null',
+            label: '⚠️ Varargs con null',
+            verdict: 'OK',
+            verdictLabel: 'Compila, pero m(null) pasa array null -> NPE al leer .length',
+            code: [
+              'void run(int... nums) {',
+              '    System.out.println(nums.length);',
+              '}',
+              '// run(); -> 0 | run(null); -> NullPointerException!',
+            ],
+            nodes: [
+              { id: 'vn1', kind: 'start', title: '1. Llama run(null)', sub: 'Un argumento null' },
+              { id: 'vn2', kind: 'check', title: '2. Trata como int[]', sub: 'nums = (int[]) null', edgeLabel: 'Asigna' },
+              { id: 'vn3', kind: 'error', title: '3. Lee nums.length', sub: 'nums es null en Heap', edgeLabel: 'NPE' },
+              { id: 'vn4', kind: 'error', title: '4. Excepción Runtime', sub: 'NullPointerException', edgeLabel: 'RUNTIME' },
+            ],
+            note: 'Si llamas `run()` sin argumentos, Java crea un array vacío `new int[0]` (`length == 0`). Pero `run(null)` pasa directamente `null` como el array.',
+          },
+        ],
+      },
+      walkthrough: {
+        title: 'Actúa como javac 17 — Pass-by-Value y Varargs con null',
+        prompt: 'Analiza este ejercicio línea por línea como el compilador de Java 17 antes de ejecutarlo:',
+        code: [
+          'class PassTest {',
+          '    static void tweak(int a, StringBuilder sb, String... tags) {',
+          '        a += 10; sb.append("17");',
+          '        sb = new StringBuilder("Reset");',
+          '        System.out.println(tags.length);',
+          '    }',
+          '    public static void main(String[] args) {',
+          '        int x = 5;',
+          '        var text = new StringBuilder("Java");',
+          '        tweak(x, text);',
+          '        System.out.println(x + " " + text);',
+          '        tweak(x, text, (String[]) null);',
+          '    }',
+          '}',
+        ],
+        steps: [
+          {
+            line: 2,
+            javacStatus: 'OK',
+            title: 'Firma válida con varargs al final',
+            explanation: '`String... tags` es el último y único parámetro `varargs`, por lo que `javac` lo compila como `String[] tags`.',
+            examTrap: 'Si `String... tags` estuviera antes de `sb`, fallaría la compilación.',
+          },
+          {
+            line: 10,
+            javacStatus: 'OK',
+            title: 'Primera llamada sin argumentos varargs',
+            explanation: '`tweak(x, text)` omite `tags`. Java crea automáticamente `new String[0]`, así que en la línea 5 `tags.length` imprime `0`.',
+            examTrap: 'Omitir el argumento `varargs` nunca pasa `null`; siempre crea un array de longitud 0.',
+          },
+          {
+            line: 4,
+            javacStatus: 'OK',
+            title: 'Mutar el objeto vs reasignar la copia',
+            explanation: 'En la línea 3 `sb.append("17")` muta el objeto original a `"Java17"`. En la línea 4, `sb = new ...` solo cambia la copia local `sb`; `text` en `main` sigue apuntando a `"Java17"`.',
+            examTrap: 'En `main` (línea 11), `x` sigue valiendo `5` y `text` vale `"Java17"`, imprimiendo `5 Java17`.',
+          },
+          {
+            line: 12,
+            javacStatus: 'RUNTIME',
+            title: 'Segunda llamada con (String[]) null -> NullPointerException',
+            explanation: 'Al pasar `(String[]) null`, `tags` recibe directamente `null` en lugar de un array. Al llegar a `tags.length` en la línea 5, la JVM lanza `NullPointerException`.',
+            examTrap: 'Si se pasara `(String) null`, Java crearía un array de 1 elemento `[null]` y `tags.length` sería `1` sin lanzar excepción.',
+          },
         ],
       },
       traps: [
         'Pasar `null` a un `varargs` (`m((String) null)` vs `m((String[]) null)`): el primero pasa un array de longitud 1 con `[null]`; el segundo pasa `null` como el array entero (y `arr.length` lanzará `NullPointerException`).',
+        'No puedes declarar `void m(int[] a)` y `void m(int... a)` en la misma clase: para `javac` tienen exactamente la misma firma.',
+      ],
+      references: [
+        {
+          label: 'Java Language Specification SE 17 — §8.4.1 Formal Parameters (Variable Arity)',
+          url: 'https://docs.oracle.com/javase/specs/jls/se17/html/jls-8.html#jls-8.4.1',
+          note: 'Reglas formales de parámetros `varargs` y su equivalencia con arrays.',
+        },
+        {
+          label: 'OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 5: Methods',
+          note: 'Secciones "Working with Varargs" y "Passing Data among Methods".',
+        },
       ],
       relatedQuestions: ['ch05-q04', 'ch05-q05'],
       sandboxCode: [
@@ -232,13 +401,74 @@ export default {
               { id: 'dc3', kind: 'error', title: '3. Requeriría 2 pasos', sub: 'int → long → Long', edgeLabel: 'Prohibido' },
               { id: 'dc4', kind: 'error', title: '4. Error de compilación', sub: 'cannot be converted to Long', edgeLabel: 'ERROR' },
             ],
-            note: 'Java jamás hace *widening + autoboxing* en la misma llamada. En cambio, `Long` sí puede hacer *unboxing + widening* (`Long` → `long` → `double`? No directo a `double` salvo `long` primitivo; `Long` → `long` sí).',
+            note: 'Java jamás hace *widening + autoboxing* en la misma llamada (`int` → `long` → `Long`). En cambio, `Long` sí puede hacer *unboxing + widening* (`Long` → `long` → `double`) cuando no hay sobrecarga de supertipo más cercana.',
+          },
+        ],
+      },
+      walkthrough: {
+        title: 'Actúa como javac 17 — Resolución de Sobrecarga y Regla de 1 Paso',
+        prompt: 'Analiza este ejercicio línea por línea como el compilador de Java 17 antes de ejecutarlo:',
+        code: [
+          'class Glider {',
+          '    static String glide(String s) { return "1"; }',
+          '    static String glide(String... s) { return "2"; }',
+          '    static String glide(Object o) { return "3"; }',
+          '    static String glide(String s, String t) { return "4"; }',
+          '    static void box(Long l) {}',
+          '    public static void main(String[] args) {',
+          '        System.out.print(glide("a"));',
+          '        System.out.print(glide("a", "b"));',
+          '        System.out.print(glide("a", "b", "c"));',
+          '        box(10);',
+          '    }',
+          '}',
+        ],
+        steps: [
+          {
+            line: 8,
+            javacStatus: 'OK',
+            title: 'Llamada glide("a"): coincidencia exacta gana',
+            explanation: 'Aunque `String` es `Object` y encaja en `String...`, `glide(String)` es coincidencia exacta (Paso 1), así que imprime `"1"`.',
+            examTrap: 'Si `glide(String)` no existiera, `glide(Object)` ganaría a `glide(String...)` porque `varargs` siempre es el último recurso.',
+          },
+          {
+            line: 9,
+            javacStatus: 'OK',
+            title: 'Llamada glide("a", "b"): 2 parámetros exactos ganan a varargs',
+            explanation: '`glide(String, String)` coincide exactamente con 2 argumentos, venciendo a `glide(String...)`, e imprime `"4"`.',
+            examTrap: 'Muchos candidatos piensan que `String...` da ambigüedad con `(String, String)`, pero Java siempre prefiere aridad fija.',
+          },
+          {
+            line: 10,
+            javacStatus: 'OK',
+            title: 'Llamada glide("a", "b", "c"): solo varargs encaja',
+            explanation: 'Con 3 argumentos `String`, la única sobrecarga compatible es `glide(String...)`, que imprime `"2"`.',
+            examTrap: 'Hasta aquí la salida sería `"142"`, pero falta validar la línea 11 en compilación.',
+          },
+          {
+            line: 11,
+            javacStatus: 'ERROR',
+            title: 'Error de javac: box(10) intenta int -> long -> Long',
+            explanation: '`10` es un `int`. Para llamar a `box(Long)` Java tendría que ampliar `int -> long` y luego hacer autoboxing `long -> Long` (2 pasos), lo cual `javac` prohíbe.',
+            examTrap: 'Veredicto: **NO compila en la línea 11**. Si fuera `box(10L)`, compilaría sin problemas porque `long -> Long` es un solo paso.',
           },
         ],
       },
       traps: [
         'Dos métodos que solo difieren en el **tipo de retorno** (`int m()` y `void m()`) NO son sobrecarga válida: dan error de método duplicado.',
-        'Un literal binario `0b1101_1010` es de tipo `int`; revisa siempre si encaja con `int` antes que con `short` o `byte`.',
+        'Un literal binario `0b1101_1010` o hexadecimal `0xFF` es de tipo `int`; revisa siempre si encaja con `int` antes que con `short` o `byte`.',
+        'Si tienes `m(int... a)` y `m(Integer... a)` y llamas `m(1, 2)`, puede haber ambigüedad si ambos aplican.',
+      ],
+      references: [
+        {
+          label: 'Java Language Specification SE 17 — §15.12.2 Compile-Time Step 2: Determine Method Signature',
+          url: 'https://docs.oracle.com/javase/specs/jls/se17/html/jls-15.html#jls-15.12.2',
+          note: 'Las 3 fases oficiales de `javac`: coincidencia estricta, boxing/unboxing y aridad variable (`varargs`).',
+        },
+        {
+          label: 'OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 5: Methods',
+          note: 'Sección "Overloading Methods" y tabla de orden de conversión.',
+        },
       ],
       relatedQuestions: ['ch05-q01', 'ch05-q02', 'ocp17-q10', 'ocp17-q34'],
       sandboxCode: [

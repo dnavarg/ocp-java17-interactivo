@@ -65,11 +65,97 @@ export default {
             ],
             note: 'Si defines cualquier constructor en el padre, Java deja de crear el constructor sin argumentos por defecto.',
           },
+          {
+            id: 'this-not-first',
+            label: '❌ this() no es primera línea',
+            verdict: 'ERROR',
+            verdictLabel: 'javac: ERROR (call to this must be first statement)',
+            code: [
+              'class Box {',
+              '    Box() { System.out.println("init"); this(10); } // ❌',
+              '    Box(int size) {}',
+              '}',
+            ],
+            nodes: [
+              { id: 'tf1', kind: 'start', title: '1. Lee Box()', sub: 'Primera línea println' },
+              { id: 'tf2', kind: 'check', title: '2. Lee this(10)', sub: 'Segunda sentencia', edgeLabel: 'Valida' },
+              { id: 'tf3', kind: 'error', title: '3. Posición ilegal', sub: 'Debe ser la 1ª línea', edgeLabel: 'Falla' },
+              { id: 'tf4', kind: 'error', title: '4. Error de compilación', sub: 'must be first statement', edgeLabel: 'ERROR' },
+            ],
+            note: 'Nunca puedes tener `this(...)` y `super(...)` en el mismo constructor porque ambos exigen ser la primera sentencia.',
+          },
+        ],
+      },
+      walkthrough: {
+        title: 'Actúa como javac 17 — Orden de Inicialización y Cadena super()/this()',
+        prompt: 'Analiza este ejercicio línea por línea como el compilador de Java 17 antes de ejecutarlo:',
+        code: [
+          'class Bird {',
+          '    static { System.out.print("B1 "); }',
+          '    { System.out.print("B2 "); }',
+          '    Bird(String s) { System.out.print("B3 "); }',
+          '}',
+          'class Hawk extends Bird {',
+          '    static { System.out.print("H1 "); }',
+          '    { System.out.print("H2 "); }',
+          '    Hawk() { this(1); System.out.print("H4 "); }',
+          '    Hawk(int x) { super("ok"); System.out.print("H3 "); }',
+          '    public static void main(String[] args) {',
+          '        new Hawk(); new Hawk(2);',
+          '    }',
+          '}',
+        ],
+        steps: [
+          {
+            line: 10,
+            javacStatus: 'OK',
+            title: 'Compila: Hawk(int) llama explícitamente a super("ok")',
+            explanation: '`Bird` no tiene constructor sin argumentos, pero `Hawk(int)` llama a `super("ok")` en la primera línea y `Hawk()` delega con `this(1)` a `Hawk(int)`. No hay ciclo ni `super()` implícito faltante.',
+            examTrap: 'Si `Hawk(int)` no tuviera `super("ok")`, `javac` insertaría `super();` y fallaría porque `Bird` solo tiene `Bird(String)`.',
+          },
+          {
+            line: 2,
+            javacStatus: 'OK',
+            title: 'Fase 1 (Static): B1 luego H1 (una sola vez)',
+            explanation: 'Al cargar `Hawk` para ejecutar `main`, primero corre el bloque `static` de `Bird` (`B1 `) y después el `static` de `Hawk` (`H1 `).',
+            examTrap: 'Los bloques `static` se ejecutan al cargar la clase, incluso antes de entrar al cuerpo de `main`.',
+          },
+          {
+            line: 9,
+            javacStatus: 'OK',
+            title: 'Primer new Hawk(): inicialización de instancia Padre -> Hijo',
+            explanation: '`Hawk()` llama a `this(1)` → `super("ok")`. Corre instancia de `Bird` (`B2 B3 `), luego instancia de `Hawk` (`H2 `), termina `Hawk(int)` (`H3 `) y finalmente termina `Hawk()` (`H4 `).',
+            examTrap: 'El bloque de instancia `H2 ` corre **una sola vez** por objeto (justo después de `super("ok")`), NO dos veces aunque haya `this(1)` + `Hawk(int)`.',
+          },
+          {
+            line: 12,
+            javacStatus: 'OK',
+            title: 'Segundo new Hawk(2): static NO se repite',
+            explanation: 'En el segundo `new Hawk(2)`, los bloques `static` (`B1`, `H1`) ya no corren. Se ejecuta `B2 B3 H2 H3 `.',
+            examTrap: 'Salida completa: `B1 H1 B2 B3 H2 H3 H4 B2 B3 H2 H3 `. Memoriza: static una sola vez; instancia + constructor en cada `new`.',
+          },
         ],
       },
       traps: [
         'Si creas un segundo objeto `new Child()`, los bloques `static` **ya no vuelven a ejecutarse**.',
         'Un método llamado `void Child()` (con `void`) NO es un constructor; es un método normal.',
+        'No puedes llamar a `this(...)` y `super(...)` en el mismo constructor, ni poner `System.out.println(...)` antes de ellos.',
+      ],
+      references: [
+        {
+          label: 'Java Language Specification SE 17 — §8.8.7 Constructor Body',
+          url: 'https://docs.oracle.com/javase/specs/jls/se17/html/jls-8.html#jls-8.8.7',
+          note: 'Reglas de invocación explícita (`this(...)` / `super(...)`) e implícita de constructores.',
+        },
+        {
+          label: 'Java Language Specification SE 17 — §12.5 Creation of New Class Instances',
+          url: 'https://docs.oracle.com/javase/specs/jls/se17/html/jls-12.html#jls-12.5',
+          note: 'Orden exacto de ejecución de inicializadores y constructores en la jerarquía de clases.',
+        },
+        {
+          label: 'OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 6: Class Design',
+          note: 'Secciones "Creating Constructors" y "Initializing Objects".',
+        },
       ],
       relatedQuestions: ['ch06-q02', 'ch06-q03', 'ch06-q06', 'ch06-q09'],
       sandboxCode: [
@@ -111,7 +197,7 @@ export default {
         '| Método `private` o `final` | No (no se sobrescribe) | Sí |',
       diagram: {
         title: 'Referencia Parent p = new Child(): ¿qué versión se ejecuta?',
-        subtitle: 'Compara métodos de instancia sobrescritos contra métodos static y campos ocultos.',
+        subtitle: 'Compara métodos de instancia sobrescritos contra métodos static, campos ocultos y errores de overriding.',
         scenarios: [
           {
             id: 'override-vs-hide',
@@ -148,11 +234,90 @@ export default {
             ],
             note: 'En el hijo puedes lanzar `FileNotFoundException` (subclase de `IOException`) o ninguna excepción, pero nunca `Exception`.',
           },
+          {
+            id: 'covariant-err',
+            label: '❌ Retorno no covariante',
+            verdict: 'ERROR',
+            verdictLabel: 'javac: ERROR (incompatible return type)',
+            code: [
+              'class A { Integer get() { return 1; } }',
+              'class B extends A { Number get() { return 1; } } // ❌',
+            ],
+            nodes: [
+              { id: 'cv1', kind: 'start', title: '1. A.get() -> Integer', sub: 'Retorno en padre' },
+              { id: 'cv2', kind: 'check', title: '2. B.get() -> Number', sub: '¿Number es subtipo?', edgeLabel: 'Valida' },
+              { id: 'cv3', kind: 'error', title: '3. Number es supertipo', sub: 'Covarianza al revés', edgeLabel: 'Falla' },
+              { id: 'cv4', kind: 'error', title: '4. Error de compilación', sub: 'attempting to use incompatible', edgeLabel: 'ERROR' },
+            ],
+            note: 'El hijo puede prometer un tipo **más específico** (`Number` → `Integer`), nunca uno más general (`Integer` → `Number`).',
+          },
+        ],
+      },
+      walkthrough: {
+        title: 'Actúa como javac 17 — Overriding, Hiding y Regla de static',
+        prompt: 'Analiza este ejercicio línea por línea como el compilador de Java 17 antes de ejecutarlo:',
+        code: [
+          'class Canine {',
+          '    int legs = 4;',
+          '    static String kind() { return "Canine"; }',
+          '    Number speed() { return 10; }',
+          '}',
+          'class Wolf extends Canine {',
+          '    int legs = 5;',
+          '    static String kind() { return "Wolf"; }',
+          '    Integer speed() { return 20; }',
+          '    public static void main(String[] args) {',
+          '        Canine c = new Wolf();',
+          '        System.out.println(c.legs + " " + c.kind() + " " + c.speed());',
+          '    }',
+          '}',
+        ],
+        steps: [
+          {
+            line: 8,
+            javacStatus: 'OK',
+            title: 'Hiding válido de método static',
+            explanation: 'Tanto `Canine.kind()` como `Wolf.kind()` son `static` con la misma firma. Es *method hiding*, no *overriding*.',
+            examTrap: 'Si uno fuera `static` y el otro de instancia, `javac` daría error inmediato (`overriding method is static` o `overridden method is static`).',
+          },
+          {
+            line: 9,
+            javacStatus: 'OK',
+            title: 'Overriding válido con retorno covariante',
+            explanation: '`Wolf.speed()` devuelve `Integer`, que es subclase de `Number` (retorno de `Canine.speed()`). La visibilidad también es igual (package-private).',
+            examTrap: 'Si `Canine.speed()` devolviera `double` y `Wolf.speed()` devolviera `int`, NO compilaría: la covarianza no aplica a primitivos.',
+          },
+          {
+            line: 11,
+            javacStatus: 'OK',
+            title: 'Referencia Canine apuntando a objeto Wolf',
+            explanation: 'El tipo de referencia en compilación es `Canine` y el objeto real en Heap en tiempo de ejecución es `Wolf`.',
+            examTrap: 'Usa esta distinción (Referencia vs Objeto) para resolver `c.legs`, `c.kind()` y `c.speed()`.',
+          },
+          {
+            line: 12,
+            javacStatus: 'OK',
+            title: 'Veredicto final: Compila e imprime "4 Canine 20"',
+            explanation: '`c.legs` (`4`) y `c.kind()` (`"Canine"`) usan el **tipo de referencia** (`Canine`) por ser campo y método `static` (hiding). `c.speed()` (`20`) usa el **objeto real** (`Wolf`) por ser método de instancia (overriding).',
+            examTrap: 'En `static` y campos gana la izquierda del `=`; en métodos de instancia no-`private` gana la derecha (`new ...`).',
+          },
         ],
       },
       traps: [
         'Los retornos covariantes aplican solo a objetos (`Number` → `Integer`), **nunca** a primitivos (`long` → `int` no compila).',
         'Un método `private` en el padre no se hereda ni se sobrescribe; el hijo simplemente define un método nuevo independiente.',
+        'Mezclar `static` en el padre con no-`static` en el hijo (o viceversa) en un método con la misma firma siempre provoca error de compilación.',
+      ],
+      references: [
+        {
+          label: 'Java Language Specification SE 17 — §8.4.8 Inheritance, Overriding, and Hiding',
+          url: 'https://docs.oracle.com/javase/specs/jls/se17/html/jls-8.html#jls-8.4.8',
+          note: 'Reglas de firma, visibilidad, retorno covariante, excepciones `throws` y ocultamiento de `static`.',
+        },
+        {
+          label: 'OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 6: Class Design',
+          note: 'Sección "Inheriting Members" (Overriding a Method vs Hiding Static Methods and Variables).',
+        },
       ],
       relatedQuestions: ['ch06-q01', 'ch06-q04', 'ch06-q07', 'ch06-q08'],
       sandboxCode: [
@@ -185,7 +350,7 @@ export default {
         'Reglas clave:\n' +
         '• **Clases `abstract` y `final`:** una clase `abstract` **no** puede instanciarse directamente con `new` y **no** puede combinarse con `final` (`final abstract class` es contradictorio y no compila). La primera subclase **concreta** debe implementar todos los métodos `abstract`.\n' +
         '• **Polimorfismo en compilación:** `javac` revisa que el método exista en el **tipo declarado** de la referencia (`A obj = new C();` → solo ve métodos de `A`, no de `C`).\n' +
-        '• **Sobrecarga vs Sobrescritura:** con `A obj = new B();`, si `B` tiene una sobrecarga distinta (`m(B)` vs `m(A)`), `javac` decide la firma usando la referencia `A`.',
+        '• **Casting y `ClassCastException`:** hacer cast a un tipo no relacionado en la jerarquía da error de compilación; hacer cast a una subclase válida en compilación pero incompatible en runtime lanza `ClassCastException`.',
       tableMarkdown:
         '| Declaración | ¿Compila? | Motivo |\n' +
         '|---|---|---|\n' +
@@ -194,7 +359,7 @@ export default {
         '| `A c = new C();` con `c instanceof C x` | Sí | Pattern matching da acceso a métodos de `C`. |',
       diagram: {
         title: '¿Cómo separa javac compilación de ejecución en polimorfismo?',
-        subtitle: 'Comprueba cómo actúa `A obj = new C();` cuando se llama un método sobrescrito.',
+        subtitle: 'Comprueba cómo actúa `A obj = new C();`, por qué falla `final abstract` y cuándo ocurre `ClassCastException`.',
         scenarios: [
           {
             id: 'poly-dispatch',
@@ -233,10 +398,96 @@ export default {
             ],
             note: 'Tampoco puedes marcar un método como `abstract final` ni `abstract static` ni `abstract private`.',
           },
+          {
+            id: 'cast-runtime-trap',
+            label: '⚠️ ClassCastException en runtime',
+            verdict: 'OK',
+            verdictLabel: 'Compila por herencia, falla en runtime con ClassCastException',
+            code: [
+              'class Animal {}',
+              'class Dog extends Animal {}',
+              'class Cat extends Animal {}',
+              'Animal a = new Dog(); Cat c = (Cat) a; // Compila, falla en runtime',
+            ],
+            nodes: [
+              { id: 'cc1', kind: 'start', title: '1. Animal a = new Dog()', sub: 'Ref Animal, Obj Dog' },
+              { id: 'cc2', kind: 'check', title: '2. Cast (Cat) a', sub: 'Cat extiende Animal', edgeLabel: 'javac OK' },
+              { id: 'cc3', kind: 'error', title: '3. Verifica objeto real', sub: 'Dog no es un Cat', edgeLabel: 'Falla' },
+              { id: 'cc4', kind: 'error', title: '4. ClassCastException', sub: 'Falla en tiempo de ejecución', edgeLabel: 'RUNTIME' },
+            ],
+            note: '`javac` permite el cast porque `Cat` es subclase de `Animal`, pero en runtime el objeto real es `Dog` y lanza `ClassCastException`.',
+          },
+        ],
+      },
+      walkthrough: {
+        title: 'Actúa como javac 17 — Abstract, Referencia vs Objeto y Casting',
+        prompt: 'Analiza este ejercicio línea por línea como el compilador de Java 17 antes de ejecutarlo:',
+        code: [
+          'abstract class Machine { abstract String start(); }',
+          'class Printer extends Machine {',
+          '    String start() { return "Printing"; }',
+          '    void ink() { System.out.println("Ink OK"); }',
+          '}',
+          'class Scanner extends Machine { String start() { return "Scanning"; } }',
+          'class Test {',
+          '    public static void main(String[] args) {',
+          '        Machine m = new Printer();',
+          '        System.out.println(m.start());',
+          '        m.ink();',
+          '    }',
+          '}',
+        ],
+        steps: [
+          {
+            line: 3,
+            javacStatus: 'OK',
+            title: 'Subclase concreta implementa método abstract',
+            explanation: '`Printer` y `Scanner` heredan de `Machine` e implementan `start()` con firma y retorno idénticos. Ambas clases concretas compilan.',
+            examTrap: 'Si `Printer` no implementara `start()`, tendría que declararse `abstract class Printer` o daría error de compilación.',
+          },
+          {
+            line: 9,
+            javacStatus: 'OK',
+            title: 'Polimorfismo válido: referencia Machine, objeto Printer',
+            explanation: 'Aunque no puedes hacer `new Machine()` por ser `abstract`, sí puedes declarar variables de tipo `Machine` apuntando a un hijo concreto (`new Printer()`).',
+            examTrap: 'En `Machine m`, el "control remoto" en compilación solo tiene los botones definidos en `Machine` (y `Object`).',
+          },
+          {
+            line: 10,
+            javacStatus: 'OK',
+            title: 'm.start() compila y ejecutaría "Printing"',
+            explanation: '`Machine` declara `start()`, por lo que `javac` lo aprueba y en runtime se ejecutaría `Printer.start()`.',
+            examTrap: 'Sin embargo, `javac` sigue revisando todo el archivo antes de ejecutar nada.',
+          },
+          {
+            line: 11,
+            javacStatus: 'ERROR',
+            title: 'Error de javac: cannot find symbol method ink() on Machine',
+            explanation: 'Aunque el objeto real es `Printer`, la referencia `m` es de tipo `Machine`, y `Machine` no declara `ink()`. `javac` rechaza `m.ink()`.',
+            examTrap: 'Veredicto: **NO compila en la línea 11**. Para llamar a `ink()` necesitarías `if (m instanceof Printer p) p.ink();`.',
+          },
         ],
       },
       traps: [
         'Una clase `abstract` **puede** no tener ningún método `abstract`, e incluso tener constructores (llamados vía `super()` desde sus hijos).',
+        'Los métodos `abstract` no pueden ser `final`, `static` ni `private`.',
+        'Hacer cast entre dos clases sin relación de herencia (`String s = (String) new Integer(1);`) es error de **compilación**, no `ClassCastException`.',
+      ],
+      references: [
+        {
+          label: 'Java Language Specification SE 17 — §8.1.1.1 abstract Classes',
+          url: 'https://docs.oracle.com/javase/specs/jls/se17/html/jls-8.html#jls-8.1.1.1',
+          note: 'Definición de clases abstractas, incompatibilidad con `final` y requisitos de subclases concretas.',
+        },
+        {
+          label: 'Java Language Specification SE 17 — §5.5 Casting Contexts',
+          url: 'https://docs.oracle.com/javase/specs/jls/se17/html/jls-5.html#jls-5.5',
+          note: 'Cuándo un cast falla en compilación frente a cuándo lanza `ClassCastException` en runtime.',
+        },
+        {
+          label: 'OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 6: Class Design',
+          note: 'Secciones "Creating Abstract Classes" y "Understanding Polymorphism" (Reference vs Object Type).',
+        },
       ],
       relatedQuestions: ['ch06-q05', 'ocp17-q12', 'ocp17-q35'],
       sandboxCode: [

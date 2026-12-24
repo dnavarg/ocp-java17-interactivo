@@ -138,20 +138,89 @@ const studyFiles = fs
 assert.equal(studyFiles.length, 15, 'Expected 15 study guide modules');
 
 let totalLessons = 0;
+const coveredQuestionIds = new Set();
+const VALID_JAVAC_STATUSES = new Set(['OK', 'ERROR', 'RUNTIME']);
+
 for (const sf of studyFiles) {
   const mod = await import(pathToFileURL(path.join(STUDY_DIR, sf)).href);
   const guide = mod.default;
   assert.ok(STUDY_AVAILABLE.has(guide.topicId), `${guide.topicId} missing in STUDY_AVAILABLE`);
+  assert.ok(typeof guide.intro === 'string' && guide.intro.trim().length > 0, `Missing intro in ${sf}`);
+
   for (const lesson of guide.lessons) {
     totalLessons++;
+    const tag = `${sf}:${lesson.id}`;
     const lessonTxt = JSON.stringify(lesson);
-    assert.ok(!/\bLocale\.of\s*\(/.test(lessonTxt), `Java 19 Locale.of() found in ${sf}:${lesson.id}`);
+    assert.ok(!/\bLocale\.of\s*\(/.test(lessonTxt), `Java 19 Locale.of() found in ${tag}`);
+
+    assert.ok(typeof lesson.analogyTitle === 'string' && lesson.analogyTitle.trim().length > 0, `Missing analogyTitle in ${tag}`);
+    assert.ok(typeof lesson.analogy === 'string' && lesson.analogy.trim().length > 0, `Missing analogy in ${tag}`);
+    assert.ok(typeof lesson.summaryMarkdown === 'string' && lesson.summaryMarkdown.trim().length > 0, `Missing summaryMarkdown in ${tag}`);
+    assert.ok(typeof lesson.tableMarkdown === 'string' && lesson.tableMarkdown.trim().length > 0, `Missing tableMarkdown in ${tag}`);
+
+    assert.ok(
+      lesson.diagram && Array.isArray(lesson.diagram.scenarios) && lesson.diagram.scenarios.length >= 2,
+      `Expected >= 2 diagram scenarios in ${tag}`,
+    );
+    for (const sc of lesson.diagram.scenarios) {
+      assert.ok(Array.isArray(sc.nodes) && sc.nodes.length >= 3, `Expected >= 3 SVG nodes in ${tag}:${sc.id}`);
+      for (const node of sc.nodes) {
+        assert.ok(
+          typeof node.title === 'string' && node.title.length <= 48,
+          `SVG node title > 48 chars in ${tag}:${sc.id} ("${node.title}")`,
+        );
+        if (node.sub) {
+          assert.ok(
+            typeof node.sub === 'string' && node.sub.length <= 48,
+            `SVG node sub > 48 chars in ${tag}:${sc.id} ("${node.sub}")`,
+          );
+        }
+      }
+    }
+
+    assert.ok(lesson.walkthrough && typeof lesson.walkthrough === 'object', `Missing walkthrough in ${tag}`);
+    const wt = lesson.walkthrough;
+    assert.ok(Array.isArray(wt.steps) && wt.steps.length >= 3, `Expected >= 3 walkthrough steps in ${tag}`);
+    if (!wt.theoretical) {
+      assert.ok(Array.isArray(wt.code) && wt.code.length > 0, `Missing walkthrough.code in ${tag}`);
+    }
+    for (const step of wt.steps) {
+      assert.ok(VALID_JAVAC_STATUSES.has(step.javacStatus), `Invalid javacStatus "${step.javacStatus}" in ${tag}`);
+      if (!wt.theoretical) {
+        assert.ok(
+          Number.isInteger(step.line) && step.line >= 1 && step.line <= wt.code.length,
+          `Out-of-range walkthrough step.line ${step.line} in ${tag} (code lines: ${wt.code.length})`,
+        );
+        assert.notEqual(
+          wt.code[step.line - 1].trim(),
+          '',
+          `Walkthrough step points to blank line ${step.line} in ${tag}`,
+        );
+      }
+    }
+
+    assert.ok(Array.isArray(lesson.traps) && lesson.traps.length >= 2, `Expected >= 2 traps in ${tag}`);
+    assert.ok(Array.isArray(lesson.references) && lesson.references.length >= 2, `Expected >= 2 references in ${tag}`);
+    assert.ok(
+      lesson.references.some((r) => typeof r.url === 'string' && r.url.startsWith('https://')),
+      `Expected at least one https:// official reference URL in ${tag}`,
+    );
+
+    assert.ok(Array.isArray(lesson.sandboxCode) && lesson.sandboxCode.length > 0, `Missing sandboxCode in ${tag}`);
     for (const qid of lesson.relatedQuestions || []) {
-      assert.ok(ALL_QUESTION_IDS.has(qid), `Broken relatedQuestion "${qid}" in ${sf}:${lesson.id}`);
+      assert.ok(ALL_QUESTION_IDS.has(qid), `Broken relatedQuestion "${qid}" in ${tag}`);
+      coveredQuestionIds.add(qid);
     }
   }
 }
-console.log(`   OK: ${totalLessons} study lessons validated.`);
+
+const uncoveredQuestions = [...ALL_QUESTION_IDS].filter((id) => !coveredQuestionIds.has(id));
+assert.equal(
+  uncoveredQuestions.length,
+  0,
+  `Unlinked questions not covered by any study lesson (${uncoveredQuestions.length}): ${uncoveredQuestions.join(', ')}`,
+);
+console.log(`   OK: ${totalLessons} study lessons validated (100% coverage of ${coveredQuestionIds.size}/${ALL_QUESTION_IDS.size} questions).`);
 
 console.log('3. Unit-testing javaCompiler.js...');
 {
@@ -266,16 +335,35 @@ if (hasJavac) {
       fs.writeFileSync(srcPath, fullSource, 'utf8');
       let compiled = true;
       try {
-        execFileSync('javac', ['--release', '17', srcPath], { cwd: qDir, stdio: 'pipe' });
+        execFileSync('javac', ['--release', '17', '-encoding', 'UTF-8', srcPath], { cwd: qDir, stdio: 'pipe' });
       } catch {
         compiled = false;
       }
       assert.equal(compiled, chk.expectCompile, `javac --release 17 expectation failed for ${chk.id}`);
     }
+
+    let compiledSandboxCount = 0;
+    for (const sf of studyFiles) {
+      const mod = await import(pathToFileURL(path.join(STUDY_DIR, sf)).href);
+      for (const lesson of mod.default.lessons) {
+        const { fullSource } = prepareJavaSource(lesson.sandboxCode.join('\n'));
+        const lDir = path.join(tmpRoot, `study-${lesson.id}`);
+        fs.mkdirSync(lDir, { recursive: true });
+        const srcPath = path.join(lDir, 'prog.java');
+        fs.writeFileSync(srcPath, fullSource, 'utf8');
+        try {
+          execFileSync('javac', ['--release', '17', '-encoding', 'UTF-8', srcPath], { cwd: lDir, stdio: 'pipe' });
+        } catch (err) {
+          const stderr = err.stderr ? err.stderr.toString('utf8') : err.message;
+          assert.fail(`sandboxCode failed javac --release 17 in ${sf}:${lesson.id}:\n${stderr}`);
+        }
+        compiledSandboxCount++;
+      }
+    }
+    console.log(`   OK: ${checks.length} question checks + ${compiledSandboxCount} study sandboxCode snippets compiled with javac --release 17.`);
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }
-  console.log('   OK: javac --release 17 verification passed.');
 } else {
   console.log('6. Skipping javac --release 17 checks (javac not in PATH).');
 }

@@ -2101,3 +2101,29 @@ progress {
 .reference-note {
   color: var(--text-muted);
 }
+
+.study-walkthrough {
+  margin: 0.1rem 0;
+}
+
+.study-walkthrough .compiler-panel {
+  background-color: var(--bg);
+}
+
+.compiler-prompt {
+  margin: 0 0 0.85rem;
+  padding: 0.65rem 0.9rem;
+  background-color: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 0.9rem;
+  color: var(--text);
+}
+
+.compiler-prompt p {
+  margin: 0;
+}
+
+.compiler-prompt p + p {
+  margin-top: 0.4rem;
+}

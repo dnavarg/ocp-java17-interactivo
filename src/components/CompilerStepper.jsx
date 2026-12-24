@@ -3,6 +3,8 @@ import { highlightJavaLines } from '../utils/javaHighlight';
 import RichText from './RichText';
 
 export default function CompilerStepper({
+  heading,
+  prompt,
   code = [],
   steps,
   isUnlocked,
@@ -20,6 +22,9 @@ export default function CompilerStepper({
     [isTheoretical, code],
   );
 
+  const headingPrefix =
+    heading || (isTheoretical ? 'Análisis Conceptual' : 'Interactive Compiler');
+
   if (!steps || steps.length === 0) {
     return null;
   }
@@ -29,9 +34,7 @@ export default function CompilerStepper({
       <section className="compiler-panel is-locked" aria-labelledby="compiler-heading">
         <div className="compiler-head">
           <h2 id="compiler-heading" className="panel-label">
-            {isTheoretical
-              ? 'Análisis Conceptual — Paso a Paso'
-              : 'Interactive Compiler — Paso a Paso'}
+            {headingPrefix} — Paso a Paso
           </h2>
           <span className="pill">Bloqueado hasta Submit</span>
         </div>
@@ -66,8 +69,7 @@ export default function CompilerStepper({
     <section className="compiler-panel" aria-labelledby="compiler-heading">
       <div className="compiler-head">
         <h2 id="compiler-heading" className="panel-label">
-          {isTheoretical ? 'Análisis Conceptual' : 'Interactive Compiler'} — Paso {stepIndex + 1} de{' '}
-          {totalSteps}
+          {headingPrefix} — Paso {stepIndex + 1} de {totalSteps}
         </h2>
         <div className="compiler-controls">
           <button
@@ -88,6 +90,12 @@ export default function CompilerStepper({
           </button>
         </div>
       </div>
+
+      {prompt && (
+        <div className="compiler-prompt">
+          <RichText text={prompt} />
+        </div>
+      )}
 
       <div className={`compiler-body ${isTheoretical ? 'is-conceptual' : ''}`}>
         {!isTheoretical && highlightedLines.length > 0 && (
