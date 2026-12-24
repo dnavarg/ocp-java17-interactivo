@@ -479,32 +479,45 @@
           },
           "compilerSteps": [
             {
-              "line": 2,
-              "title": "Configuración de `Locale` por defecto y `currentLocale`",
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): configuración de `Locale` y compilación limpia",
               "javacStatus": "OK",
-              "explanation": "- `Locale.setDefault(Locale.US);` fija el locale de respaldo en `en_US`.\n- `currentLocale` se construye con idioma `\"en\"` (`en`)."
+              "explanation": "`Locale.setDefault(Locale.US);` fija el locale por defecto en `en_US`, y `new Locale.Builder().setLanguage(\"en\").build()` construye un `Locale` válido para `\"en\"`.\n\n`ResourceBundle.getBundle(String, Locale)` compila sin errores porque `MissingResourceException` es una excepción *unchecked* (`RuntimeException`)."
             },
             {
               "line": 4,
-              "title": "La trampa en `ResourceBundle.getBundle(\"Captions.properties\", currentLocale)`",
+              "title": "Fase 2 (JVM): trampa en el `baseName` `\"Captions.properties\"`",
               "javacStatus": "RUNTIME",
-              "explanation": "El primer argumento de `ResourceBundle.getBundle(String baseName, Locale)` debe ser el **nombre base del recurso** (`\"Captions\"`), **sin la extensión `.properties`**.\n\nAl pasar `\"Captions.properties\"`, Java interpreta el `.` como separador de paquete y busca `Captions/properties_en.properties`, `Captions/properties.properties`, etc."
+              "explanation": "El primer parámetro de `ResourceBundle.getBundle(String baseName, Locale)` debe ser únicamente el **nombre base** (`\"Captions\"`), **nunca** incluir la extensión `.properties`.\n\nAl pasar `\"Captions.properties\"`, Java interpreta `.` como separador de paquete y busca un recurso `properties` dentro de un paquete `Captions` (`Captions/properties_en.properties`, `Captions/properties_en_US.properties`, `Captions/properties.properties`).",
+              "examTrap": "Nunca incluyas `.properties` ni sufijos de locale en el primer argumento de `ResourceBundle.getBundle(...)`."
+            },
+            {
+              "line": 4,
+              "title": "Fase 2 (JVM): cadena de búsqueda y `MissingResourceException`",
+              "javacStatus": "RUNTIME",
+              "explanation": "Al no existir ningún archivo ni clase para el nombre base `\"Captions.properties\"`, `ResourceBundle.getBundle(...)` lanza **`java.util.MissingResourceException`** en la línea 4 antes de ejecutar `captions.getString(\"user\")`."
             },
             {
               "line": 5,
-              "title": "Resultado real en Java 17: `MissingResourceException`",
-              "javacStatus": "RUNTIME",
-              "explanation": "Como no existe ningún paquete `Captions` con un recurso `properties`, `ResourceBundle.getBundle(...)` lanza **`java.util.MissingResourceException`** antes de llegar a `getString(\"user\")`.\n\n(Si hubiera pasado `\"Captions\"`, habría cargado `Captions_en.properties` e impreso `User name (EN)`.)",
-              "examTrap": "Nunca incluyas `.properties` ni códigos de locale en el primer parámetro de `ResourceBundle.getBundle(\"Captions\", locale)`."
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "El programa **lanza `MissingResourceException`**.\n\n- **`User name (EN)`:** sería el resultado solo si se hubiera pasado `\"Captions\"` (sin `.properties`), ya que cargaría `Captions_en.properties`.\n- **`User name (EN - US)`, `User name (US)` y `UserName`:** son valores de respaldo que nunca llegan a consultarse tras el fallo en `getBundle`."
             }
           ],
           "references": [
             {
               "label": "JDK 17 Javadoc — ResourceBundle.getBundle(String, Locale)",
-              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/ResourceBundle.html#getBundle(java.lang.String,java.util.Locale)"
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/ResourceBundle.html#getBundle(java.lang.String,java.util.Locale)",
+              "note": "Describe el formato del baseName y la cadena de búsqueda de locales."
             },
             {
-              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 11: Exceptions and Localization (ResourceBundle)"
+              "label": "JDK 17 Javadoc — MissingResourceException",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/MissingResourceException.html",
+              "note": "Excepción unchecked lanzada cuando no se encuentra el bundle o la clave."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 11: Exceptions and Localization (ResourceBundle)",
+              "note": "Reglas de resolución de ResourceBundle y Locale.Builder."
             }
           ]
         },
@@ -585,31 +598,45 @@
           "compilerSteps": [
             {
               "line": 1,
-              "title": "Jerarquía de excepciones *checked*",
+              "title": "Fase 1 (`javac 17`): jerarquía de excepciones *checked*",
               "javacStatus": "OK",
-              "explanation": "`StockException extends Exception` y `OutofStockException extends StockException`. Ambas son excepciones *checked* (verificadas en compilación)."
+              "explanation": "`StockException extends Exception` y `OutofStockException extends StockException`. Ambas son excepciones *checked* (verificadas en tiempo de compilación)."
+            },
+            {
+              "line": 12,
+              "title": "Fase 1 (`javac 17`): `throws OutofStockException` vs `throw new StockException`",
+              "javacStatus": "OK",
+              "explanation": "Aunque `m()` declara `throws OutofStockException` (subclase más específica que `StockException`), el código **compila perfectamente** porque `throw new StockException(\"Raised.\")` está dentro de un `try` con `catch (Exception e)` que la captura localmente sin propagarla.",
+              "examTrap": "Una excepción *checked* lanzada dentro de un bloque `try` solo debe declararse en el `throws` del método si **no** es capturada por un `catch` compatible en ese mismo método."
             },
             {
               "line": 14,
-              "title": "Dentro de `m()`: lanzamiento de `StockException` y captura con `catch (Exception e)`",
+              "title": "Fase 2 (JVM): lanzamiento y captura de `StockException`",
               "javacStatus": "RUNTIME",
-              "explanation": "Aunque `m()` declara `throws OutofStockException` (más específica que `StockException`), **compila perfectamente** porque `throw new StockException(\"Raised.\")` está envuelto en un `try` con `catch (Exception e)` que la captura localmente."
+              "explanation": "En tiempo de ejecución, `main()` llama a `m()`. La línea 14 lanza `new StockException(\"Raised.\")` y el bloque `catch (Exception e)` de la línea 15 la captura inmediatamente."
             },
             {
               "line": 16,
-              "title": "Relanzamiento como `OutofStockException`",
+              "title": "Fase 2 (JVM): relanzamiento de `OutofStockException`",
               "javacStatus": "RUNTIME",
-              "explanation": "El bloque `catch` construye y lanza `new OutofStockException(e.getMessage())`, que sí coincide con la cláusula `throws OutofStockException` de `m()` y de `main()`.\n\nAl ejecutar el programa, no hay `ClassCastException` ni error de compilación: **lanza `OutofStockException`**. ",
-              "examTrap": "Una excepción *checked* lanzada dentro de `try` solo necesita declararse en `throws` del método si **no** es capturada por un `catch` del mismo método."
+              "explanation": "El `catch` crea y lanza `new OutofStockException(e.getMessage())`, que coincide con la cláusula `throws OutofStockException` tanto de `m()` como de `main()`, terminando el programa con **`OutofStockException: Raised.`**."
+            },
+            {
+              "line": 9,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "El enunciado verdadero es que **el programa lanza `OutofStockException`**.\n\n- **Falla al compilar:** falso, `StockException` queda capturada dentro de `m()`.\n- **Lanza `StockException`:** falso, es capturada y reemplazada por `OutofStockException`.\n- **Lanza `ClassCastException`:** falso, no existe ningún *cast* en el código."
             }
           ],
           "references": [
             {
               "label": "JLS SE 17 — §11.2.3 Exception Checking & §11.3 Run-Time Handling",
-              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-11.html#jls-11.2.3"
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-11.html#jls-11.2.3",
+              "note": "Reglas de verificación en compilación para excepciones checked."
             },
             {
-              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 11: Exceptions and Localization"
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 11: Exceptions and Localization",
+              "note": "Manejo y declaración de jerarquías de excepciones checked."
             }
           ]
         },
@@ -685,35 +712,50 @@
           "compilerSteps": [
             {
               "line": 10,
-              "title": "Requisito 1 (`line n1`): `Folder` debe implementar `AutoCloseable`",
+              "title": "Fase 1 (`javac 17`): `try-with-resources` exige `AutoCloseable`",
               "javacStatus": "ERROR",
-              "explanation": "En `try (Folder f = new Folder())`, todo recurso declarado debe implementar `java.lang.AutoCloseable` (o `Closeable`, que extiende `AutoCloseable`).\n\n- **`class Folder implements AutoCloseable {`**: válido.\n- *`class Folder extends Closeable`*: falla porque una clase usa `implements` (no `extends`) con interfaces.\n- *`class Folder extends Exception`*: `Exception` no es `AutoCloseable`."
+              "explanation": "En `try (Folder f = new Folder())`, `javac` exige que el tipo del recurso implemente `java.lang.AutoCloseable` (o su subinterfaz `java.io.Closeable`). Como `Folder` no la implementa aún, la línea 10 falla en compilación."
+            },
+            {
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): evaluando cambios en `line n1`",
+              "javacStatus": "ERROR",
+              "explanation": "- **`class Folder implements AutoCloseable {`:** válido, habilita a `Folder` como recurso de `try-with-resources`.\n- **`class Folder extends Closeable`:** error de compilación porque una clase usa `implements` (no `extends`) con interfaces.\n- **`class Folder extends Exception`:** error de compilación porque `Exception` no implementa `AutoCloseable`."
             },
             {
               "line": 2,
-              "title": "Requisito 2 (`line n2`): `public void close() throws IOException`",
+              "title": "Fase 1 (`javac 17`): evaluando cambios en `line n2` (`close()`)",
               "javacStatus": "ERROR",
-              "explanation": "`AutoCloseable` define `public void close() throws Exception`. Al implementarlo:\n- Debe ser **`public`** (la opción `final void close()` tiene visibilidad *package-private* y reduce la visibilidad, fallando en compilación).\n- Puede estrechar la excepción declarada a `throws IOException` (subclase de `Exception`)."
+              "explanation": "`AutoCloseable` declara `public void close() throws Exception`.\n- **`public void close() throws IOException`:** válido; mantiene visibilidad `public` y estrecha la excepción a `IOException` (subclase de `Exception`), compatible además con `main(...) throws Exception`.\n- **`final void close()`:** error de compilación (*attempting to assign weaker access privileges; was public*) porque omite `public` y queda *package-private*.",
+              "examTrap": "Al sobrescribir `AutoCloseable.close()` nunca puedes reducir la visibilidad `public`; olvidar `public` en `final void close()` es una trampa clásica de compilación."
             },
             {
               "line": 11,
-              "title": "Orden de ejecución al imprimir `Open Close`",
+              "title": "Fase 2 (JVM): orden de ejecución `open()` y `close()`",
               "javacStatus": "OK",
-              "explanation": "Con ambos cambios:\n1. `f.open()` imprime `\"Open \"`.\n2. Al cerrar el bloque `try`, Java llama automáticamente a `f.close()` e imprime `\"Close \"`.\n\nSalida final: **`Open Close`**.",
-              "examTrap": "En el PDF de ExamTopics solo aparece resaltada una alternativa en verde por error, pero el enunciado exige explícitamente dos modificaciones (`Choose two.`)."
+              "explanation": "Con las dos modificaciones correctas:\n1. `f.open()` imprime `\"Open \"`.\n2. Al salir del bloque `try`, la JVM invoca automáticamente `f.close()`, imprimiendo `\"Close \"`.\n\nSalida resultante: **`Open Close`**."
+            },
+            {
+              "line": 10,
+              "title": "Veredicto y descarte de distractores (`Choose two`)",
+              "javacStatus": "OK",
+              "explanation": "Las dos modificaciones válidas son reemplazar `line n1` por **`class Folder implements AutoCloseable {`** e insertar **`public void close() throws IOException`** en `line n2`.\n\nLas opciones con `extends Closeable`, `extends Exception` y `final void close()` no compilan."
             }
           ],
           "references": [
             {
               "label": "JLS SE 17 — §14.20.3 try-with-resources",
-              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-14.html#jls-14.20.3"
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-14.html#jls-14.20.3",
+              "note": "Requisito de AutoCloseable y cierre automático al salir del bloque."
             },
             {
               "label": "JDK 17 Javadoc — java.lang.AutoCloseable",
-              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/AutoCloseable.html"
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/AutoCloseable.html",
+              "note": "Firma public void close() throws Exception."
             },
             {
-              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 11: Exceptions and Localization (try-with-resources)"
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 11: Exceptions and Localization (try-with-resources)",
+              "note": "Reglas de visibilidad y excepciones en AutoCloseable."
             }
           ]
         }

@@ -602,32 +602,52 @@
           },
           "compilerSteps": [
             {
-              "line": 6,
-              "title": "Primera búsqueda binaria sin ordenar (`lst = [\"e1\", \"e3\", \"e2\"]`)",
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): tipo *raw* `List` y advertencias *unchecked*",
               "javacStatus": "OK",
-              "explanation": "`Collections.binarySearch` exige orden ascendente; si no está ordenada, el resultado es indefinido pero determinista según los pasos del algoritmo:\n- Tamaño `3` → `mid = (0 + 2) >>> 1 = 1`.\n- `lst.get(1)` es `\"e3\"` → **coincidencia directa en el primer intento**, devuelve **`1`**."
+              "explanation": "`List lst = new ArrayList();` usa el tipo *raw* `List` sin parámetro genérico `<String>`.\n\n`javac` compila las llamadas `lst.add(...)`, `Collections.binarySearch(lst, \"e3\")`, `Collections.sort(lst)` y `Collections.reverse(lst)` emitiendo solo *warnings* de tipo *unchecked* (no errores), ya que por borrado de tipos (*type erasure*) `String` implementa `Comparable<String>`."
+            },
+            {
+              "line": 6,
+              "title": "Fase 2 (JVM): primera búsqueda binaria sin ordenar (`lst = [\"e1\", \"e3\", \"e2\"]`)",
+              "javacStatus": "OK",
+              "explanation": "`Collections.binarySearch` exige orden ascendente; si la lista no está ordenada el contrato es indefinido, pero la implementación del JDK es determinista:\n- Tamaño `3` → `low = 0`, `high = 2` → `mid = (0 + 2) >>> 1 = 1`.\n- `lst.get(1)` es `\"e3\"`, y `\"e3\".compareTo(\"e3\") == 0` → **coincidencia directa en el primer intento**, devuelve **`1`** e imprime `1`.",
+              "examTrap": "No asumas que `binarySearch` lanza excepción o devuelve siempre un número negativo en una lista desordenada: si el elemento buscado coincide con el índice `mid` inicial, devuelve ese índice positivo."
             },
             {
               "line": 8,
-              "title": "`Collections.sort(lst)` y segunda búsqueda",
+              "title": "Fase 2 (JVM): `Collections.sort(lst)` y segunda búsqueda",
               "javacStatus": "OK",
-              "explanation": "`Collections.sort(lst)` ordena la lista ascendentemente: `[\"e1\", \"e2\", \"e3\"]`.\n\n`Collections.binarySearch(lst, \"e3\")` encuentra `\"e3\"` en el índice **`2`** e imprime **`2`**."
+              "explanation": "`Collections.sort(lst)` ordena la lista en orden natural ascendente: `[\"e1\", \"e2\", \"e3\"]`.\n\nEn la línea 9, `Collections.binarySearch(lst, \"e3\")` inspecciona `mid = 1` (`\"e2\" < \"e3\"`), ajusta `low = 2`, evalúa `mid = 2` (`\"e3\"`) y devuelve **`2`**."
             },
             {
               "line": 12,
-              "title": "`Collections.reverse(lst)` y tercera búsqueda (`-4`)",
+              "title": "Fase 2 (JVM): `Collections.reverse(lst)` y tercera búsqueda (`-4`)",
               "javacStatus": "OK",
-              "explanation": "`Collections.reverse(lst)` deja `lst` en orden **descendente**: `[\"e3\", \"e2\", \"e1\"]`.\n\n`binarySearch` sigue asumiendo orden ascendente:\n1. `low=0, high=2 -> mid=1 (\"e2\")`: `\"e2\".compareTo(\"e3\") < 0`, así que descarta la mitad izquierda y busca a la derecha (`low=2, high=2`).\n2. `mid=2 (\"e1\")`: `\"e1\".compareTo(\"e3\") < 0` → busca en `low=3`.\n3. No lo encuentra y devuelve `-(puntoDeInserción) - 1 = -(3) - 1` = **`-4`**.\n\nSalida total: `1`, `2`, `-4`.",
-              "examTrap": "Si usas `Collections.binarySearch` sobre una lista en orden descendente sin pasar un `Comparator.reverseOrder()`, `binarySearch` aplica la fórmula ascendente y devuelve un índice negativo como `-4`."
+              "explanation": "`Collections.reverse(lst)` invierte la lista a orden **descendente**: `[\"e3\", \"e2\", \"e1\"]`.\n\n`binarySearch` sigue asumiendo orden ascendente:\n\n| Paso | `low` | `high` | `mid` | `lst.get(mid)` | Comparación vs `\"e3\"` |\n| --- | --- | --- | --- | --- | --- |\n| 1 | `0` | `2` | `1` | `\"e2\"` | `\"e2\" < \"e3\"` → `low = 2` |\n| 2 | `2` | `2` | `2` | `\"e1\"` | `\"e1\" < \"e3\"` → `low = 3` |\n\nAl terminar con `low = 3`, devuelve `-(puntoDeInserción) - 1 = -(3) - 1 =` **`-4`**.",
+              "examTrap": "Si aplicas `Collections.binarySearch` sobre una lista invertida sin pasar `Comparator.reverseOrder()`, el algoritmo busca hacia la derecha y calcula `-(3) - 1 = -4`."
+            },
+            {
+              "line": 14,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "La salida impresa en tres líneas es **`1`**, **`2`**, **`-4`**.\n\n- **`2` y `-2`:** falla tanto en el número de líneas impresas (hay 3 `println`) como en los índices iniciales.\n- **`1`, `1`, `1`:** ignora que `sort` cambia la posición de `\"e3\"` al índice `2` y `reverse` la mueve al índice `0`.\n- **`2`, `2`, `0`:** asume erróneamente que el primer `binarySearch` devuelve `2` y que el último encuentra `\"e3\"` en el índice `0`."
             }
           ],
           "references": [
             {
               "label": "JDK 17 Javadoc — Collections.binarySearch",
-              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/Collections.html#binarySearch(java.util.List,T)"
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/Collections.html#binarySearch(java.util.List,T)",
+              "note": "Especifica la precondición de orden ascendente y la fórmula -(insertion point) - 1."
             },
             {
-              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 9: Collections and Generics"
+              "label": "JDK 17 Javadoc — Collections.sort & reverse",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/Collections.html#sort(java.util.List)",
+              "note": "Ordenamiento natural ascendente e inversión de listas."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 9: Collections and Generics",
+              "note": "Cubre búsqueda binaria, Comparable y uso de Collections."
             }
           ]
         }

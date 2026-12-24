@@ -219,31 +219,50 @@
           "compilerSteps": [
             {
               "line": 1,
-              "title": "Origen del Stream y predicado `allMatch`",
+              "title": "Fase 1 (`javac 17`): inferencia de `Stream<String>` y firmas terminales",
               "javacStatus": "OK",
-              "explanation": "`specialDays` contiene 4 elementos: `\"NewYear\"`, `\"Valentines\"`, `\"Spring\"`, `\"Labour\"`.\n\n`allMatch(s -> s.equals(\"Labour\"))` verifica si **todos** los elementos son `\"Labour\"`. Al evaluar `\"NewYear\"`, corta de inmediato (*short-circuit*) y devuelve **`false`** (en Java los booleanos imprimen `true`/`false`, nunca `1`/`0`)."
+              "explanation": "`List.of(...)` infiere `List<String>`, por lo que cada `.stream()` produce un `Stream<String>` nuevo e independiente:\n- `allMatch`, `anyMatch` y `noneMatch` reciben `Predicate<? super String>` (el parámetro `s` se infiere como `String`) y devuelven `boolean`.\n- `findFirst()` no recibe argumentos y devuelve `Optional<String>`."
+            },
+            {
+              "line": 2,
+              "title": "Fase 2 (JVM): `allMatch` y cortocircuito en el primer elemento",
+              "javacStatus": "OK",
+              "explanation": "`allMatch(s -> s.equals(\"Labour\"))` evalúa el primer elemento (`\"NewYear\"`). Como no es igual a `\"Labour\"`, corta de inmediato (*short-circuit*) y devuelve **`false`**.\n\nEn Java los valores `boolean` se imprimen como `false`/`true`, nunca como `0`/`1`."
             },
             {
               "line": 3,
-              "title": "Evaluación de `anyMatch` y `noneMatch`",
+              "title": "Fase 2 (JVM): `anyMatch` y `noneMatch`",
               "javacStatus": "OK",
-              "explanation": "- Línea 3: `anyMatch(s -> s.equals(\"Labour\"))` encuentra `\"Labour\"` en la posición 4 y devuelve **`true`**.\n- Línea 4: `noneMatch(s -> s.equals(\"Halloween\"))` comprueba que ningún elemento es `\"Halloween\"` y devuelve **`true`**."
+              "explanation": "- **Línea 3:** `anyMatch(s -> s.equals(\"Labour\"))` recorre hasta encontrar `\"Labour\"` en la 4.ª posición y devuelve **`true`**.\n- **Línea 4:** `noneMatch(s -> s.equals(\"Halloween\"))` verifica los 4 elementos, ninguno coincide con `\"Halloween\"` y devuelve **`true`**."
             },
             {
               "line": 5,
-              "title": "Retorno `Optional<String>` de `findFirst()`",
+              "title": "Fase 2 (JVM): `findFirst()` devuelve `Optional[NewYear]`",
               "javacStatus": "OK",
-              "explanation": "`findFirst()` es una operación terminal que devuelve **`Optional<T>`**, no `T` directamente.\n\nAl concatenarlo con `\" \"`, `Optional.toString()` formatea el primer elemento como **`Optional[NewYear]`**.\n\nSalida total: **`false true true Optional[NewYear]`**.",
-              "examTrap": "Los distractores clásicos cambian `false/true` por `0/1` o quitan la envoltura `Optional[...]` de `findFirst()`."
+              "explanation": "`findFirst()` es una operación terminal que envuelve el primer elemento en `Optional<String>`.\n\nAl concatenarlo con `\" \"`, se invoca `Optional.toString()`, cuya representación es **`Optional[NewYear]`**.",
+              "examTrap": "Los distractores clásicos sustituyen `false`/`true` por `0`/`1` o eliminan el envoltorio `Optional[...]` de `findFirst()`."
+            },
+            {
+              "line": 5,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "La salida exacta es **`false true true Optional[NewYear]`**.\n\n- **`0 1 1 0` y `0 1 0 Optional[NewYear]`:** inválidos porque `boolean` en Java no se imprime como `0`/`1` (y `noneMatch` para `\"Halloween\"` es `true`, no `0`).\n- **`true true false NewYear`:** invierte `allMatch` y `noneMatch`, y omite `Optional[...]` en `findFirst()`."
             }
           ],
           "references": [
             {
               "label": "JDK 17 Javadoc — Stream (allMatch, anyMatch, noneMatch, findFirst)",
-              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/stream/Stream.html"
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/stream/Stream.html",
+              "note": "Documenta las operaciones terminales de coincidencia y búsqueda."
             },
             {
-              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 10: Streams"
+              "label": "JDK 17 Javadoc — Optional.toString()",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/Optional.html#toString()",
+              "note": "Formato Optional[valor] al convertir a String."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 10: Streams",
+              "note": "Operaciones terminales y uso de Optional."
             }
           ]
         },
@@ -310,31 +329,50 @@
           "compilerSteps": [
             {
               "line": 3,
-              "title": "Lista de entrada con 7 cadenas",
+              "title": "Fase 1 (`javac 17`): origen `List<String>` con 7 elementos",
               "javacStatus": "OK",
-              "explanation": "`elements` contiene 7 elementos: `\"car\"` (3 veces), `\"truck\"` (2 veces), `\"bicycle\"` (1 vez) y `\"motorcycle\"` (1 vez)."
+              "explanation": "`Arrays.asList(...)` devuelve una lista de tamaño fijo de tipo `List<String>` con 7 cadenas (`\"car\"`, `\"truck\"`, `\"car\"`, `\"bicycle\"`, `\"car\"`, `\"truck\"`, `\"motorcycle\"`)."
+            },
+            {
+              "line": 6,
+              "title": "Fase 1 (`javac 17`): inferencia de `Collectors.groupingBy` + `counting()`",
+              "javacStatus": "OK",
+              "explanation": "`Collectors.groupingBy(Function.identity(), Collectors.counting())` infiere:\n- **Classifier (`Function.identity()`):** `Function<String, String>` (`s -> s`), define la clave `K = String`.\n- **Downstream (`Collectors.counting()`):** `Collector<String, ?, Long>`, define el valor `V = Long`.\n- **Resultado:** `Collector<String, ?, Map<String, Long>>`, compatible con `Map<String, Long> outcome`."
             },
             {
               "line": 7,
-              "title": "Uso de `Collectors.groupingBy(classifier, downstream)`",
+              "title": "Fase 2 (JVM): conteo por grupo en el `Map`",
               "javacStatus": "OK",
-              "explanation": "- **Classifier (`Function.identity()`):** agrupa por el propio `String` (`s -> s`) como clave del `Map`.\n- **Downstream (`Collectors.counting()`):** cuenta cuántos elementos cayeron en cada grupo y devuelve un `Long`."
+              "explanation": "Cada elemento se agrupa por su propio texto y el colector *downstream* incrementa el contador `Long` de ese grupo:\n\n| Clave (`String`) | Frecuencia (`Long`) |\n| --- | --- |\n| `bicycle` | `1` |\n| `car` | `3` |\n| `motorcycle` | `1` |\n| `truck` | `2` |"
             },
             {
               "line": 8,
-              "title": "Resultado del `Map<String, Long>`",
+              "title": "Fase 2 (JVM): formato `toString()` de `HashMap`",
               "javacStatus": "OK",
-              "explanation": "El mapa resultante contiene las frecuencias exactas: `{bicycle=1, car=3, motorcycle=1, truck=2}`.\n\nLos distractores con `=7` suman el total de la lista en vez de cada grupo, y los que usan `:` o no muestran valores no coinciden con `AbstractMap.toString()`.",
-              "examTrap": "`groupingBy` devuelve por defecto un `HashMap` (sin orden garantizado de claves al imprimir, aunque en opciones de examen suele mostrarse ordenado alfabéticamente para claridad)."
+              "explanation": "`System.out.println(outcome)` invoca `AbstractMap.toString()`, que imprime `{clave=valor, ...}`: **`{bicycle=1, car=3, motorcycle=1, truck=2}`**.",
+              "examTrap": "`groupingBy` crea por defecto un `HashMap` (sin orden garantizado de claves al imprimir, aunque las opciones del examen suelen mostrarse ordenadas alfabéticamente para facilitar la lectura)."
+            },
+            {
+              "line": 8,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "El resultado correcto es **`{bicycle=1, car=3, motorcycle=1, truck=2}`**.\n\n- **`Compilation fails.`:** falso, todos los tipos genéricos coinciden.\n- **`{bicycle=7, car=7, motorcycle=7, truck=7}`:** confunde el tamaño total de la lista (`7`) con la frecuencia por grupo.\n- **`{3:bicycle, 0:car, ...}`:** usa `:` en lugar de `=` e inventa índices.\n- **`{bicycle, car, motorcycle, truck}`:** omite los valores del `Map` (parece un `Set`)."
             }
           ],
           "references": [
             {
               "label": "JDK 17 Javadoc — Collectors.groupingBy & counting",
-              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/stream/Collectors.html#groupingBy(java.util.function.Function,java.util.stream.Collector)"
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/stream/Collectors.html#groupingBy(java.util.function.Function,java.util.stream.Collector)",
+              "note": "Firma de groupingBy con colector downstream y uso de counting()."
             },
             {
-              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 10: Streams (Collecting Results)"
+              "label": "JDK 17 Javadoc — Function.identity()",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/function/Function.html#identity()",
+              "note": "Devuelve una función que retorna siempre su argumento de entrada."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 10: Streams (Collecting Results)",
+              "note": "Agrupación multinivel y colectores downstream."
             }
           ]
         },
@@ -388,31 +426,39 @@
           "compilerSteps": [
             {
               "line": 1,
-              "title": "Suma secuencial con identidad `0` vs identidad falsa `5`",
+              "title": "Fase 1 (`javac 17`): tipos de `Stream.reduce` y *unboxing* a `int`",
               "javacStatus": "OK",
-              "explanation": "La suma de `1..10` es **`55`**. En `Stream.reduce(identity, accumulator)`, la identidad debe cumplir `accumulator.apply(identity, x) == x` (para suma, la identidad matemática real es **`0`**, no `5`)."
+              "explanation": "`listOfNumbers` es `List<Integer>` con los valores `1..10` (suma = `55`).\n\nTodas las expresiones compilan: `reduce(Integer, BinaryOperator<Integer>)` devuelve `Integer` (con *unboxing* implícito a `int`), y `reduce(BinaryOperator<Integer>)` devuelve `Optional<Integer>`, de donde `.orElse(5)` extrae un `Integer`."
             },
             {
               "line": 1,
-              "title": "Las cuatro expresiones que devuelven `60`",
+              "title": "Fase 2 (JVM): las cuatro expresiones que evalúan a `60`",
               "javacStatus": "OK",
-              "explanation": "- `stream().reduce(0, Integer::sum) + 5` → `55 + 5 = 60`.\n- `parallelStream().reduce(0, Integer::sum) + 5` → `55 + 5 = 60` (identidad `0` válida en paralelo).\n- `parallelStream().reduce((m, n) -> m + n).orElse(5) + 5` → `55 + 5 = 60`.\n- `stream().reduce(5, (a, b) -> a + b)` → como es **secuencial**, aplica `5` una sola vez al inicio: `5 + 55 = 60`."
+              "explanation": "- `stream().reduce(0, Integer::sum) + 5` → `55 + 5 = 60`.\n- `parallelStream().reduce(0, Integer::sum) + 5` → `55 + 5 = 60` (`0` sí es la identidad aditiva).\n- `parallelStream().reduce((m, n) -> m + n).orElse(5) + 5` → reduce sin identidad a `Optional.of(55)`, luego `55 + 5 = 60`.\n- `stream().reduce(5, (a, b) -> a + b)` → al ser **secuencial**, aplica `5` una sola vez al inicio: `5 + 55 = 60`."
             },
             {
               "line": 1,
-              "title": "Por qué `parallelStream().reduce(5, Integer::sum)` devuelve un valor distinto (`105`)",
+              "title": "Fase 2 (JVM): por qué `parallelStream().reduce(5, Integer::sum)` devuelve `105`",
               "javacStatus": "OK",
-              "explanation": "En un **stream paralelo**, cada hilo/subtarea de partición comienza su acumulación con el valor `identity` (`5`) antes de combinar los subresultados.\n\nPara 10 elementos divididos en 10 hojas paralelas, cada elemento recibe `+5`: `(5+1) + (5+2) + ... + (5+10) = 105` (muy distinto a `60`).",
-              "examTrap": "Usar un valor distinto de la identidad matemática real en `parallelStream().reduce(identity, ...)` rompe la propiedad asociativa de identidad y altera el resultado según el número de particiones."
+              "explanation": "En un **stream paralelo**, el `ForkJoinPool` divide los elementos en subtareas independientes y **cada subtarea arranca su acumulador con `identity` (`5`)** antes de combinar subresultados.\n\nCon 10 elementos particionados en 10 hojas, cada elemento suma `+5`: `(5+1) + (5+2) + ... + (5+10) = 105`.",
+              "examTrap": "El Javadoc de `Stream.reduce(identity, accumulator)` exige que `accumulator.apply(identity, x) == x`. Para la suma, la única identidad válida es `0`; pasar `5` en un `parallelStream` multiplica ese `5` por el número de particiones."
+            },
+            {
+              "line": 1,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "La única expresión que devuelve un valor diferente (`105` en lugar de `60`) es **`int sum = listOfNumbers.parallelStream().reduce(5, Integer::sum);`**.\n\nLas otras cuatro alternativas —tanto las que usan `0` como identidad y suman `+ 5` al final, como la que usa `reduce(5, ...)` sobre un `stream()` secuencial— producen exactamente `60`."
             }
           ],
           "references": [
             {
               "label": "JDK 17 Javadoc — Stream.reduce(T, BinaryOperator)",
-              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/stream/Stream.html#reduce(T,java.util.function.BinaryOperator)"
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/stream/Stream.html#reduce(T,java.util.function.BinaryOperator)",
+              "note": "Contrato de identidad y asociatividad en reducciones paralelas."
             },
             {
-              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 10 & 13: Parallel Reductions"
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 10 & 13: Parallel Reductions",
+              "note": "Explica por qué un identity incorrecto altera parallelStream().reduce()."
             }
           ]
         },
@@ -487,35 +533,50 @@
           "compilerSteps": [
             {
               "line": 1,
-              "title": "Definición del `enum Desig`",
+              "title": "Fase 1 (`javac 17`): declaración del `enum Desig`",
               "javacStatus": "OK",
-              "explanation": "`Desig` define 4 constantes (`CEO`, `CMO`, `CTO`, `CFO`) con un campo `char c` y constructor `private Desig(char c)` (válido y obligatorio que sea `private` o package-private en enums)."
+              "explanation": "`Desig` declara 4 constantes (`CEO`, `CMO`, `CTO`, `CFO`), un campo `char c` y un constructor `private Desig(char c)` (válido y obligatorio que sea `private` o *package-private* en enums)."
             },
             {
               "line": 9,
-              "title": "`Arrays.stream(...).dropWhile(...)` no hace nada (sin operación terminal)",
+              "title": "Fase 1 y 2: `Arrays.stream(...).dropWhile(...)` es *lazy* y no hace nada",
               "javacStatus": "OK",
-              "explanation": "Trampa clásica de Streams: `dropWhile(...)` es una **operación intermedia** (*lazy*). Como no se invoca ninguna operación terminal ni se guarda el stream, la línea 9 **no ejecuta nada ni modifica `Desig.values()`**."
+              "explanation": "`Arrays.stream(Desig.values())` crea un `Stream<Desig>`, pero `dropWhile(...)` es una **operación intermedia** (*lazy*).\n\nComo no hay ninguna operación terminal (ni se guarda el resultado), el pipeline **jamás se ejecuta** y `Desig.values()` permanece intacto.",
+              "examTrap": "Doble trampa: 1) Un `Stream` sin operación terminal nunca se ejecuta; 2) incluso con operación terminal, un `Stream` nunca muta el arreglo `Desig.values()` original."
             },
             {
               "line": 10,
-              "title": "`switch (Desig.valueOf(\"CMO\"))` con sintaxis flecha (`->`)",
+              "title": "Fase 1 y 2: `switch (Desig.valueOf(\"CMO\"))` con sintaxis flecha (`->`)",
               "javacStatus": "OK",
-              "explanation": "`Desig.valueOf(\"CMO\")` devuelve la constante `Desig.CMO`.\n\nEn el `switch` moderno con `->`, coincide con `case CMO -> System.out.println(\"Marketing\");` e imprime **`Marketing`**, terminando automáticamente sin *fall-through* hacia `Finance` ni `Technical`.",
-              "examTrap": "Ten cuidado con `dropWhile`: primero evalúa un `Predicate` (no modifica el arreglo original) y segundo, sin una operación terminal (`forEach`, `collect`, `count`), un `Stream` jamás se ejecuta."
+              "explanation": "`Desig.valueOf(\"CMO\")` devuelve la constante `Desig.CMO`.\n\nEn el `switch` con reglas de flecha (`->`) de Java 14+, cada rama ejecuta únicamente su sentencia sin *fall-through* (no requiere `break`)."
+            },
+            {
+              "line": 12,
+              "title": "Fase 2 (JVM): ejecución de `case CMO`",
+              "javacStatus": "OK",
+              "explanation": "La rama `case CMO -> System.out.println(\"Marketing\");` coincide exactamente, imprime **`Marketing`** y termina el `switch`."
+            },
+            {
+              "line": 12,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "La única salida es **`Marketing`**.\n\n- **`Marketing - Finance - Technical` y `Marketing - UnDefined`:** asumen erróneamente que existe *fall-through* en un `switch` con `->`.\n- **`UnDefined`:** asume equivocadamente que `dropWhile` eliminó `CMO` del `enum` antes del `switch`."
             }
           ],
           "references": [
             {
-              "label": "JDK 17 Javadoc — Stream.dropWhile & Lazy Evaluation",
-              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/stream/Stream.html#dropWhile(java.util.function.Predicate)"
+              "label": "JDK 17 Javadoc — Stream.dropWhile",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/stream/Stream.html#dropWhile(java.util.function.Predicate)",
+              "note": "Operación intermedia lazy con cortocircuito."
             },
             {
               "label": "JLS SE 17 — §14.11 Switch Rules (->)",
-              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-14.html#jls-14.11"
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-14.html#jls-14.11",
+              "note": "Las reglas con flecha no tienen fall-through."
             },
             {
-              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 10: Streams & Cap. 3: Making Decisions"
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 10: Streams & Cap. 3: Making Decisions",
+              "note": "Evaluación lazy de streams y switch expressions/rules."
             }
           ]
         },
@@ -593,32 +654,46 @@
           },
           "compilerSteps": [
             {
-              "line": 2,
-              "title": "Compilación limpia y análisis de `attach1` con `parallelStream()`",
+              "line": 11,
+              "title": "Fase 1 (`javac 17`): inferencia de `var` y sobrecargas de `reduce`",
               "javacStatus": "OK",
-              "explanation": "El código compila y ejecuta sin excepciones (`var list = List.of(\"Table\", \"Chair\");` infiere `List<String>`).\n\nEn `attach1`: `data.parallelStream().reduce(\"w\", (n, m) -> n + m, String::concat)` utiliza la sobrecarga de 3 argumentos (`identity`, `accumulator`, `combiner`)."
+              "explanation": "`var list = List.of(\"Table\", \"Chair\");` infiere `List<String>`.\n\n- `attach1` usa `reduce(U identity, BiFunction<U, ? super T, U> accumulator, BinaryOperator<U> combiner)` con `U = T = String`, devolviendo `String`.\n- `attach2` usa `reduce(BinaryOperator<T>)`, devolviendo `Optional<String>`, y `.get()` retorna `String`."
             },
             {
               "line": 3,
-              "title": "Por qué `\"w\"` aparece delante de CADA elemento (`wTablewChair`)",
+              "title": "Fase 2 (JVM): `attach1` con `parallelStream()` e identidad `\"w\"`",
               "javacStatus": "OK",
-              "explanation": "En un stream paralelo, cada partición/elemento inicia su acumulación usando `identity` (`\"w\"`):\n1. Subtarea 1: `\"w\" + \"Table\"` = **`\"wTable\"`**\n2. Subtarea 2: `\"w\" + \"Chair\"` = **`\"wChair\"`**\n3. El *combiner* `String::concat` une ambos resultados en orden → **`\"wTablewChair\"`**."
+              "explanation": "En `parallelStream().reduce(\"w\", (n, m) -> n + m, String::concat)`, cada elemento/subtarea arranca con `identity = \"w\"`:\n1. Subtarea 1: `\"w\" + \"Table\"` → **`\"wTable\"`**\n2. Subtarea 2: `\"w\" + \"Chair\"` → **`\"wChair\"`**\n3. El *combiner* `String::concat` une ambos subresultados en orden → **`\"wTablewChair\"`**.",
+              "examTrap": "Para concatenación de `String`, la identidad real es `\"\"` (cadena vacía). Usar `\"w\"` en un `parallelStream` prefija `\"w\"` a cada partición paralela."
             },
             {
-              "line": 5,
-              "title": "Análisis de `attach2` (sin identidad) y salida final",
+              "line": 6,
+              "title": "Fase 2 (JVM): `attach2` sin identidad",
               "javacStatus": "OK",
-              "explanation": "En `attach2`: `data.parallelStream().reduce((l, p) -> l + p).get()` usa la sobrecarga de 1 argumento (sin identidad), que combina `\"Table\"` y `\"Chair\"` devolviendo `Optional.of(\"TableChair\")`, y `.get()` extrae **`\"TableChair\"`**.\n\nSalida impresa en consola: **`wTablewChair TableChair`**.",
-              "examTrap": "Si usas un *identity* distinto de `\"\"` (para concatenación de `String`) en `parallelStream().reduce(...)`, el *identity* se prefija a cada subtarea paralela y luego el *combiner* las junta."
+              "explanation": "`data.parallelStream().reduce((l, p) -> l + p)` no recibe identidad, por lo que solo combina los elementos de la lista (`\"Table\" + \"Chair\"`) en `Optional.of(\"TableChair\")` y `.get()` devuelve **`\"TableChair\"`**."
+            },
+            {
+              "line": 14,
+              "title": "Fase 2 (JVM): concatenación e impresión final",
+              "javacStatus": "OK",
+              "explanation": "`System.out.print(x + \" \" + y)` imprime `\"wTablewChair\" + \" \" + \"TableChair\"` → **`wTablewChair TableChair`**."
+            },
+            {
+              "line": 14,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "La salida exacta es **`wTablewChair TableChair`**.\n\n- **`Compilation fails.` / `A RuntimeException is thrown.`:** falsos, todas las firmas y el `.get()` sobre lista no vacía son válidos.\n- **`TableChair TableChair`:** ignora el argumento `\"w\"` en `attach1`.\n- **`wTableChair TableChair`:** corresponde al comportamiento de un `stream()` **secuencial**, no de `parallelStream()`."
             }
           ],
           "references": [
             {
               "label": "JDK 17 Javadoc — Stream.reduce(U, BiFunction, BinaryOperator)",
-              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/stream/Stream.html#reduce(U,java.util.function.BiFunction,java.util.function.BinaryOperator)"
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/stream/Stream.html#reduce(U,java.util.function.BiFunction,java.util.function.BinaryOperator)",
+              "note": "Semántica de identity, accumulator y combiner en paralelo."
             },
             {
-              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 13: Concurrency (Parallel Reductions)"
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 13: Concurrency (Parallel Reductions)",
+              "note": "Explica el efecto del identity no neutro en parallelStream()."
             }
           ]
         },
@@ -713,31 +788,50 @@
           "compilerSteps": [
             {
               "line": 14,
-              "title": "Lista de 4 `ElectricProduct` (todos son `Product` y `ElectricProduct`)",
+              "title": "Fase 1 (`javac 17`): jerarquía `ElectricProduct extends Product` y tipos del stream",
               "javacStatus": "OK",
-              "explanation": "`ElectricProduct extends Product`. La lista `p` contiene 4 instancias de `ElectricProduct` con precios `100`, `90`, `200`, `300` y nombres `CellPhone`, `ToyCar`, `Motor`, `Fan`."
+              "explanation": "`List<Product> p` contiene 4 instancias de `ElectricProduct` (`CellPhone`=100, `ToyCar`=90, `Motor`=200, `Fan`=300).\n\nEn ambos pipelines el tipo de elemento del stream es `Product`, por lo que `a -> a.price` (`ToDoubleFunction<Product>`) y `p2 -> p2.name` (`Function<Product, String>`) compilan sin necesidad de *cast*."
             },
             {
               "line": 21,
-              "title": "Primer stream: `Collectors.summarizingDouble(a -> a.price)`",
+              "title": "Fase 2 (JVM): `Collectors.summarizingDouble(a -> a.price)`",
               "javacStatus": "OK",
-              "explanation": "Los 4 elementos cumplen `a instanceof ElectricProduct`. `Collectors.summarizingDouble` calcula estadísticas de tipo `double` (`count=4`, `min=90.0`, `max=300.0`).\n\n`sts.getMax()` devuelve un `double` (`300.0`, formateado como `300.00` en las opciones del examen)."
+              "explanation": "Los 4 elementos son instancias de `ElectricProduct`, así que pasan el `filter`.\n\n`summarizingDouble` calcula las estadísticas sobre `[100.0, 90.0, 200.0, 300.0]`: `count=4`, `min=90.0`, `max=300.0`."
             },
             {
               "line": 23,
-              "title": "Segundo stream: `Collectors.mapping(..., Collectors.joining(\",\"))`",
+              "title": "Fase 2 (JVM): `Collectors.mapping(..., Collectors.joining(\",\"))`",
               "javacStatus": "OK",
-              "explanation": "Como `ElectricProduct` es subclase de `Product`, los 4 elementos también cumplen `a instanceof Product`.\n\n`Collectors.mapping(p2 -> p2.name, Collectors.joining(\",\"))` extrae todos los nombres en orden y los une con comas: **`CellPhone,ToyCar,Motor,Fan`**.",
-              "examTrap": "Nota: en Java real `System.out.println(sts.getMax())` imprime `300.0` (un solo decimal), aunque ExamTopics lo muestra como `300.00`; el discriminador real entre opciones es `300` vs `100` y los 4 productos vs solo 2."
+              "explanation": "Por herencia (`ElectricProduct` *is-a* `Product`), los 4 elementos también cumplen `a instanceof Product`.\n\n`Collectors.mapping(p2 -> p2.name, Collectors.joining(\",\"))` extrae cada `name` en orden y los une con `,` → **`CellPhone,ToyCar,Motor,Fan`**."
+            },
+            {
+              "line": 25,
+              "title": "Fase 2 (JVM): impresión de `sts.getMax()` y `s1`",
+              "javacStatus": "OK",
+              "explanation": "`sts.getMax()` devuelve el `double` `300.0` (mostrado como `300.00` en las opciones del examen) y `s1` imprime `CellPhone,ToyCar,Motor,Fan`.",
+              "examTrap": "En Java real `System.out.println(300.0)` imprime `300.0`, no `300.00`; ExamTopics formatea el decimal con dos ceros, pero el discriminador real es `300` (máximo global) frente a `100` (primer elemento) y los 4 nombres frente a solo 2."
+            },
+            {
+              "line": 26,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "La respuesta correcta corresponde a **`300.00`** seguido de **`CellPhone,ToyCar,Motor,Fan`**.\n\n- Las opciones con **`100.00`** confunden el máximo con el precio del primer producto o filtran mal.\n- Las opciones con **`CellPhone,ToyCar`** omiten `Motor` y `Fan` sin motivo."
             }
           ],
           "references": [
             {
               "label": "JDK 17 Javadoc — Collectors.summarizingDouble & mapping",
-              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/stream/Collectors.html#summarizingDouble(java.util.function.ToDoubleFunction)"
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/stream/Collectors.html#summarizingDouble(java.util.function.ToDoubleFunction)",
+              "note": "Uso de DoubleSummaryStatistics y colectores compuestos con mapping."
             },
             {
-              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 10: Streams"
+              "label": "JDK 17 Javadoc — DoubleSummaryStatistics.getMax()",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/DoubleSummaryStatistics.html#getMax()",
+              "note": "Devuelve el valor máximo registrado como double."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 10: Streams",
+              "note": "Colectores estadísticos y Collectors.mapping."
             }
           ]
         },
@@ -812,31 +906,50 @@
           "compilerSteps": [
             {
               "line": 12,
-              "title": "Doble problema en `Line n1`: tipo *raw* e inmutabilidad de `List.of(...)`",
+              "title": "Fase 1 (`javac 17`): tipo *raw* `List` en `Line n1` rompe el lambda en `Line n2`",
               "javacStatus": "ERROR",
-              "explanation": "`List books = List.of(...);` comete dos problemas en `Line n1`:\n1. **Tipo *raw* `List`:** sin el genérico `<Book>`, `books.sort(...)` espera `Comparator<? super Object>`.\n2. **Colección inmutable:** `List.of(...)` devuelve una lista no modificable que lanza `UnsupportedOperationException` ante cualquier intento de ordenamiento *in-place* (`.sort(...)`)."
+              "explanation": "`List books = List.of(...);` declara `books` como tipo *raw* `List` sin parámetro `<Book>`.\n\nPor ello, `books.sort(...)` espera `Comparator` sin tipo (`Object`), y al pasar `(Book a, Book b) -> ...` en `Line n2` **`javac` falla al compilar** (`incompatible parameter types in lambda expression`)."
             },
             {
               "line": 13,
-              "title": "Fallo de compilación en `Line n2` y por qué los otros cambios no sirven",
+              "title": "Fase 2 (trampa en tiempo de ejecución): `List.of(...)` es inmutable",
               "javacStatus": "ERROR",
-              "explanation": "En `Line n2`, `(Book a, Book b) -> a.title.compareTo(b.title)` falla al compilar contra `List` *raw* (`incompatible parameter types in lambda expression`).\n\nAdemás:\n- *`books.stream().sort()`*: `Stream` no tiene método `sort()`, se llama `sorted()`.\n- *`compare()`*: `String` implementa `Comparable<String>` con `compareTo()`, no `compare()`.\n- *Convertir a array mutable*: un array nativo `Book[]` no tiene método `.sort(...)`."
+              "explanation": "Incluso si tiparas `List<Book> books = List.of(...)`, `List.of(...)` devuelve una lista no modificable (`ImmutableCollections.ListN`).\n\nInvocar `books.sort(...)` intenta ordenar la lista *in-place* y lanzaría **`UnsupportedOperationException`** en tiempo de ejecución.",
+              "examTrap": "`List.of(...)` prohíbe `sort()` y `set()` (`UnsupportedOperationException`), mientras que `Arrays.asList(...)` es de tamaño fijo pero SÍ permite `set()` y `sort()`."
             },
             {
               "line": 12,
-              "title": "Solución: convertir a `ArrayList` mutable en `Line n1`",
+              "title": "Solución en `Line n1`: convertir a `ArrayList` mutable",
               "javacStatus": "OK",
-              "explanation": "Al convertir `books` en `Line n1` a un `ArrayList` mutable (por ejemplo `List<Book> books = new ArrayList<>(List.of(...));`), la lista admite `books.sort(...)` *in-place* sin error de compilación ni `UnsupportedOperationException`.",
-              "examTrap": "`List.of(...)` y `Arrays.asList(...)` tienen comportamientos distintos: `List.of` prohíbe `set()` y `sort()` (`UnsupportedOperationException`), mientras que `Arrays.asList` es de tamaño fijo pero SÍ permite `set()` y `sort()`."
+              "explanation": "Al convertir `books` en `Line n1` a un `ArrayList` mutable (como `List<Book> books = new ArrayList<>(List.of(...));`), se resuelven ambos problemas:\n1. `books` conserva el tipo genérico `Book` para la lambda de `Line n2`.\n2. `ArrayList` admite ordenamiento *in-place* con `books.sort(...)`."
+            },
+            {
+              "line": 13,
+              "title": "Por qué las demás modificaciones propuestas fallan",
+              "javacStatus": "OK",
+              "explanation": "- **Reemplazar por `books.stream().sort()`:** `Stream` no tiene método `sort()`, el método se llama `sorted()`.\n- **Reemplazar `compareTo()` por `compare()`:** `String` implementa `Comparable<String>` (método `compareTo`), no `Comparator` (`compare`).\n- **Convertir a un array mutable:** un arreglo nativo `Book[]` no posee el método `.sort(...)`."
+            },
+            {
+              "line": 14,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "La única acción correcta es **convertir el tipo de `books` a un `ArrayList` mutable en `Line n1`**.\n\nLas alternativas que proponen `books.stream().sort()`, `compare()` o un arreglo mutable introducen errores de compilación."
             }
           ],
           "references": [
             {
               "label": "JDK 17 Javadoc — List.of (Unmodifiable Lists) & List.sort",
-              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html#sort(java.util.Comparator)"
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html#sort(java.util.Comparator)",
+              "note": "List.sort requiere una implementación modificable de List."
             },
             {
-              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 9 & 10: Collections & Sorting"
+              "label": "JDK 17 Javadoc — ArrayList(Collection)",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/ArrayList.html#%3Cinit%3E(java.util.Collection)",
+              "note": "Constructor copia para obtener una lista mutable."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 9 & 10: Collections & Sorting",
+              "note": "Diferencias entre List.of, Arrays.asList y ArrayList."
             }
           ]
         }

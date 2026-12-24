@@ -611,32 +611,51 @@
           },
           "compilerSteps": [
             {
-              "line": 2,
-              "title": "Hora inicial en cambio de horario de otoño (DST Fall Back)",
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): Tipos `java.time` e inmutabilidad de `ZonedDateTime`",
               "javacStatus": "OK",
-              "explanation": "En `America/Chicago`, el 7 de noviembre de 2021 a las `02:00 AM` el reloj retrocede una hora a `01:00 AM` (pasando de `CDT -05:00` a `CST -06:00`).\n\n`ZonedDateTime.of(2021, 11, 7, 1, 30, zoneID)` crea la primera ocurrencia de las `01:30`: **`2021-11-07T01:30-05:00[America/Chicago]`**."
+              "explanation": "Todas las clases (`ZoneId`, `ZonedDateTime`, `LocalDate`, `LocalTime`) y métodos de fábrica (`of`, `plusHours`, `getHour`, `getOffset`) compilan correctamente.\n\n`ZonedDateTime` es inmutable: `zdt.plusHours(1)` devuelve una nueva instancia sin modificar `zdt`."
+            },
+            {
+              "line": 2,
+              "title": "Fase 2 (JVM): Hora inicial en pleno cambio DST de otoño (*Fall Back*)",
+              "javacStatus": "OK",
+              "explanation": "En `America/Chicago`, el horario de verano (DST) terminó el **7 de noviembre de 2021 a las 02:00 AM**, momento en que el reloj retrocede 1 hora (de `02:00 CDT` a `01:00 CST`).\n\n`ZonedDateTime.of(2021-11-07, 01:30, America/Chicago)` resuelve por defecto al primer `01:30` antes del cambio, con offset **`-05:00` (CDT)**."
             },
             {
               "line": 7,
-              "title": "Sumar 1 hora física (`plusHours(1)`) cruza el cambio de DST",
+              "title": "Fase 2 (JVM): `zdt.plusHours(1)` cruza el retroceso de reloj",
               "javacStatus": "OK",
-              "explanation": "`zdt.plusHours(1)` avanza 60 minutos reales en la línea temporal UTC. Como a las `02:00` el reloj retrocedió a la `01:00`, 1 hora después de `01:30-05:00` vuelve a marcar las `01:30`, pero ya con el nuevo offset estándar:\n\n`anHourLater` = **`2021-11-07T01:30-06:00[America/Chicago]`**."
+              "explanation": "Sumar 1 hora física (`plusHours(1)`) avanza 60 minutos reales en la línea temporal:\n- `01:30 -05:00` + 30 min → `02:00`, que retrocede a `01:00 -06:00` (CST).\n- + 30 min adicionales → **`2021-11-07T01:30-06:00[America/Chicago]`**.\n\n| Objeto | Fecha y hora local | `getHour()` | `getOffset()` |\n| --- | --- | --- | --- |\n| `zdt` | `2021-11-07 01:30` | `1` | `-05:00` |\n| `anHourLater` | `2021-11-07 01:30` | `1` | `-06:00` |",
+              "examTrap": "`plusHours(1)` suma una hora física real, no simplemente `+1` al campo `hour`: durante el *Fall Back* de otoño el reloj vuelve a marcar `01:30`, pero el `ZoneOffset` cambia de `-05:00` a `-06:00`."
             },
             {
               "line": 8,
-              "title": "Comparación de hora (`getHour()`) y offset (`getOffset()`)",
+              "title": "Fase 2 (JVM): Comparación de `getHour()` y `getOffset()`",
               "javacStatus": "OK",
-              "explanation": "- Línea 8: `zdt.getHour()` es `1` y `anHourLater.getHour()` también es `1` → `1 == 1` imprime **`true`**.\n- Línea 9: `zdt.getOffset()` es `-05:00` y `anHourLater.getOffset()` es `-06:00` → `.equals(...)` imprime **`false`**.\n\nSalida total: `true` seguido de `false`.",
-              "examTrap": "En el DST de otoño la hora `01:00–01:59` existe **dos veces** con distinto `ZoneOffset`; en el DST de primavera (`2:00 -> 3:00`), la hora `02:00–02:59` se salta y `plusHours(1)` avanza dos horas en el reloj."
+              "explanation": "- Línea 8: `zdt.getHour() == anHourLater.getHour()` evalúa `1 == 1` → **`true`**.\n- Línea 9: `zdt.getOffset().equals(anHourLater.getOffset())` compara `ZoneOffset(\"-05:00\")` contra `ZoneOffset(\"-06:00\")` → **`false`**."
+            },
+            {
+              "line": 9,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "La salida exacta es **`true`** en la primera línea y **`false`** en la segunda.\n\n- **Por qué fallan las demás alternativas:**\n  - *`true` / `true`*: Ignora que el desplazamiento horario (`offset`) cambió de `-05:00` a `-06:00`.\n  - *`false` / `true`*: Supone erróneamente que `plusHours(1)` produce `02:30` manteniendo el mismo offset.\n  - *`false` / `false`*: Falla al pensar que la hora del reloj avanzó a `02:30`."
             }
           ],
           "references": [
             {
               "label": "JDK 17 Javadoc — java.time.ZonedDateTime",
-              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/time/ZonedDateTime.html"
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/time/ZonedDateTime.html",
+              "note": "Documenta el manejo de superposiciones (overlaps) y saltos DST en ZonedDateTime."
             },
             {
-              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 4: Core APIs (Dates and Times)"
+              "label": "JDK 17 Javadoc — ZonedDateTime.plusHours(long)",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/time/ZonedDateTime.html#plusHours(long)",
+              "note": "Especifica que plusHours opera en tiempo instantáneo real y luego ajusta la hora local al offset de la zona."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 4: Core APIs",
+              "note": "Sección de Dates and Times: cálculos con Daylight Saving Time (spring forward / fall back)."
             }
           ]
         },
@@ -707,35 +726,50 @@
           "compilerSteps": [
             {
               "line": 2,
-              "title": "Captura de `Instant` antes y después de `sleep(1000)`",
+              "title": "Fase 1 (`javac 17`): API de `Instant` y `ChronoUnit.MINUTES`",
               "javacStatus": "OK",
-              "explanation": "Los comentarios fijan el escenario:\n- `loginTime`: `2021-01-12T21:58:18.817Z`\n- Tras `Thread.sleep(1000)`, `logoutTime`: `2021-01-12T21:58:19.880Z`\n\nAmbos instantes caen dentro del **mismo minuto (`21:58`)**."
+              "explanation": "`Instant.now()`, `Instant.truncatedTo(TemporalUnit)` y `Instant.isAfter(Instant)` son métodos válidos de `java.time.Instant`.\n\n`ChronoUnit.MINUTES` implementa `TemporalUnit` y es una unidad soportada por `truncatedTo` (unidades hasta `DAYS` que dividan exactamente un día). El fragmento asume un método que declara/maneja `InterruptedException` para `Thread.sleep(1000)`, por lo que `line n1` compila sin errores."
+            },
+            {
+              "line": 6,
+              "title": "Fase 2 (JVM): Captura de `loginTime` y `logoutTime`",
+              "javacStatus": "OK",
+              "explanation": "Según los comentarios del enunciado:\n- `loginTime` = `2021-01-12T21:58:18.817Z`\n- `logoutTime` = `2021-01-12T21:58:19.880Z`\n\nAunque hay ~1 segundo de diferencia, ambos instantes pertenecen exactamente al **mismo minuto (`21:58`)**."
             },
             {
               "line": 8,
-              "title": "`truncatedTo(ChronoUnit.MINUTES)` pone segundos y nanos en cero",
+              "title": "Fase 2 (JVM): `truncatedTo(ChronoUnit.MINUTES)` en líneas 8 y 9",
               "javacStatus": "OK",
-              "explanation": "`Instant` es inmutable, pero aquí el resultado sí se reasigna a `loginTime` y `logoutTime`. `truncatedTo(ChronoUnit.MINUTES)` conserva hasta los minutos y descarta segundos y nanosegundos:\n- `loginTime` pasa a `2021-01-12T21:58:00Z`\n- `logoutTime` pasa a `2021-01-12T21:58:00Z`\n\nAdemás, `ChronoUnit.MINUTES` sí es soportado por `Instant.truncatedTo(...)` (compila sin error en `line n1`)."
+              "explanation": "`truncatedTo(ChronoUnit.MINUTES)` devuelve un nuevo `Instant` poniendo segundos y nanosegundos a cero (`00`):\n- Línea 8: `loginTime` pasa a **`2021-01-12T21:58:00Z`**.\n- Línea 9: `logoutTime` pasa a **`2021-01-12T21:58:00Z`**.\n\nAl reasignarse el resultado en ambas variables, los dos objetos quedan con el mismo valor temporal.",
+              "examTrap": "`truncatedTo(ChronoUnit.MINUTES)` **trunca** (descarta segundos y nanosegundos), nunca redondea al minuto más cercano; por eso `21:58:19.880Z` baja a `21:58:00Z` igual que `21:58:18.817Z`."
             },
             {
               "line": 11,
-              "title": "Evaluación de `logoutTime.isAfter(loginTime)`",
+              "title": "Fase 2 (JVM): Evaluación de `logoutTime.isAfter(loginTime)`",
               "javacStatus": "OK",
-              "explanation": "Como ambos `Instant` truncados representan exactamente el mismo instante (`21:58:00Z`), `logoutTime.isAfter(loginTime)` devuelve **`false`** (`isAfter` es comparación estricta `>`).\n\nPor lo tanto entra en la rama `else` e imprime **`Can't logout`**.",
-              "examTrap": "`Instant.truncatedTo()` solo acepta unidades de día o menores (`DAYS`, `HOURS`, `MINUTES`, `SECONDS`, `MILLIS`, `MICROS`, `NANOS`); pasar `ChronoUnit.MONTHS` o `YEARS` lanzaría `UnsupportedTemporalTypeException` en runtime."
+              "explanation": "Como ambos instantes valen `2021-01-12T21:58:00Z`, la comparación estricta `logoutTime.isAfter(loginTime)` devuelve **`false`** (un instante no es posterior a sí mismo)."
+            },
+            {
+              "line": 14,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "Al ser `false` la condición del `if`, se ejecuta la rama `else` y se imprime **`Can't logout`**.\n\n- **Por qué fallan las demás alternativas:**\n  - *`Logged out at: 2021-01-12T21:58:00z`* o *`2021-01-12T21:58:19.880z`*: Solo se imprimirían si `isAfter` hubiera devuelto `true` (además `Instant.toString()` usa `Z` mayúscula).\n  - *Error de compilación en `line n1`*: `Instant.truncatedTo(ChronoUnit.MINUTES)` es completamente válido en Java 17."
             }
           ],
           "references": [
             {
               "label": "JDK 17 Javadoc — Instant.truncatedTo(TemporalUnit)",
-              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/time/Instant.html#truncatedTo(java.time.temporal.TemporalUnit)"
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/time/Instant.html#truncatedTo(java.time.temporal.TemporalUnit)",
+              "note": "Explica qué unidades soporta truncatedTo y cómo pone a cero campos menores."
             },
             {
               "label": "JDK 17 Javadoc — ChronoUnit",
-              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/time/temporal/ChronoUnit.html"
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/time/temporal/ChronoUnit.html",
+              "note": "Enum estándar de unidades temporales que implementan TemporalUnit."
             },
             {
-              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 4: Core APIs (Working with Instants)"
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 4: Core APIs",
+              "note": "Trabajo con Instant, métodos de comparación (isAfter/isBefore) y truncado."
             }
           ]
         },
@@ -790,35 +824,44 @@
           "compilerSteps": [
             {
               "line": 1,
-              "title": "`Duration.ofMillis(5000)` en formato ISO-8601",
+              "title": "Fase 1 (`javac 17`): Métodos de fábrica de `Duration` y `Period`",
               "javacStatus": "OK",
-              "explanation": "`Duration.toString()` formatea en ISO-8601 (`PTnHnMnS`) normalizando a horas, minutos y segundos (nunca imprime `MS`, sino decimales en `S` cuando hay milisegundos sobrantes):\n- `5000 ms` = `5` segundos exactos → **`PT5S`**."
+              "explanation": "`Duration.ofMillis(5000)`, `Duration.ofSeconds(60)` y `Period.ofDays(6)` son llamadas estáticas válidas.\n\n`System.out.print(...)` invoca `toString()` sobre cada objeto sin insertar saltos de línea entre impresiones."
             },
             {
-              "line": 3,
-              "title": "`Duration.ofSeconds(60)` normaliza a minutos",
+              "line": 2,
+              "title": "Fase 2 (JVM): `Duration.ofMillis(5000)` en formato ISO-8601",
               "javacStatus": "OK",
-              "explanation": "`Duration` convierte automáticamente múltiplos exactos de 60 segundos a minutos (`M`) y de 60 minutos a horas (`H`):\n- `60` segundos = `1` minuto exacto → **`PT1M`** (no `PT60S` ni `PT60M`)."
+              "explanation": "`5000` milisegundos equivalen exactamente a `5` segundos.\n\n`Duration.toString()` usa siempre el prefijo **`PT`** (*Period of Time*) y expresa el resultado normalizado en horas/minutos/segundos: **`PT5S`**."
             },
             {
-              "line": 5,
-              "title": "`Period.ofDays(6)` y concatenación con `System.out.print`",
+              "line": 4,
+              "title": "Fase 2 (JVM): `Duration.ofSeconds(60)` normaliza a minutos",
               "javacStatus": "OK",
-              "explanation": "`Period.toString()` usa formato de fecha ISO-8601 (`PnYnMnD`, sin `T`):\n- `Period.ofDays(6)` produce **`P6D`**.\n\nAl imprimirse todo con `System.out.print(...)` sin saltos de línea, el resultado concatenado es **`PT5SPT1MP6D`**.",
-              "examTrap": "`Duration` siempre empieza con `PT` (*Period Time*, aunque sea `Duration.ofDays(1)` → `PT24H`), mientras que `Period` empieza con `P` (*Period*, sin `T`)."
+              "explanation": "`Duration.toString()` agrupa automáticamente los múltiplos exactos de 60 segundos en minutos (`M`).\n\nPor ello, `60` segundos no se imprimen como `PT60S`, sino normalizados como **`PT1M`**.",
+              "examTrap": "`Duration` siempre antepone `PT` y normaliza unidades (`5000` ms → `5S`, `60` s → `1M`). En cambio, `Period` usa `P` (sin `T`) y no normaliza días a meses o años."
+            },
+            {
+              "line": 6,
+              "title": "Fase 2 (JVM): `Period.ofDays(6)` y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "`Period.ofDays(6).toString()` devuelve **`P6D`**.\n\nAl concatenar las tres salidas de `System.out.print` sin espacios ni saltos de línea, se obtiene **`PT5SPT1MP6D`**.\n\n- **Por qué fallan las demás alternativas:**\n  - *`PT5000SPT60MP6D`*: No normaliza `5000` ms a `5S` ni `60` s a `1M`.\n  - *`5S1M6D`* y *`5000S60M6D`*: Omiten los prefijos obligatorios ISO-8601 `PT` (para `Duration`) y `P` (para `Period`)."
             }
           ],
           "references": [
             {
               "label": "JDK 17 Javadoc — Duration.toString()",
-              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/time/Duration.html#toString()"
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/time/Duration.html#toString()",
+              "note": "Detalla la representación ISO-8601 PTnHnMnS y la normalización automática de segundos/minutos."
             },
             {
               "label": "JDK 17 Javadoc — Period.toString()",
-              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/time/Period.html#toString()"
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/time/Period.html#toString()",
+              "note": "Detalla la representación ISO-8601 PnYnMnD para períodos basados en fechas."
             },
             {
-              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 4: Core APIs (Periods and Durations)"
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 4: Core APIs",
+              "note": "Diferencias de formato y unidades entre Period y Duration."
             }
           ]
         },
@@ -880,36 +923,51 @@
           },
           "compilerSteps": [
             {
-              "line": 2,
-              "title": "Text Block 1 (`myTextBlk1`) sin salto de línea final",
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): Text Blocks como literales `String` en compilación",
               "javacStatus": "OK",
-              "explanation": "En `myTextBlk1`, las comillas de cierre `\"\"\"` están al final de la misma línea que `Hello Java 17`:\n- El compilador elimina la indentación incidental común (8 espacios).\n- **No** hay `\\n` al final.\n- Resultado: `myTextBlk1` equivale exactamente a `\"Hello Java 17\"`."
+              "explanation": "Los *Text Blocks* (`\"\"\" ... \"\"\"`, estándar desde Java 15 según JLS §3.10.6 y JEP 378) producen objetos de tipo `String` en tiempo de compilación.\n\n`javac` normaliza los saltos de línea y elimina la indentación incidental antes de internar cada literal en el *String Pool*."
+            },
+            {
+              "line": 2,
+              "title": "Fase 2 (JVM): Normalización de `myTextBlk1` (cierre en la misma línea)",
+              "javacStatus": "OK",
+              "explanation": "En `myTextBlk1`, el delimitador de cierre `\"\"\"` está en la **misma línea** que `Hello Java 17`:\n- Se elimina la indentación incidental (8 espacios a la izquierda).\n- **No** se añade ningún salto de línea final.\n\nResultado: `\"Hello Java 17\"` (13 caracteres, igual que `myStr`)."
             },
             {
               "line": 4,
-              "title": "Text Block 2 (`myTextBlk2`) CON salto de línea final",
+              "title": "Fase 2 (JVM): Normalización de `myTextBlk2` (cierre en línea siguiente)",
               "javacStatus": "OK",
-              "explanation": "En `myTextBlk2`, el `\"\"\"` de cierre está en la línea siguiente:\n- El compilador elimina los 8 espacios de indentación de ambas líneas, pero **conserva el salto de línea `\\n`** después de `17`.\n- Resultado: `myTextBlk2` equivale a `\"Hello Java 17\\n\"`."
+              "explanation": "En `myTextBlk2`, el delimitador de cierre `\"\"\"` se ubica en la **línea siguiente** (con 8 espacios).\n- La indentación incidental de 8 espacios se elimina.\n- El salto de línea al final de `Hello Java 17` **sí forma parte del contenido**.\n\nResultado: `\"Hello Java 17\\n\"` (14 caracteres).",
+              "examTrap": "Colocar el `\"\"\"` de cierre en una nueva línea siempre añade un `\\n` real al final del `String`, rompiendo la igualdad con un literal normal o con un Text Block cerrado en la misma línea."
             },
             {
               "line": 7,
-              "title": "Evaluación de las 4 comparaciones",
+              "title": "Fase 2 (JVM): Evaluación de las 4 comparaciones",
               "javacStatus": "OK",
-              "explanation": "- Línea 7: `myStr.equals(myTextBlk1)` → `\"Hello Java 17\"` vs `\"Hello Java 17\"` → **`true`**.\n- Línea 8: `myStr.equals(myTextBlk2)` → sin `\\n` vs con `\\n` → **`false`**.\n- Línea 9: `myTextBlk1.equals(myTextBlk2)` → **`false`**.\n- Línea 10: `myTextBlk1.intern() == myTextBlk2.intern()` → son cadenas distintas en el String Pool → **`false`**.\n\nSalida impresa: **`true:false:false:false`**.",
-              "examTrap": "La posición del `\"\"\"` de cierre controla tanto el nivel de indentación incidental como si el último carácter es un salto de línea `\\n`."
+              "explanation": "| Línea | Expresión | Comparación | Resultado |\n| --- | --- | --- | --- |\n| 7 | `myStr.equals(myTextBlk1)` | `\"Hello Java 17\"` vs `\"Hello Java 17\"` | **`true`** |\n| 8 | `myStr.equals(myTextBlk2)` | `\"Hello Java 17\"` vs `\"Hello Java 17\\n\"` | **`false`** |\n| 9 | `myTextBlk1.equals(myTextBlk2)` | `\"Hello Java 17\"` vs `\"Hello Java 17\\n\"` | **`false`** |\n| 10 | `myTextBlk1.intern() == myTextBlk2.intern()` | Entradas distintas en el *String Pool* | **`false`** |"
+            },
+            {
+              "line": 10,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "La salida completa impresa es **`true:false:false:false`**.\n\n- **Por qué fallan las demás alternativas:**\n  - *`true:true:false:false`*: Cree erróneamente que `myTextBlk2` no incluye el `\\n` final.\n  - *`true:false:true:false`* y *`true:false:true:true`*: Asumen equivocadamente que ambos *Text Blocks* tienen el mismo contenido entre sí."
             }
           ],
           "references": [
             {
               "label": "JLS SE 17 — §3.10.6 Text Blocks",
-              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-3.html#jls-3.10.6"
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-3.html#jls-3.10.6",
+              "note": "Reglas de eliminación de indentación incidental y conservación de saltos de línea finales."
             },
             {
               "label": "OpenJDK JEP 378 — Text Blocks",
-              "url": "https://openjdk.org/jeps/378"
+              "url": "https://openjdk.org/jeps/378",
+              "note": "Guía oficial sobre cómo la posición del cierre \"\"\" controla el salto de línea final."
             },
             {
-              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 4: Core APIs (Text Blocks)"
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 4: Core APIs",
+              "note": "Text Blocks, indentación incidental y comparación de Strings."
             }
           ]
         },
@@ -971,36 +1029,45 @@
           },
           "compilerSteps": [
             {
-              "line": 2,
-              "title": "Índices base 0 en `a.indexOf(\"Java\")`",
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): Firmas de `String` y `StringBuilder`",
               "javacStatus": "OK",
-              "explanation": "La cadena `a = \"Hello! Java\"` tiene 11 caracteres (índices `0..10`):\n`H(0) e(1) l(2) l(3) o(4) !(5) [espacio](6) J(7) a(8) v(9) a(10)`.\n\n`\"Java\"` comienza en el índice **`7`**, así que la línea 2 imprime **`7`**."
+              "explanation": "`String` y `StringBuilder` definen `indexOf(String)` con retorno `int`.\n\nEn la línea 3, `a.replace(\"Hello!\", \"Welcome!\")` devuelve un `String`, y Java permite descartar el valor de retorno de cualquier método sin error de compilación."
+            },
+            {
+              "line": 2,
+              "title": "Fase 2 (JVM): Índices base 0 en `a.indexOf(\"Java\")`",
+              "javacStatus": "OK",
+              "explanation": "Los índices de `String` comienzan en `0`:\n\n`H(0) e(1) l(2) l(3) o(4) !(5)  (6) J(7) a(8) v(9) a(10)`\n\nLa subcadena `\"Java\"` comienza en el índice **`7`** (contando `'!'` en 5 y el espacio `' '` en 6). La línea 2 imprime **`7`**."
             },
             {
               "line": 3,
-              "title": "Inmutabilidad de `String` en `a.replace(...)`",
+              "title": "Fase 2 (JVM): Inmutabilidad de `String` en `a.replace(...)`",
               "javacStatus": "OK",
-              "explanation": "`String` es inmutable. `a.replace(\"Hello!\", \"Welcome!\");` crea un **nuevo** `String` en memoria (`\"Welcome! Java\"`), pero **no se asigna** a ninguna variable.\n\nPor tanto `a` sigue valiendo `\"Hello! Java\"`, y la línea 4 imprime nuevamente **`7`**."
+              "explanation": "`a.replace(\"Hello!\", \"Welcome!\")` construye un nuevo objeto `String` (`\"Welcome! Java\"`), pero **su resultado no se asigna a `a`** y se descarta.\n\nLa variable `a` sigue apuntando a `\"Hello! Java\"`, por lo que la línea 4 vuelve a imprimir **`7`**.",
+              "examTrap": "Trampa clásica de inmutabilidad: llamar a `a.replace(...)` sin reasignar (`a = a.replace(...)`) deja `a` intacta. Quienes creen que cambió a `\"Welcome! Java\"` calculan `10` en lugar de `7`."
             },
             {
               "line": 5,
-              "title": "`StringBuilder(a)` conserva la misma cadena",
+              "title": "Fase 2 (JVM): `StringBuilder(a)` y descarte de distractores",
               "javacStatus": "OK",
-              "explanation": "`StringBuilder b = new StringBuilder(a);` inicializa `b` con `\"Hello! Java\"`. `b.indexOf(\"Java\")` también encuentra `\"Java\"` en la posición **`7`**.\n\nSalida concatenada sin espacios: **`777`**.",
-              "examTrap": "Recuerda que los métodos de `String` (`replace`, `concat`, `trim`, `toUpperCase`) jamás modifican el objeto original si no reasignas su valor de retorno."
+              "explanation": "`StringBuilder b = new StringBuilder(a);` copia los caracteres actuales de `a` (`\"Hello! Java\"`), por lo que `b.indexOf(\"Java\")` en la línea 6 también devuelve **`7`**.\n\nLa salida concatenada por `print` es **`777`**.\n\n- **Por qué fallan las demás alternativas:**\n  - *`888`*, *`8109`*, *`81111`*: Usan conteo base 1 en lugar de base 0.\n  - *`7107`*, *`71010`*: Asumen erróneamente que `a.replace(...)` mutó a `a` en su lugar."
             }
           ],
           "references": [
             {
-              "label": "JDK 17 Javadoc — String.indexOf & replace",
-              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html#indexOf(java.lang.String)"
+              "label": "JDK 17 Javadoc — String.indexOf(String) & String.replace",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html#indexOf(java.lang.String)",
+              "note": "Documenta índices base 0 en indexOf y la creación de un nuevo String en replace."
             },
             {
-              "label": "JDK 17 Javadoc — StringBuilder.indexOf",
-              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/StringBuilder.html#indexOf(java.lang.String)"
+              "label": "JDK 17 Javadoc — StringBuilder.indexOf(String)",
+              "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/StringBuilder.html#indexOf(java.lang.String)",
+              "note": "Búsqueda de subcadenas en StringBuilder usando índices base 0."
             },
             {
-              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 4: Core APIs (String & StringBuilder)"
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 4: Core APIs",
+              "note": "Inmutabilidad de String frente a mutabilidad de StringBuilder."
             }
           ]
         }

@@ -643,36 +643,51 @@
           },
           "compilerSteps": [
             {
-              "line": 8,
-              "title": "Tipo estático `A` vs tipo dinámico `C`",
+              "line": 1,
+              "title": "Fase 1 (`javac 17`): Jerarquía de clases `A` ← `B` ← `C`",
               "javacStatus": "OK",
-              "explanation": "La jerarquía es `A -> B -> C` (`C` extiende a `B`, y `B` extiende a `A`).\n\n`A cobj = new C();` declara una variable de tipo `A` que apunta en tiempo de ejecución a una instancia de `C`."
+              "explanation": "Se definen tres clases en cadena de herencia simple:\n- `A` declara `mA()`\n- `B extends A` declara `mB()` (y hereda `mA()`)\n- `C extends B` declara `mC()` (y hereda `mA()`, `mB()`)"
+            },
+            {
+              "line": 8,
+              "title": "Fase 1 + Fase 2: Tipo estático `A` vs tipo dinámico `C`",
+              "javacStatus": "OK",
+              "explanation": "`A bobj = new B();` y `A cobj = new C();` son asignaciones polimórficas válidas (*upcasting* implícito).\n\nEn compilación, `cobj` tiene **tipo estático `A`** (por eso sin cast o *pattern matching* solo expondría `mA()`). En tiempo de ejecución, `cobj` apunta a una instancia real de **`C`** en el heap."
             },
             {
               "line": 9,
-              "title": "Primer *Pattern Matching* `cobj instanceof B v`",
+              "title": "Fase 1 + Fase 2: Primer *Pattern Matching* `cobj instanceof B v`",
               "javacStatus": "OK",
-              "explanation": "Como `C` es subclase de `B`, `cobj instanceof B v` evalúa a **`true`** y crea la variable de patrón `v` con tipo estático `B` (apuntando al objeto `C`).\n\nEn la línea 10, `v.mB()` imprime **`mB`**."
+              "explanation": "En Java 17 (**JEP 394** / **JLS §15.20.2**):\n- **Compilación**: `B` es subtipo estricto de `A`, así que `cobj instanceof B v` es válido y crea la variable de patrón `v` de tipo estático `B` dentro de la rama `if`.\n- **Ejecución**: el objeto real es `C` (`C` es un `B`), por lo que la condición es **`true`**. En la línea 10, `v.mB()` imprime **`mB`**."
             },
             {
               "line": 11,
-              "title": "Segundo *Pattern Matching* anidado `v instanceof C v1`",
+              "title": "Fase 1 + Fase 2: *Pattern Matching* anidado `v instanceof C v1`",
               "javacStatus": "OK",
-              "explanation": "Dentro del `if`, `v` tiene tipo estático `B`, pero su instancia real sigue siendo `C`. Por eso `v instanceof C v1` también es **`true`** (`C` es subtipo estático estricto de `B`, cumpliendo la regla de Java 17).\n\n`v1.mC()` imprime **`mC`**. No entra al `else`, así que la salida es **`mB`** seguido de **`mC`**.",
-              "examTrap": "Si `cobj` hubiera sido `new B()`, el primer `if` imprimiría `mB` y el segundo `if` sería `false` sin error de compilación."
+              "explanation": "Dentro del primer `if`, `v` tiene tipo estático `B`, pero sigue apuntando al mismo objeto `C`.\n- **Compilación**: `C` es subtipo estricto de `B`, cumpliendo la regla de Java 17 (no puede aplicarse `instanceof` sobre el mismo supertipo estático).\n- **Ejecución**: `v instanceof C v1` evalúa a **`true`** y `v1.mC()` imprime **`mC`**.",
+              "examTrap": "En Java 17, `x instanceof T v` **no compila** si el tipo de `x` ya es subtipo o igual a `T` (por ejemplo, `C obj = new C(); if (obj instanceof C v)` da error de compilación: *expression type C is a subtype of pattern type C*)."
+            },
+            {
+              "line": 13,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "La rama `else` (`cobj.mA();`) no se ejecuta porque el primer `if` fue `true`. La salida exacta es **`mB`** seguido de **`mC`**.\n\n- **`mA`**: solo ocurriría si `cobj` no fuera instancia de `B` (por ejemplo `new A()`).\n- **`mB` seguido de `mA`**: imposible porque `if` y `else` son mutuamente excluyentes.\n- **Solo `mB`**: ocurriría únicamente si `cobj` fuera `new B()` en lugar de `new C()`."
             }
           ],
           "references": [
             {
               "label": "JLS SE 17 — §15.20.2 Type Comparison Operator instanceof",
-              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-15.html#jls-15.20.2"
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-15.html#jls-15.20.2",
+              "note": "Reglas de subtipado estricto y alcance de variables de patrón."
             },
             {
               "label": "OpenJDK JEP 394 — Pattern Matching for instanceof",
-              "url": "https://openjdk.org/jeps/394"
+              "url": "https://openjdk.org/jeps/394",
+              "note": "Especificación oficial de *pattern matching* en Java 16/17."
             },
             {
-              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 6: Class Design & Cap. 3: Making Decisions"
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 6: Class Design & Cap. 3: Making Decisions",
+              "note": "Polimorfismo y pattern matching con `instanceof`."
             }
           ]
         },
@@ -763,31 +778,39 @@
           "compilerSteps": [
             {
               "line": 8,
-              "title": "Métodos `private static` sobrecargados (`play(Animal)` vs `play(Dog)`)",
+              "title": "Fase 1 (`javac 17`): Sobrecarga de métodos `private static` (`play(Animal)` vs `play(Dog)`)",
               "javacStatus": "OK",
-              "explanation": "En `Test` hay dos métodos `static` sobrecargados:\n- `play(Animal a)` imprime `\"flips\"`\n- `play(Dog d)` imprime `\"runs\"`\n\nLa sobrecarga (*overloading*) y los métodos `static` se resuelven **en tiempo de compilación** usando exclusivamente el **tipo de referencia declarado** (no el tipo real del objeto en memoria)."
+              "explanation": "`Test` define dos métodos `private static` sobrecargados:\n- `play(Animal a)` → imprime `\"flips\"`\n- `play(Dog d)` → imprime `\"runs\"`\n\nTanto la **sobrecarga (*overloading*)** como los métodos **`static`** se enlazan **en tiempo de compilación** mirando exclusivamente el **tipo declarado de la referencia**, jamás el tipo real del objeto en el heap.",
+              "examTrap": "No confundas *overriding* (despacho dinámico en JVM según el objeto real) con *overloading* (enlace estático en `javac` según el tipo de la variable referencia)."
             },
             {
               "line": 17,
-              "title": "Llamada `play(a1)` con referencia `Animal`",
+              "title": "Fase 1 + Fase 2: Llamada `play(a1)` con referencia `Animal`",
               "javacStatus": "OK",
-              "explanation": "Aunque `a1` apunta a `new Dog()`, su tipo declarado es **`Animal`** (`Animal a1 = new Dog();`).\n\nEl compilador enlaza `play(a1)` con `play(Animal a)` → imprime **`flips`**."
+              "explanation": "Aunque `a1` apunta a `new Dog()`, su tipo estático declarado es **`Animal`** (`Animal a1 = new Dog();`).\n\n`javac` enlaza `play(a1)` con `play(Animal a)`. En ejecución, la JVM llama a `play(Animal)` e imprime **`flips`**."
             },
             {
               "line": 18,
-              "title": "Llamada `play(a2)` con referencia `Dog`",
+              "title": "Fase 1 + Fase 2: Llamada `play(a2)` con referencia `Dog`",
               "javacStatus": "OK",
-              "explanation": "`a2` tiene tipo declarado **`Dog`** (`Dog a2 = new Dog();`).\n\nEl compilador enlaza `play(a2)` con la sobrecarga más específica `play(Dog d)` → imprime **`runs`**.\n\nResultado completo: **`flipsruns`**.",
-              "examTrap": "No confundas *overriding* (resolución dinámica en tiempo de ejecución por tipo de objeto) con *overloading* (resolución estática en tiempo de compilación por tipo de la referencia)."
+              "explanation": "`a2` tiene tipo estático declarado **`Dog`** (`Dog a2 = new Dog();`).\n\nEntre `play(Animal)` y `play(Dog)`, `javac` elige la sobrecarga más específica **`play(Dog d)`**. En ejecución imprime **`runs`**."
+            },
+            {
+              "line": 16,
+              "title": "Veredicto y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "La salida completa es **`flipsruns`**.\n\n- **`runsruns`**: error típico al asumir despacho dinámico por el tipo real `new Dog()` en `a1`.\n- **`runsflips`**: invierte el orden de las referencias.\n- **`flipsflips`**: ignora que `a2` tiene tipo declarado `Dog`.\n- **Fallo de compilación**: incorrecto; `static interface` y `static class` anidados dentro de `Test` son válidos y `private static` es accesible dentro de `Test`."
             }
           ],
           "references": [
             {
-              "label": "JLS SE 17 — §15.12.2 Compile-Time Method Invocation",
-              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-15.html#jls-15.12.2"
+              "label": "JLS SE 17 — §15.12.2 Compile-Time Step 2: Determine Method Signature",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-15.html#jls-15.12.2",
+              "note": "Selección estática de la sobrecarga más específica en compilación."
             },
             {
-              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 6: Class Design (Polymorphism & Overloading)"
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 6: Class Design (Polymorphism & Overloading)",
+              "note": "Diferencia entre enlace estático (overloading/static) y dinámico (overriding)."
             }
           ]
         }

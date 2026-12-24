@@ -558,31 +558,50 @@
           "compilerSteps": [
             {
               "line": 1,
-              "title": "Complemento bit a bit (`~a`) y XOR (`a ^ b`)",
+              "title": "Fase 1 (`javac 17`): Tipos, precedencia y operadores bit a bit / lógicos",
               "javacStatus": "OK",
-              "explanation": "- `a = 2`\n- `b = ~a` (complemento a 1 en complemento a 2: `-(a + 1)`): **`b = -3`**.\n- `c = a ^ b`: en bits, `~a` tiene todos los bits invertidos respecto a `a`, así que `a ^ (~a)` da todos los bits en `1` (`0xFFFFFFFF`), es decir **`c = -1`**."
+              "explanation": "`javac` valida todas las expresiones:\n- `~` (complemento bit a bit) y `^` (XOR) operan sobre `int` y devuelven `int`.\n- En las líneas 4 y 6, `c++`, `<` y `>` tienen mayor precedencia que `&` y `&&`; el resultado final de ambos lados es `boolean`, compatible con `&` y `&&`."
+            },
+            {
+              "line": 2,
+              "title": "Fase 2 (JVM): Complemento `~a` y XOR `a ^ b`",
+              "javacStatus": "OK",
+              "explanation": "- Línea 1: `a = 2` (en binario 32 bits: `0000...0010`).\n- Línea 2 (`int b = ~a;`): El complemento a uno invierte todos los bits (`1111...1101`), que en complemento a dos equivale a `-(a + 1)` = **`-3`**.\n- Línea 3 (`int c = a ^ b;`): Como `b` es exactamente `~a`, cada bit difiere entre `a` y `b`, por lo que `a ^ b` produce `1111...1111` = **`-1`**.\n\nEstado actual: `a = 2`, `b = -3`, `c = -1`."
             },
             {
               "line": 4,
-              "title": "Operador lógico SIN cortocircuito `&`",
+              "title": "Fase 2 (JVM): Operador `&` SIN cortocircuito en línea 4",
               "javacStatus": "OK",
-              "explanation": "`boolean d = a < b & a > c++;`\n- Izquierda: `2 < -3` → `false`.\n- Como usa **`&`** (no `&&`), **Java SÍ evalúa la derecha**: `2 > -1` (`true`) y luego **`c++` incrementa `c` de `-1` a `0`**.\n- `d = false & true` → **`false`**.\n- Línea 5 imprime: **`false 0`**."
+              "explanation": "Evaluación de `boolean d = a < b & a > c++;`:\n1. Izquierda: `a < b` → `2 < -3` → **`false`**.\n2. Como `&` **no hace cortocircuito**, la JVM **evalúa obligatoriamente** `a > c++`: lee `c = -1` (`2 > -1` es `true`) y luego post-incrementa `c` de `-1` a **`0`**.\n3. `d = false & true` → **`false`**.\n\nLa línea 5 imprime **`false 0`**.",
+              "examTrap": "Muchos candidatos ven `false & ...` y asumen cortocircuito como en `&&`, olvidando que `&` evalúa siempre ambos operandos y ejecuta `c++` (`-1 -> 0`)."
             },
             {
               "line": 6,
-              "title": "Operador lógico CON cortocircuito `&&`",
+              "title": "Fase 2 (JVM): Operador `&&` CON cortocircuito en línea 6",
               "javacStatus": "OK",
-              "explanation": "`boolean e = a > b && a > c++;`\n- Izquierda: `2 > -3` → `true` (como es `true`, `&&` **sí** evalúa la derecha).\n- Derecha: `2 > 0` (`true`) y **`c++` incrementa `c` de `0` a `1`**.\n- `e = true && true` → **`true`**.\n- Línea 7 imprime: **`true 1`**.",
-              "examTrap": "`&` y `|` sobre `boolean` siempre evalúan ambos lados aunque el resultado ya esté decidido; `&&` y `||` solo cortocircuitan cuando la izquierda ya determina el resultado (`false && ...` o `true || ...`)."
+              "explanation": "Evaluación de `boolean e = a > b && a > c++;`:\n1. Izquierda: `a > b` → `2 > -3` → **`true`**.\n2. Al ser `true` el lado izquierdo de `&&`, la JVM **debe evaluar** el lado derecho `a > c++`: lee `c = 0` (`2 > 0` es **`true`**) y luego post-incrementa `c` de `0` a **`1`**.\n3. `e = true && true` → **`true`**."
+            },
+            {
+              "line": 7,
+              "title": "Veredicto: impresión final y descarte de distractores",
+              "javacStatus": "OK",
+              "explanation": "La línea 7 imprime **`true 1`**. Resultado completo:\n- Línea 5: `false 0`\n- Línea 7: `true 1`\n\n- **Por qué fallan las demás alternativas:**\n  - *`false 1` / `false 2`* o *`true 1` / `false 2`* o *`false 1` / `true 2`*: Parten de valores erróneos de `c` (como `0` o `1` inicial en lugar de `-1`) o invierten las comparaciones con `b = -3`."
             }
           ],
           "references": [
             {
               "label": "JLS SE 17 — §15.15.5 Bitwise Complement (~) & §15.22.2 Boolean Logical Operators",
-              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-15.html#jls-15.22.2"
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-15.html#jls-15.22.2",
+              "note": "Comportamiento de ~ en complemento a dos y evaluación sin cortocircuito de &."
             },
             {
-              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 2: Operators"
+              "label": "JLS SE 17 — §15.23 Conditional-And Operator &&",
+              "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-15.html#jls-15.23",
+              "note": "Evaluación condicional con cortocircuito del operador &&."
+            },
+            {
+              "label": "OCP Java SE 17 Study Guide (Selikoff & Boyarsky) — Cap. 2: Operators",
+              "note": "Precedencia de operadores, complemento bit a bit y diferencia entre & y &&."
             }
           ]
         }
