@@ -17,6 +17,7 @@ import QuestionWorkspace from './components/QuestionWorkspace';
 import QuickQuizSetup from './components/QuickQuizSetup';
 import QuickQuizView from './components/QuickQuizView';
 import ExamTopicsView from './components/ExamTopicsView';
+import FocusModeView from './components/FocusModeView';
 
 const FreePlayground = lazy(() => import('./components/FreePlayground'));
 
@@ -33,6 +34,7 @@ function parseHash() {
   const raw = window.location.hash.replace(/^#/, '');
   if (!raw || raw === 'menu' || raw === 'main-content') return { view: 'menu' };
   if (raw === 'free') return { view: 'free' };
+  if (raw === 'focus') return { view: 'focus' };
   if (raw === 'quick-quiz') return { view: 'quick-setup' };
   if (raw === 'examtopics') return { view: 'examtopics' };
   const parts = raw.split('/').map(safeDecode);
@@ -51,6 +53,7 @@ function parseHash() {
 
 function buildHash(view, topicId, themeId, questionId, examTopicsQuestionId) {
   if (view === 'free') return '#free';
+  if (view === 'focus') return '#focus';
   if (view === 'quick-setup' || view === 'quick-quiz') return '#quick-quiz';
   if (view === 'examtopics') return '#examtopics';
   if (view === 'examtopics-question' && examTopicsQuestionId) {
@@ -97,6 +100,8 @@ export default function App() {
   const [examTopicsQuestionId, setExamTopicsQuestionId] = useState(
     initialRoute.view === 'examtopics-question' ? initialRoute.questionId : null,
   );
+  const [selectedLessonId, setSelectedLessonId] = useState(null);
+  const [topicReturnView, setTopicReturnView] = useState('menu');
   const isPopStateRef = useRef(false);
   const hasInitializedHashRef = useRef(false);
   const quizReqRef = useRef(0);
@@ -331,6 +336,8 @@ export default function App() {
   useEffect(() => {
     if (view === 'free') {
       document.title = 'Compilador Libre | Java 17 OCP Lab';
+    } else if (view === 'focus') {
+      document.title = 'Modo Enfoque (66% → 80%+) | Java 17 OCP Lab';
     } else if (view === 'quick-setup' || view === 'quick-quiz') {
       document.title = 'Test Rápido | Java 17 OCP Lab';
     } else if (view === 'examtopics') {
@@ -373,6 +380,8 @@ export default function App() {
         setTopicTab(STUDY_AVAILABLE.has(topicId) ? 'study' : 'practice');
         setTopicStatusFilter('all');
       }
+      setSelectedLessonId(null);
+      setTopicReturnView('menu');
       setSelectedTopicId(topicId);
       setSelectedThemeId(null);
       setSelectedQuestionId(null);
@@ -424,6 +433,7 @@ export default function App() {
     const targetView =
       previousView === 'question' ||
       previousView === 'topic' ||
+      previousView === 'focus' ||
       previousView === 'quick-setup' ||
       previousView === 'quick-quiz' ||
       previousView === 'examtopics' ||
@@ -433,16 +443,111 @@ export default function App() {
     const focusId =
       targetView === 'question' || targetView === 'quick-quiz' || targetView === 'examtopics-question'
         ? 'workspace-heading'
-        : targetView === 'quick-setup'
-          ? 'quick-setup-heading'
-          : targetView === 'examtopics'
-            ? 'examtopics-heading'
-            : targetView === 'topic'
-              ? 'topic-heading'
-              : 'menu-heading';
+        : targetView === 'focus'
+          ? 'focus-heading'
+          : targetView === 'quick-setup'
+            ? 'quick-setup-heading'
+            : targetView === 'examtopics'
+              ? 'examtopics-heading'
+              : targetView === 'topic'
+                ? 'topic-heading'
+                : 'menu-heading';
     navigateWithTransition(() => {
       setView(targetView);
     }, focusId);
+  };
+
+  const handleOpenFocusMode = () => {
+    quizReqRef.current += 1;
+    setIsLoadingQuiz(false);
+    setQuizLoadError('');
+    navigateWithTransition(() => {
+      setView('focus');
+    }, 'focus-heading');
+  };
+
+  const handleOpenFocusLesson = (topicId, lessonId) => {
+    navigateWithTransition(() => {
+      setTopicTab('study');
+      setTopicStatusFilter('all');
+      setSelectedTopicId(topicId);
+      setSelectedLessonId(lessonId);
+      setTopicReturnView('focus');
+      setSelectedThemeId(null);
+      setSelectedQuestionId(null);
+      setView('topic');
+    }, 'topic-heading');
+  };
+
+  const handleStartFocusQuiz = async ({ questionIds, onlyPending, shuffle, maxCount, title }) => {
+    let poolIds = onlyPending
+      ? questionIds.filter((id) => !progress[id]?.isCorrect)
+      : [...questionIds];
+    if (poolIds.length === 0) return;
+
+    if (shuffle) {
+      for (let i = poolIds.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [poolIds[i], poolIds[j]] = [poolIds[j], poolIds[i]];
+      }
+    }
+    if (maxCount && poolIds.length > maxCount) {
+      poolIds = poolIds.slice(0, maxCount);
+    }
+
+    const idToTopic = new Map();
+    for (const t of TOPICS_META) {
+      for (const qid of t.questionIds) {
+        idToTopic.set(qid, t.topicId);
+      }
+    }
+    const uniqueTopicIds = Array.from(new Set(poolIds.map((id) => idToTopic.get(id)).filter(Boolean)));
+
+    const reqId = ++quizReqRef.current;
+    setIsLoadingQuiz(true);
+    setQuizLoadError('');
+    try {
+      const loadedTopics = await Promise.all(uniqueTopicIds.map((id) => loadTopicData(id)));
+      if (reqId !== quizReqRef.current || viewRef.current !== 'focus') return;
+
+      const questionMap = new Map();
+      for (const topicObj of loadedTopics) {
+        for (const theme of topicObj.themes) {
+          for (const q of theme.questions) {
+            questionMap.set(q.id, {
+              topicId: topicObj.topicId,
+              topicTitle: topicObj.title,
+              themeId: theme.themeId,
+              themeTitle: theme.title,
+              question: q,
+            });
+          }
+        }
+      }
+
+      const items = poolIds.map((id) => questionMap.get(id)).filter(Boolean);
+      if (items.length > 0) {
+        navigateWithTransition(() => {
+          setQuickQuiz({
+            items,
+            currentIndex: 0,
+            sessionAnswers: {},
+            finished: false,
+            title: title || 'Modo Enfoque',
+            returnView: 'focus',
+          });
+          setView('quick-quiz');
+        }, 'workspace-heading');
+      }
+    } catch {
+      if (reqId === quizReqRef.current) {
+        setQuizLoadError('No se pudieron cargar las preguntas del Modo Enfoque. Intenta nuevamente.');
+      }
+    } finally {
+      if (reqId === quizReqRef.current) {
+        setIsLoadingQuiz(false);
+      }
+    }
   };
 
   const handleOpenExamTopics = () => {
@@ -613,9 +718,28 @@ export default function App() {
             topicsMeta={TOPICS_META}
             progress={progress}
             onSelectTopic={handleSelectTopic}
+            onOpenFocusMode={handleOpenFocusMode}
             onOpenQuickQuiz={handleOpenQuickQuiz}
             onOpenExamTopics={handleOpenExamTopics}
             onResetProgress={() => setProgress(clearProgress())}
+          />
+        )}
+
+        {view === 'focus' && (
+          <FocusModeView
+            progress={progress}
+            isStartingQuiz={isLoadingQuiz}
+            quizError={quizLoadError}
+            onBack={() =>
+              navigateWithTransition(() => {
+                quizReqRef.current += 1;
+                setIsLoadingQuiz(false);
+                setView('menu');
+              }, 'menu-heading')
+            }
+            onOpenLesson={handleOpenFocusLesson}
+            onStartFocusQuiz={handleStartFocusQuiz}
+            onOpenExamTopics={handleOpenExamTopics}
           />
         )}
 
@@ -714,7 +838,11 @@ export default function App() {
               }, 'workspace-heading')
             }
             onNewQuiz={
-              quickQuiz.returnView === 'examtopics' ? handleOpenExamTopics : handleOpenQuickQuiz
+              quickQuiz.returnView === 'focus'
+                ? handleOpenFocusMode
+                : quickQuiz.returnView === 'examtopics'
+                  ? handleOpenExamTopics
+                  : handleOpenQuickQuiz
             }
             onGoHome={() =>
               navigateWithTransition(() => {
@@ -759,12 +887,14 @@ export default function App() {
             isLoadingStudy={isLoadingStudy}
             activeTab={topicTab}
             statusFilter={topicStatusFilter}
+            initialLessonId={selectedLessonId}
+            backLabel={topicReturnView === 'focus' ? '← Volver a Modo Enfoque' : '← Volver a Tópicos'}
             onTabChange={setTopicTab}
             onStatusFilterChange={setTopicStatusFilter}
             onBack={() =>
               navigateWithTransition(() => {
-                setView('menu');
-              }, 'menu-heading')
+                setView(topicReturnView === 'focus' ? 'focus' : 'menu');
+              }, topicReturnView === 'focus' ? 'focus-heading' : 'menu-heading')
             }
             onSelectTheme={(themeId) => setSelectedThemeId(themeId)}
             onSelectQuestion={handleSelectQuestion}

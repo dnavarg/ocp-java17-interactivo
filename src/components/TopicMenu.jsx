@@ -1,11 +1,13 @@
 import { useState, useId } from 'react';
 import { STUDY_AVAILABLE } from '../data/study';
+import { FOCUS_ALL_QUESTION_IDS, FOCUS_META } from '../data/focusPlan';
 import ConfirmDialog from './ConfirmDialog';
 
 export default function TopicMenu({
   topicsMeta,
   progress,
   onSelectTopic,
+  onOpenFocusMode,
   onOpenQuickQuiz,
   onOpenExamTopics,
   onResetProgress,
@@ -31,6 +33,10 @@ export default function TopicMenu({
   const examTopicsSolved = examTopicsIds.filter((id) => progress[id]?.isCorrect).length;
   const examTopicsPct =
     examTopicsTotal > 0 ? Math.round((examTopicsSolved / examTopicsTotal) * 100) : 0;
+
+  const focusTotal = FOCUS_ALL_QUESTION_IDS.length;
+  const focusSolved = FOCUS_ALL_QUESTION_IDS.filter((id) => progress[id]?.isCorrect).length;
+  const focusPct = focusTotal > 0 ? Math.round((focusSolved / focusTotal) * 100) : 0;
 
   return (
     <section className="topic-menu" aria-labelledby="menu-heading">
@@ -67,6 +73,29 @@ export default function TopicMenu({
             </button>
           )}
         </div>
+      </div>
+
+      <div className="focus-banner">
+        <div className="quick-quiz-banner-text">
+          <h2 className="quick-quiz-banner-title">
+            🎯 Modo Enfoque — Plan {FOCUS_META.lastScore}% → {FOCUS_META.targetScore}%+ ({FOCUS_META.totalObjectives} objetivos fallados)
+          </h2>
+          <p className="quick-quiz-banner-desc">
+            Plan de 10 días enfocado en los objetivos de tu último intento, con salto directo a
+            cada lección y práctica por bloque.
+          </p>
+          <div className="examtopics-banner-progress">
+            <span>
+              Dominadas: <strong>{focusSolved}/{focusTotal}</strong> ({focusPct}%)
+            </span>
+            <div className="mini-bar" aria-hidden="true">
+              <div className="mini-bar-fill" style={{ width: `${focusPct}%` }} />
+            </div>
+          </div>
+        </div>
+        <button type="button" className="btn-primary" onClick={onOpenFocusMode}>
+          Abrir Modo Enfoque →
+        </button>
       </div>
 
       <div className="quick-quiz-banner">
@@ -116,15 +145,7 @@ export default function TopicMenu({
             const solved = topic.questionIds.filter((id) => progress[id]?.isCorrect).length;
             const pct = total > 0 ? Math.round((solved / total) * 100) : 0;
 
-            const examTopicsIds = topicsMeta.flatMap((t) =>
-    t.questionIds.filter((id) => id.startsWith('ocp17-q')),
-  );
-  const examTopicsTotal = examTopicsIds.length;
-  const examTopicsSolved = examTopicsIds.filter((id) => progress[id]?.isCorrect).length;
-  const examTopicsPct =
-    examTopicsTotal > 0 ? Math.round((examTopicsSolved / examTopicsTotal) * 100) : 0;
-
-  return (
+            return (
               <button
                 key={topic.topicId}
                 type="button"

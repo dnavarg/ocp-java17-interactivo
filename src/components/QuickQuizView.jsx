@@ -16,6 +16,12 @@ export default function QuickQuizView({
 
   const { items, currentIndex, sessionAnswers, finished, title = 'Test Rápido', returnView } = quiz;
   const isExamTopicsSession = returnView === 'examtopics';
+  const isFocusSession = returnView === 'focus';
+  const backButtonLabel = isFocusSession
+    ? '← Volver a Modo Enfoque'
+    : isExamTopicsSession
+      ? '← Volver a ExamTopics'
+      : '← Configurar otro test';
   const total = items.length;
   const answeredCount = useMemo(
     () => items.filter((it) => Boolean(sessionAnswers[it.question.id])).length,
@@ -83,7 +89,11 @@ export default function QuickQuizView({
           </div>
           <div className="summary-actions">
             <button type="button" className="btn-primary" onClick={onNewQuiz}>
-              {isExamTopicsSession ? '← Volver a ExamTopics' : '🔄 Nuevo Test Rápido'}
+              {isFocusSession
+                ? '← Volver a Modo Enfoque'
+                : isExamTopicsSession
+                  ? '← Volver a ExamTopics'
+                  : '🔄 Nuevo Test Rápido'}
             </button>
             <button type="button" className="btn-ghost" onClick={onGoHome}>
               Ir al Menú Principal
@@ -223,7 +233,7 @@ export default function QuickQuizView({
         hasPrevQuestion={currentIndex > 0}
         hasNextQuestion={true}
         compilerMode={compilerMode}
-        backLabel={isExamTopicsSession ? '← Volver a ExamTopics' : '← Configurar otro test'}
+        backLabel={backButtonLabel}
         nextLabel={isLast ? 'Ver resultados del Test →' : 'Siguiente pregunta →'}
         onBack={onNewQuiz}
         onSubmitAnswer={onSubmitAnswer}

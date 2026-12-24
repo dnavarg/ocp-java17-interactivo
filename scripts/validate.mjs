@@ -7,6 +7,7 @@ import { pathToFileURL } from 'node:url';
 
 import { TOPICS_META, ALL_QUESTION_IDS } from '../src/data/index.js';
 import { STUDY_AVAILABLE } from '../src/data/study/index.js';
+import { FOCUS_BLOCKS, FOCUS_ALL_QUESTION_IDS, FOCUS_META } from '../src/data/focusPlan.js';
 import { prepareJavaSource, remapCompilerLines } from '../src/utils/javaCompiler.js';
 import { tokenizeJavaLines } from '../src/utils/javaTokenizer.js';
 import { parseInlineTokens, parseTableRow, parseRichBlocks } from '../src/utils/richTextParser.js';
@@ -139,6 +140,7 @@ assert.equal(studyFiles.length, 15, 'Expected 15 study guide modules');
 
 let totalLessons = 0;
 const coveredQuestionIds = new Set();
+const lessonIdsByTopic = new Map();
 const VALID_JAVAC_STATUSES = new Set(['OK', 'ERROR', 'RUNTIME']);
 
 for (const sf of studyFiles) {
@@ -146,6 +148,10 @@ for (const sf of studyFiles) {
   const guide = mod.default;
   assert.ok(STUDY_AVAILABLE.has(guide.topicId), `${guide.topicId} missing in STUDY_AVAILABLE`);
   assert.ok(typeof guide.intro === 'string' && guide.intro.trim().length > 0, `Missing intro in ${sf}`);
+  lessonIdsByTopic.set(
+    guide.topicId,
+    new Set(guide.lessons.map((l) => l.id)),
+  );
 
   for (const lesson of guide.lessons) {
     totalLessons++;
@@ -221,6 +227,28 @@ assert.equal(
   `Unlinked questions not covered by any study lesson (${uncoveredQuestions.length}): ${uncoveredQuestions.join(', ')}`,
 );
 console.log(`   OK: ${totalLessons} study lessons validated (100% coverage of ${coveredQuestionIds.size}/${ALL_QUESTION_IDS.size} questions).`);
+
+console.log('2b. Validating focusPlan.js (Modo Enfoque)...');
+{
+  let objectiveCount = 0;
+  for (const block of FOCUS_BLOCKS) {
+    assert.ok(Array.isArray(block.oracleObjectives) && block.oracleObjectives.length > 0, `Missing oracleObjectives in ${block.id}`);
+    objectiveCount += block.oracleObjectives.length;
+    const seenBlockQIds = new Set();
+    for (const qid of block.questionIds) {
+      assert.ok(ALL_QUESTION_IDS.has(qid), `Invalid questionId "${qid}" in focus block ${block.id}`);
+      assert.ok(!seenBlockQIds.has(qid), `Duplicate questionId "${qid}" in focus block ${block.id}`);
+      seenBlockQIds.add(qid);
+    }
+    for (const ref of block.studyLessons) {
+      const lessonSet = lessonIdsByTopic.get(ref.topicId);
+      assert.ok(lessonSet, `Invalid topicId "${ref.topicId}" in focus block ${block.id}`);
+      assert.ok(lessonSet.has(ref.lessonId), `Invalid lessonId "${ref.lessonId}" for ${ref.topicId} in focus block ${block.id}`);
+    }
+  }
+  assert.equal(objectiveCount, FOCUS_META.totalObjectives, `Expected ${FOCUS_META.totalObjectives} Oracle objectives in focusPlan.js, got ${objectiveCount}`);
+  console.log(`   OK: ${FOCUS_BLOCKS.length} focus blocks, ${objectiveCount} Oracle objectives, ${FOCUS_ALL_QUESTION_IDS.length} unique questions validated.`);
+}
 
 console.log('3. Unit-testing javaCompiler.js...');
 {

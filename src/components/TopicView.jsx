@@ -18,6 +18,8 @@ export default function TopicView({
   isLoadingStudy,
   activeTab: controlledTab,
   statusFilter: controlledFilter,
+  initialLessonId = null,
+  backLabel = '← Volver a Tópicos',
   onTabChange,
   onStatusFilterChange,
   onBack,
@@ -75,7 +77,7 @@ export default function TopicView({
     <section className="topic-view" aria-labelledby="topic-heading">
       <div className="breadcrumb-bar">
         <button type="button" className="btn-ghost" onClick={onBack}>
-          ← Volver a Tópicos
+          {backLabel}
         </button>
         <h1 id="topic-heading" className="breadcrumb-title" tabIndex={-1}>
           {topic.title}
@@ -130,6 +132,7 @@ export default function TopicView({
               studyGuide={studyGuide}
               progress={progress}
               compilerMode={compilerMode}
+              initialLessonId={initialLessonId}
               onGoToPractice={() => setActiveTab('practice')}
               onSelectQuestion={onSelectQuestion}
             />

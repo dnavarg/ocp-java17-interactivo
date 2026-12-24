@@ -2127,3 +2127,261 @@ progress {
 .compiler-prompt p + p {
   margin-top: 0.4rem;
 }
+
+
+/* Modo Enfoque (Personalized 66% -> 80%+ Plan) */
+.focus-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 1rem 1.25rem;
+  margin-bottom: 1rem;
+  background-color: var(--surface);
+  border: 1px solid var(--brand);
+  border-left: 4px solid var(--brand);
+  border-radius: 12px;
+}
+
+.focus-view {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.focus-hero-card {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--brand);
+  border-radius: 12px;
+  padding: 1.1rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.focus-hero-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.focus-hero-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  min-width: 260px;
+  flex: 1 1 320px;
+}
+
+.focus-score-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.focus-hero-meta {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.focus-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+
+.focus-strategy-details {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 0.85rem 1.1rem;
+}
+
+.focus-strategy-summary {
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 0.92rem;
+  color: var(--text);
+}
+
+.focus-strategy-grid {
+  margin-top: 0.85rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--border);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1rem;
+}
+
+.focus-checklist,
+.focus-strengths-list {
+  margin: 0.4rem 0 0;
+  padding-left: 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  font-size: 0.86rem;
+  color: var(--text);
+}
+
+.focus-block-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.95rem;
+}
+
+.focus-block-card {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.05rem 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.focus-block-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.focus-block-titles {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.focus-block-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  align-items: center;
+}
+
+.focus-day-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.18rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  background-color: var(--brand-soft);
+  color: var(--brand);
+}
+
+.priority-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.18rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  border: 1px solid transparent;
+}
+
+.priority-P1 {
+  background-color: var(--err-bg);
+  color: var(--err);
+  border-color: var(--err);
+}
+
+.priority-P2 {
+  background-color: var(--warn-bg);
+  color: var(--warn);
+  border-color: var(--warn);
+}
+
+.priority-P3 {
+  background-color: var(--ok-bg);
+  color: var(--ok);
+  border-color: var(--ok);
+}
+
+.focus-block-title {
+  margin: 0;
+  font-size: 1.06rem;
+  color: var(--text);
+}
+
+.focus-block-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 140px;
+  font-size: 0.84rem;
+  color: var(--text-muted);
+}
+
+.focus-block-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.focus-sub-label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text-muted);
+}
+
+.focus-objectives-list,
+.focus-rules-list {
+  margin: 0;
+  padding-left: 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.87rem;
+  color: var(--text);
+}
+
+.focus-objectives-list {
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.focus-lessons-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.focus-lesson-chip {
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 0.35rem 0.7rem;
+  min-block-size: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background-color: var(--surface-subtle);
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.1s ease;
+}
+
+.focus-lesson-chip:hover {
+  border-color: var(--brand);
+  color: var(--brand);
+  transform: translateY(-1px);
+}
+
+.focus-block-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  padding-top: 0.35rem;
+  border-top: 1px solid var(--border);
+}

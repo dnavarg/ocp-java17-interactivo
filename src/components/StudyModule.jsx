@@ -9,6 +9,7 @@ export default function StudyModule({
   studyGuide,
   progress = {},
   compilerMode,
+  initialLessonId = null,
   onGoToPractice,
   onSelectQuestion,
 }) {
@@ -24,8 +25,13 @@ export default function StudyModule({
   const reqIdRef = useRef(0);
 
   useEffect(() => {
-    setLessonIdx(0);
-  }, [studyGuide.topicId]);
+    if (initialLessonId) {
+      const idx = studyGuide.lessons.findIndex((l) => l.id === initialLessonId);
+      setLessonIdx(idx >= 0 ? idx : 0);
+    } else {
+      setLessonIdx(0);
+    }
+  }, [studyGuide.topicId, initialLessonId]);
 
   useEffect(() => {
     abortRef.current?.abort();
